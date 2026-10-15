@@ -3,17 +3,12 @@ import { GoogleAnalytics } from "@next/third-parties/google";
 import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { Cursor } from "@/components/chrome/Cursor";
 import { PlotMarks } from "@/components/chrome/PlotMarks";
+import { XrayLayer } from "@/components/xray/XrayLayer";
+import { INTRO_SCRIPT } from "@/lib/introScript";
 import "./globals.css";
 
 const GA_ID = "G-BHC142MH9X";
 
-/**
- * Runs before first paint. Marks the visit for the homepage cold open
- * (components/intro/ColdOpen.tsx), whose CSS keys off html[data-intro]:
- * the homepage only, once per session, never under reduced motion, and never
- * on a deep link (a visitor arriving at /#contact wants the form, not a film).
- */
-const INTRO_SCRIPT = `try{var d=document.documentElement;if(location.pathname==="/"&&!location.hash&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!sessionStorage.getItem("nixe-intro")){d.setAttribute("data-intro","play");window.__nixeIntroT0=performance.now();sessionStorage.setItem("nixe-intro","1")}}catch(e){}`;
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -79,6 +74,7 @@ export default function RootLayout({
       </head>
       <body>
         {children}
+        <XrayLayer />
         <PlotMarks />
         <Cursor />
       </body>

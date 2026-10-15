@@ -6,7 +6,8 @@ import { useRef, type CSSProperties, type ReactNode } from "react";
 import { ParallaxLayer } from "@/components/ParallaxLayer";
 import { DraftHeadline } from "@/components/schematic/DraftHeadline";
 
-export type Tone = "paper" | "bone" | "ink";
+/** `night` is the luminous blueprint used by the cinematic set pieces. */
+export type Tone = "paper" | "bone" | "ink" | "night";
 
 interface PlateProps {
   id?: string;

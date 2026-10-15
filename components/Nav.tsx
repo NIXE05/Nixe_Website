@@ -58,7 +58,8 @@ export function Nav() {
       let pinned = false;
       for (const el of plates()) {
         const r = el.getBoundingClientRect();
-        if (r.top <= PROBE_Y && r.bottom > PROBE_Y) ink = el.dataset.tone === "ink";
+        if (r.top <= PROBE_Y && r.bottom > PROBE_Y)
+          ink = el.dataset.tone === "ink" || el.dataset.tone === "night";
         // A plate taller than the viewport that is fully covering it is a pinned
         // one (Services). The nav stays put there: with the panels cutting in
         // place and no scroll motion visible, a vanishing nav reads as a glitch.
