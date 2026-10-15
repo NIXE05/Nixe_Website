@@ -1,22 +1,38 @@
 "use client";
 
-import { motion, type MotionValue } from "framer-motion";
-import type { CSSProperties } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
+
+import { posesFor, project } from "@/components/three/camera";
+import {
+  CORE_H,
+  CORE_Y,
+  KIND,
+  LAYER,
+  SPIN,
+  X_OUTLINE_MARK,
+  buildSystem,
+  layerOffsets,
+  type V3,
+} from "@/components/three/model";
+import { MARK_H, MARK_W, SKELETON, X_NODE } from "@/lib/mark";
 
 /**
- * What the hero lens sees: the hero's own drawing, registered to the finished
- * surface, plus something the surface does not show at all, the architecture
- * of an intelligent system with its trust engineered in. The headline says
- * "engineering trust into intelligent systems"; under the lens, that is
- * literally what is on the page.
+ * The hero's drawing layer: its copy, and the two luminous drawings that
+ * stand in for the 3D system (components/three/) when it is not running.
  *
- * LAYOUT CONTRACT: the first block below must mirror Hero's surface layout
- * (flex column, centre stage, base rail, same paddings and type sizes), or the
- * drawing will not sit under the thing it is a drawing of. If you change the
- * hero's spacing or type, change it here too.
+ *   CoreDrawing    the X, drafted exactly where the cold open's X was. It is
+ *                  what first paint shows while three.js loads, and the 3D
+ *                  scene starts square on to the same X at the same size, so
+ *                  the crossfade from one to the other is a registration,
+ *                  not a cut.
+ *   SystemDrawing  the whole system, projected from the SAME model through
+ *                  the SAME rest-pose camera as the scene (camera.ts). It is
+ *                  the static hero under reduced motion, without WebGL, or
+ *                  if the scene fails to load; and when the scene arrives
+ *                  late, the canvas draws in on top of it, line on line.
  *
- * The diagram is generic and illustrative (no client, no invented metrics),
- * the shape of system we build, not a claim about any one engagement.
+ * The architecture is generic and illustrative: no client, no invented
+ * metrics, the shape of system we build rather than a claim about one.
  */
 
 export const HERO_HEADLINE = ["Engineering trust", "into intelligent", "systems."];
@@ -24,263 +40,204 @@ export const HERO_LEDE =
   "Boutique cybersecurity, AI, and applied software consulting for teams who'd rather build it right the first time.";
 export const HERO_H1_STYLE: CSSProperties = {
   fontFamily: "var(--font-jakarta), system-ui, sans-serif",
-  fontSize: "clamp(2.6rem, 6.6vw, 7.4rem)",
+  fontSize: "clamp(2.5rem, 5.6vw, 6.4rem)",
   fontWeight: 800,
   letterSpacing: "-0.035em",
 };
 
-type Node = { x: number; y: number; w?: number; label: string; n: string };
-
-const NODES: Node[] = [
-  { x: 0, y: 30, label: "User", n: "01" },
-  { x: 234, y: 30, label: "Edge · WAF", n: "02" },
-  { x: 468, y: 30, label: "Identity · AuthZ", n: "03" },
-  { x: 468, y: 150, label: "App service", n: "04" },
-  { x: 234, y: 150, label: "Guardrails", n: "05" },
-  { x: 0, y: 150, label: "Model", n: "06" },
-  { x: 0, y: 262, label: "Retrieval", n: "07" },
-  { x: 234, y: 262, label: "Vector store", n: "08" },
-  { x: 468, y: 262, label: "Eval harness", n: "09" },
-  { x: 234, y: 392, w: 366, label: "Audit log · append-only", n: "10" },
+/**
+ * What the lens finds when it passes over a module: the architecture the
+ * headline is talking about. The same vocabulary the v2 hero lens carried.
+ * `xr` marks the ten that X-ray names all at once (fifteen at once stack up
+ * into an unreadable column).
+ */
+export const HERO_NOTES: { anchor: string; text: string; xr?: boolean }[] = [
+  { anchor: "waf", text: "Edge · WAF", xr: true },
+  { anchor: "authz", text: "Identity · AuthZ", xr: true },
+  { anchor: "priv", text: "Least privilege" },
+  { anchor: "audit", text: "Audit log · append-only", xr: true },
+  { anchor: "aes", text: "AES-256 · encrypted at rest", xr: true },
+  { anchor: "guard", text: "Guardrails", xr: true },
+  { anchor: "model", text: "Model", xr: true },
+  { anchor: "retrieval", text: "Retrieval" },
+  { anchor: "vector", text: "Vector store", xr: true },
+  { anchor: "eval", text: "Eval harness", xr: true },
+  { anchor: "app", text: "App service", xr: true },
+  { anchor: "user", text: "User" },
+  { anchor: "tls", text: "TLS 1.3" },
+  { anchor: "mtls", text: "mTLS" },
+  { anchor: "trace", text: "Every decision · traceable", xr: true },
 ];
 
-const NW = 132;
-const NH = 40;
+/* ─── The X, where the cold open left it ─────────────────────── */
 
-function SystemDiagram() {
+const X_STROKES = SKELETON.filter((s) => s.letter === 2);
+
+/** The X's outline in mark units: the union of its two bars (model.ts). */
+const X_PATH = `M${X_OUTLINE_MARK.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join("L")}Z`;
+
+export function CoreDrawing({ className }: { className?: string }) {
+  return (
+    <div className={`hero-core-drawing ${className ?? ""}`} aria-hidden>
+      <svg viewBox={`0 0 ${MARK_W} ${MARK_H}`} fill="none" style={{ width: "100%", height: "100%", overflow: "visible" }}>
+        {/* Guides: cap line, baseline, waist. */}
+        <g stroke="var(--schem-2)" vectorEffect="non-scaling-stroke">
+          <path d={`M136 0H279M136 100H279`} vectorEffect="non-scaling-stroke" />
+          <path d={`M146 50H269`} strokeDasharray="3 5" vectorEffect="non-scaling-stroke" />
+        </g>
+        {/* Skeleton. */}
+        <g stroke="var(--schem)" strokeWidth={1}>
+          {X_STROKES.map((s) => (
+            <path key={s.d} d={s.d} vectorEffect="non-scaling-stroke" />
+          ))}
+        </g>
+        {/* The X itself. */}
+        <path d={X_PATH} stroke="#EEF2FF" strokeWidth={1.6} vectorEffect="non-scaling-stroke" />
+        <circle cx={X_NODE.x} cy={X_NODE.y} r={3.4} fill="#EEF2FF" />
+      </svg>
+    </div>
+  );
+}
+
+/* ─── The whole system, projected ────────────────────────────── */
+
+type Pt = [number, number];
+type Drawn = {
+  main: string;
+  soft: string;
+  dome: string;
+  core: string;
+  cons: string;
+  floor: string[];
+  /** Where the core is, and how big its glow is. */
+  glow: { x: number; y: number; r: number };
+  /** The graph's nodes, and packets caught mid-route. */
+  nodes: Pt[];
+  packets: Pt[];
+};
+
+function drawSystem(w: number, h: number, vw: number, lite: boolean): Drawn {
+  const { rest } = posesFor(w, h, vw);
+  const model = buildSystem(lite);
+  const L = layerOffsets(0);
+  const pt = (p: V3, l: number) => project(rest, w, h, [p[0], p[1] + L[l], p[2]]);
+  const xy = (p: V3, l: number): Pt => {
+    const [x, y] = pt(p, l);
+    return [x, y];
+  };
+  const seg = (a: V3, la: number, b: V3, lb: number) => {
+    const [x1, y1] = pt(a, la);
+    const [x2, y2] = pt(b, lb);
+    return `M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`;
+  };
+  const [cx, cy] = pt([0, CORE_Y, 0], LAYER.INT);
+  const [, capY] = pt([0, CORE_Y + CORE_H / 2, 0], LAYER.INT);
+  // A packet on each route, part-way along it (as if the system were
+  // stopped mid-flow), skipping the two patrols round the base.
+  const packets = model.routes.slice(0, -2).map((r, i): Pt => {
+    const j = Math.min(r.length - 2, 1 + (i % Math.max(1, r.length - 2)));
+    const [x1, y1] = xy(r[j].p, r[j].l);
+    const [x2, y2] = xy(r[j + 1].p, r[j + 1].l);
+    const t = 0.3 + 0.4 * ((i * 0.618) % 1);
+    return [x1 + (x2 - x1) * t, y1 + (y2 - y1) * t];
+  });
+  const out: Drawn = {
+    main: "",
+    soft: "",
+    dome: "",
+    core: "",
+    cons: "",
+    floor: ["", "", ""],
+    glow: { x: cx, y: cy, r: Math.abs(cy - capY) * 4.2 },
+    nodes: model.nodes.map((n) => xy(n, LAYER.INT)),
+    packets,
+  };
+  // The X turns to face the viewer, as it does in the scene (HeroScene sets
+  // its spin to −θ), so it always reads as the mark.
+  const face = (p: V3): V3 => {
+    const c = Math.cos(-rest.theta);
+    const s = Math.sin(-rest.theta);
+    return [c * p[0] - s * p[2], p[1], s * p[0] + c * p[2]];
+  };
+  for (const s of model.segs) {
+    if (s.kind === KIND.SCAN) continue;
+    const d = s.spin === SPIN.CORE ? seg(face(s.a), s.la, face(s.b), s.lb) : seg(s.a, s.la, s.b, s.lb);
+    if (s.kind === KIND.CORE) out.core += d;
+    else if (s.kind === KIND.DOME) out.dome += d;
+    else if (s.kind === KIND.CONS || s.kind === KIND.DIM) out.cons += d;
+    else if (s.kind === KIND.PATH || s.w < 0.8) out.soft += d;
+    else out.main += d;
+  }
+  // The construction floor, fading out with distance from the stack.
+  const R = 12;
+  for (let i = -R; i <= R; i++) {
+    const band = Math.abs(i) <= 4 ? 0 : Math.abs(i) <= 8 ? 1 : 2;
+    const ext = Math.sqrt(Math.max(0, R * R - i * i));
+    out.floor[band] += seg([i, 0, -ext], 3, [i, 0, ext], 3) + seg([-ext, 0, i], 3, [ext, 0, i], 3);
+  }
+  return out;
+}
+
+export function SystemDrawing({ lite = false }: { lite?: boolean }) {
+  const ref = useRef<SVGSVGElement>(null);
+  const [size, setSize] = useState<{ w: number; h: number; vw: number } | null>(null);
+
+  useEffect(() => {
+    const el = ref.current?.parentElement;
+    if (!el) return;
+    const measure = () => {
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      setSize((s) => (s && s.w === w && s.h === h ? s : { w, h, vw: window.innerWidth }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const d = useMemo(() => (size ? drawSystem(size.w, size.h, size.vw, lite) : null), [size, lite]);
+  const glowId = `hs-glow-${useId().replace(/:/g, "")}`;
+
   return (
     <svg
-      viewBox="-24 -10 648 460"
-      preserveAspectRatio="xMidYMid meet"
+      ref={ref}
+      className="hero-system-drawing"
+      viewBox={size ? `0 0 ${size.w} ${size.h}` : "0 0 1 1"}
       fill="none"
-      style={{ width: "100%", height: "100%", overflow: "visible" }}
+      aria-hidden
     >
       <defs>
-        <marker id="hs-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M0 0L8 4L0 8Z" style={{ fill: "var(--schem)" }} />
-        </marker>
+        <radialGradient id={glowId}>
+          <stop offset="0" stopColor="#8EA2FF" stopOpacity={0.34} />
+          <stop offset="0.4" stopColor="#6F86FF" stopOpacity={0.12} />
+          <stop offset="1" stopColor="#6F86FF" stopOpacity={0} />
+        </radialGradient>
       </defs>
-
-      {/* Trust boundary around the model tier */}
-      <rect x={-16} y={124} width={398} height={196} stroke="var(--schem-2)" strokeDasharray="6 5" />
-      <text x={-16} y={114} className="hs-t" style={{ fill: "var(--schem)" }}>
-        TRUST BOUNDARY · MODEL TIER
-      </text>
-
-      {/* Flow */}
-      <g stroke="var(--schem)" strokeWidth={1}>
-        <path d="M132 50H234" markerEnd="url(#hs-arrow)" />
-        <path d="M366 50H468" markerEnd="url(#hs-arrow)" />
-        <path d="M534 70V150" markerEnd="url(#hs-arrow)" />
-        <path d="M468 170H366" markerEnd="url(#hs-arrow)" />
-        <path d="M234 170H132" markerEnd="url(#hs-arrow)" />
-        <path d="M66 190V262" markerEnd="url(#hs-arrow)" />
-        <path d="M132 282H234" markerEnd="url(#hs-arrow)" />
-      </g>
-      <g stroke="var(--schem-2)" strokeDasharray="3 4">
-        <path d="M534 190V262" markerEnd="url(#hs-arrow)" />
-        <path d="M534 302V392" markerEnd="url(#hs-arrow)" />
-        <path d="M300 190V230H190V302Q190 340 300 392" />
-        <path d="M300 302V392" markerEnd="url(#hs-arrow)" />
-      </g>
-
-      {/* Edge labels */}
-      <g className="hs-t" style={{ fill: "var(--schem)" }}>
-        <text x={160} y={42}>TLS 1.3</text>
-        <text x={398} y={42}>mTLS</text>
-        <text x={542} y={114}>SCOPED TOKEN</text>
-        <text x={150} y={162}>FILTERED</text>
-        <text x={542} y={232}>GATES RELEASE</text>
-        <text x={74} y={232}>TOP-K</text>
-      </g>
-
-      {/* Nodes */}
-      {NODES.map((n) => {
-        const w = n.w ?? NW;
-        return (
-          <g key={n.n}>
-            <rect x={n.x} y={n.y} width={w} height={NH} style={{ fill: "var(--schem-bg)" }} stroke="var(--schem)" />
-            <path
-              d={`M${n.x} ${n.y + 8}V${n.y}H${n.x + 8}M${n.x + w - 8} ${n.y + NH}H${n.x + w}V${n.y + NH - 8}`}
-              stroke="var(--schem)"
-              strokeWidth={2}
-            />
-            <text x={n.x + 8} y={n.y - 5} className="hs-n" style={{ fill: "var(--schem)" }}>
-              {n.n}
-            </text>
-            <text
-              x={n.x + w / 2}
-              y={n.y + NH / 2 + 3.5}
-              textAnchor="middle"
-              className="hs-l"
-              style={{ fill: "var(--schem)" }}
-            >
-              {n.label.toUpperCase()}
-            </text>
-          </g>
-        );
-      })}
-
-      {/* Callouts */}
-      <g stroke="var(--schem-2)">
-        <path d="M366 168L400 214H452" />
-        <path d="M366 278L400 330H452" />
-        <path d="M600 40L612 4" />
-      </g>
-      <g className="hs-t" style={{ fill: "var(--schem)" }}>
-        <text x={404} y={226}>PROMPT INJECTION → BLOCKED</text>
-        <text x={404} y={342}>AES-256 · ENCRYPTED AT REST</text>
-        <text x={500} y={0}>LEAST PRIVILEGE</text>
-        <text x={234} y={452}>EVERY DECISION · TRACEABLE</text>
-      </g>
-    </svg>
-  );
-}
-
-/** The phone-width drawing: the same idea, four stops. */
-function SystemDiagramCompact() {
-  const row = [
-    { x: 0, label: "User" },
-    { x: 92, label: "Edge" },
-    { x: 184, label: "AuthZ" },
-    { x: 276, label: "Model" },
-  ];
-  return (
-    <svg viewBox="-6 -14 362 150" preserveAspectRatio="xMidYMid meet" fill="none" style={{ width: "100%", height: "100%" }}>
-      <defs>
-        <marker id="hs-arrow-c" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M0 0L8 4L0 8Z" style={{ fill: "var(--schem)" }} />
-        </marker>
-      </defs>
-      <rect x={262} y={-6} width={92} height={62} stroke="var(--schem-2)" strokeDasharray="5 4" />
-      {row.map((n, i) => (
-        <g key={n.label}>
-          <rect x={n.x} y={10} width={64} height={30} style={{ fill: "var(--schem-bg)" }} stroke="var(--schem)" />
-          <text x={n.x + 32} y={29} textAnchor="middle" className="hs-l" style={{ fill: "var(--schem)" }}>
-            {n.label.toUpperCase()}
-          </text>
-          {i < row.length - 1 && <path d={`M${n.x + 64} 25H${n.x + 92}`} stroke="var(--schem)" markerEnd="url(#hs-arrow-c)" />}
-        </g>
-      ))}
-      <rect x={92} y={96} width={156} height={30} style={{ fill: "var(--schem-bg)" }} stroke="var(--schem)" />
-      <text x={170} y={115} textAnchor="middle" className="hs-l" style={{ fill: "var(--schem)" }}>
-        AUDIT LOG
-      </text>
-      <path d="M308 40V111H248" stroke="var(--schem-2)" strokeDasharray="3 4" markerEnd="url(#hs-arrow-c)" />
-      <text x={262} y={-10} className="hs-t" style={{ fill: "var(--schem)" }}>TRUST BOUNDARY</text>
-    </svg>
-  );
-}
-
-function Note({ children, style }: { children: string; style?: CSSProperties }) {
-  return (
-    <span className="schem-label absolute whitespace-nowrap" style={style}>
-      {children}
-    </span>
-  );
-}
-
-export function HeroSchematic({
-  contentY,
-  contentOpacity,
-  clock,
-}: {
-  contentY: MotionValue<number>;
-  contentOpacity: MotionValue<number>;
-  clock: string;
-}) {
-  return (
-    <div className="relative flex h-full flex-col">
-      {/* Mirrors the surface's centre stage */}
-      <motion.div
-        className="relative flex flex-1 items-center px-6 md:px-10"
-        style={{ y: contentY, opacity: contentOpacity }}
-      >
-        <div className="relative w-full max-w-[1440px] mx-auto">
-          <div className="relative">
-            {/* The guides and the bracket live INSIDE the h1: their offsets are
-                in em, and only there do they resolve against the headline's
-                size rather than the 16px around it. */}
-            <h1
-              className="draft relative uppercase schem-outline"
-              style={{ ...HERO_H1_STYLE, lineHeight: 0.92, "--lh": 0.92 } as CSSProperties}
-            >
-              <span className="draft-guides is-static" />
-              <span
-                aria-hidden
-                className="absolute"
-                style={{ left: -16, top: "0.14em", bottom: "0.08em", width: 1, background: "var(--schem-2)" }}
-              />
-              {HERO_HEADLINE.map((l) => (
-                <span key={l} className="draft-line">
-                  {l}
-                </span>
-              ))}
-            </h1>
-            <Note style={{ left: 0, top: -26 }}>H1 · Jakarta 800 · 7.4rem · track −0.035em · LH 0.92</Note>
-          </div>
-
-          <p
-            className="relative mt-9 max-w-[42ch] leading-relaxed"
-            style={{ fontSize: "1.05rem", color: "var(--schem)" }}
-          >
-            {HERO_LEDE}
-            <span
-              aria-hidden
-              className="absolute left-0 right-0"
-              style={{ bottom: -10, height: 1, background: "var(--schem-2)" }}
-            />
-            <Note style={{ right: 0, bottom: -26 }}>Measure · 42ch</Note>
-          </p>
-
-          <div className="mt-11 flex flex-wrap items-center gap-3">
-            {["Request a Consultation", "View Work"].map((t) => (
-              <span
-                key={t}
-                className="relative inline-flex items-center justify-center"
-                style={{ height: 48, paddingInline: 28, border: "1px dashed var(--schem)" }}
-              >
-                <span className="mono-label" style={{ color: "var(--schem)" }}>
-                  {t}
-                </span>
-                <Note style={{ left: 0, top: -18 }}>48 px</Note>
-              </span>
+      {d && (
+        <>
+          {/* The core lights the drawing round it, as it does the system. */}
+          <circle cx={d.glow.x} cy={d.glow.y} r={d.glow.r} fill={`url(#${glowId})`} />
+          <path d={d.floor[2]} stroke="var(--schem)" strokeOpacity={0.05} />
+          <path d={d.floor[1]} stroke="var(--schem)" strokeOpacity={0.09} />
+          <path d={d.floor[0]} stroke="var(--schem)" strokeOpacity={0.14} />
+          <path d={d.cons} stroke="var(--schem)" strokeOpacity={0.4} strokeDasharray="3 4" />
+          <path d={d.dome} stroke="var(--schem)" strokeOpacity={0.42} />
+          <path d={d.soft} stroke="var(--schem)" strokeOpacity={0.55} />
+          <path d={d.main} stroke="var(--schem)" strokeWidth={1.3} />
+          <path d={d.core} stroke="#EEF2FF" strokeWidth={1.6} />
+          <g fill="#EEF2FF">
+            {d.nodes.map(([x, y], i) => (
+              <circle key={`n${i}`} cx={x} cy={y} r={1.8} fillOpacity={0.8} />
             ))}
-          </div>
-        </div>
-      </motion.div>
-
-      {/* Mirrors the surface's base rail */}
-      <div className="relative px-6 md:px-10 pb-7 md:pb-8">
-        <div className="max-w-[1440px] mx-auto">
-          <div
-            className="flex flex-col-reverse gap-3 pt-5 md:flex-row md:items-center md:justify-between"
-            style={{ borderTop: "1px solid var(--schem-2)" }}
-          >
-            <span className="mono-label" style={{ color: "var(--schem)" }}>
-              {clock}
-            </span>
-            {/* Same wrapper as the surface, so the rail is the same height at
-                every breakpoint (the surface's right side is empty below sm). */}
-            <div className="flex items-center gap-6">
-              <span className="mono-label hidden sm:inline" style={{ color: "var(--schem)" }}>
-                Grid 32 · Gutter 40 · Measure 1440
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* The system nobody sees */}
-      <div
-        className="absolute hidden md:block"
-        style={{ left: "55%", right: "3.5%", top: "15%", bottom: "19%" }}
-      >
-        <SystemDiagram />
-      </div>
-      <div className="absolute md:hidden" style={{ left: "6%", right: "6%", top: "11%", height: "17%" }}>
-        <SystemDiagramCompact />
-      </div>
-    </div>
+          </g>
+          <g className="hero-system-packets" fill="#EEF2FF">
+            {d.packets.map(([x, y], i) => (
+              <circle key={`p${i}`} cx={x} cy={y} r={2.6} />
+            ))}
+          </g>
+        </>
+      )}
+    </svg>
   );
 }
