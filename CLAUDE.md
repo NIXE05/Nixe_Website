@@ -19,7 +19,7 @@ Always run `pnpm build` after making changes to confirm zero TypeScript errors b
 
 - **Next.js 16** — App Router, no `src/` directory, static output
 - **Tailwind CSS v4** — configured via `app/globals.css` `@theme` block (no `tailwind.config.ts`)
-- **Framer Motion v11** — DOM animations; **lenis** — inertial smooth scrolling. No Three.js, no WebGL.
+- **Framer Motion v11** — DOM animations; **lenis** — inertial smooth scrolling. No Three.js, no WebGL, no GSAP (v2's cold open and drafting are CSS; GSAP was tried and removed unused).
 - **Plus Jakarta Sans** (800/700/500/400) + **JetBrains Mono** — loaded via `next/font/google` in `app/layout.tsx`; CSS variables `--font-jakarta` and `--font-jetbrains`
 
 ## Critical: Typography classes
@@ -43,16 +43,16 @@ Colors are defined in `@theme` inside `app/globals.css` and used as `text-nixe-i
 
 ## Architecture — plates
 
-`app/page.tsx` composes: `SmoothScroll → ScrollHUD → Nav → <main> [6 sections] → Footer`.
+`app/page.tsx` composes: `ColdOpen → SmoothScroll → ScrollHUD → Nav → <main> [6 sections] → Footer`. The root layout adds `PlotMarks` and `Cursor` to every page. **Read "V2 · Schematic → System" below before changing anything visual.**
 
 The homepage is a stack of **plates**: opaque slabs of colour with hard edges between them. Each plate paints its own background and owns its layout; nothing bleeds across a boundary.
 
 | Plate | id | Tone | Shape |
 |---|---|---|---|
 | Hero | `hero` | paper | 2D line field + headline |
-| 01 Work | `work` | bone | two full-width project cards |
-| 02 Services | `services` | **ink** | scroll-pinned panels (300vh track) |
-| 03 Shipped | `shipped` | paper | Courtsy split + spec datasheet |
+| 01 Work | `work` | bone | 4-card carousel, two-and-a-peek |
+| 02 Services | `services` | **ink** | scroll-pinned panels (240vh track) |
+| 03 Shipped | `shipped` | paper | 3-slide carousel + spec datasheet |
 | 04 About | `about` | bone | statement + capability index |
 | 05 Contact | `contact` | **ink** | form + direct lines |
 | Footer | — | **ink** | continues the Contact plate |
@@ -67,6 +67,18 @@ The homepage is a stack of **plates**: opaque slabs of colour with hard edges be
 
 Companion components: `PlateInner` (standard `max-w-[1440px]` + gutters) and `SectionHead` (the index-rail + headline chrome every plate opens with).
 
+`Plate` also takes `pinned` (sets `data-pinned`), which the nav reads to stop auto-hiding while that plate covers the viewport. Only Services uses it.
+
+### Motion tokens (`globals.css` `:root`)
+
+Three easing variables, added in the 2026-09-10 experience pass: `--ease-out` (out-quint) for anything that moves, `--ease-out-x` (out-expo) for long moves like the carousel track and the nav hide, and `--ease-io` for opacity crossfades only. Before this everything used `cubic-bezier(0.25,0,0.25,1)`, a symmetric ease-in-out, which made movement start sluggishly. Framer `transition.ease` arrays in the sections use the same curves as literals (`[0.22, 1, 0.36, 1]`) because Framer cannot read CSS variables. **Don't reintroduce the symmetric curve on a transform.**
+
+`html { position: relative }` is deliberate: Framer's `useScroll({ target })` measures against a `container` that defaults to `<html>`, and a static root makes it warn on every dev load.
+
+### Programmatic scrolling (`lib/scroll.ts`)
+
+`SmoothScroll` registers its lenis instance there. Anything that moves the page by code (footer back-to-top, the Services rail, keyboard jumps) goes through `scrollToY` / `scrollToTop`, which use lenis when it is running and fall back to native under reduced motion. `window.scrollTo({ behavior: "smooth" })` while lenis is active produces two competing animations. `lockScroll(bool)` freezes the page behind an overlay and tells lenis too (the mobile menu and the Shipped lightbox use it).
+
 ### The pinned Services plate
 
 `components/sections/Services.tsx` is the one section with scroll choreography. The track is `COUNT * 100vh` tall with a `sticky top-0 h-dvh` child; `useScroll({ offset: ["start start", "end end"] })` drives a panel coordinate, and each `Panel` derives its own opacity/offset from it.
@@ -76,6 +88,8 @@ Companion components: `PlateInner` (standard `max-w-[1440px]` + gutters) and `Se
 - **`position: sticky` here is why `<body>` uses `overflow-x: clip` rather than `hidden`** — `hidden` makes body a scroll container and breaks it. Don't change that back, and don't wrap a plate in a transformed ancestor.
 
 Per-panel line-art diagrams live in `components/ServiceMotif.tsx`, animated entirely by the `motif-*` CSS keyframes in `globals.css` (no JS cost while pinned).
+
+Since 2026-09-10: the track is `COUNT * PANEL_VH` (80vh per panel, 240vh total, down from 300), the three rail dashes are `role="tab"` buttons that jump to their panel via `jumpTo`, the footer "Next: …" is a button, and Left/Right/Up/Down step panels while the plate covers the viewport (gated on the track's rect, so the keys mean nothing elsewhere). The **copy still cuts** (HOLD/FADE_END unchanged) but the **motif column dissolves** over a wider window (`MOTIF_HOLD`/`MOTIF_FADE_END`) and drifts at half the copy's rate. Two motifs may overlap for a moment, which is fine because they are low-alpha line art in their own column; two headlines never do.
 
 ### Scroll depth: parallax layers
 
@@ -90,7 +104,7 @@ A repeating pattern (like `.blueprint-dot`) is a *useless* parallax layer — sh
 ### Global overlays (`components/`)
 
 - `SmoothScroll` — lenis (`autoRaf`, `anchors: true`); disabled under `prefers-reduced-motion`. `scroll-behavior: smooth` CSS must stay off while lenis is active (handled in globals.css)
-- `Nav` — pill condenses past `scrollY > vh/4`, hides on scroll-down, and **probes the `[data-tone]` plate under `y = 42px` on every scroll frame to invert itself over ink plates**
+- `Nav` — pill condenses past `scrollY > vh/4`, hides on scroll-down, and **probes the `[data-tone]` plate under `y = 42px` on every scroll frame to invert itself over ink plates**. It does **not** hide while a `[data-pinned]` plate covers the viewport. Below `md` it has a hamburger that opens a full-screen ink menu, **portalled to `<body>`** because the nav's own hide/show transform would otherwise turn the overlay's `position: fixed` into "fixed to the bar". The overlay uses `plate-ink` for its tone variables but **not** `plate`, whose unlayered `position: relative` outranks Tailwind's `fixed` utility. The portal is gated on a `mounted` state so SSR and the first client render match.
 - `ScrollHUD` — fixed bottom-left chapter readout; renders white through `mix-blend-mode: difference` so it inverts against any plate on its own. Hidden over the hero and again past 96% depth (the footer wordmark occupies the same corner)
 - `HeroField` — 2D canvas: three families of drifting hairlines plus a sweep. Parks itself when the tab is hidden or the hero scrolls out of view; renders one static frame under reduced motion
 
@@ -98,9 +112,60 @@ A repeating pattern (like `.blueprint-dot`) is a *useless* parallax layer — sh
 
 All `"use client"`, Framer Motion `whileInView` + `viewport={{ once: true }}` reveals. `Shipped` phones and `FeaturedProjects`' second card have scrubbed parallax via `useScroll`/`useTransform`.
 
-- `Shipped` — a **two-slide carousel** (Courtsy, Regia) with tabs, arrows, drag-to-swipe and autoplay. Autoplay is held while hovered or focused, while the lightbox is open, while the section is off-screen, and entirely under `prefers-reduced-motion`. The stage has a `minHeight` because `AnimatePresence mode="wait"` would otherwise collapse it between slides. Courtsy's screenshots live at `public/apps/courtsy/screen-{1-5}.png`; its lightbox is `position: fixed` and escapes via `createPortal(document.body)` — the slide wrapper is a transformed ancestor, so this is load-bearing
+- `Shipped` — a **three-slide carousel** (Courtsy, Regia, Pico) with tabs, arrows, drag-to-swipe and autoplay. Autoplay is held while hovered or focused, while the lightbox is open, while the section is off-screen, and entirely under `prefers-reduced-motion`. The stage has a `minHeight` because `AnimatePresence mode="wait"` would otherwise collapse it between slides. Screenshots live at `public/apps/{courtsy,pico}/screen-{1-5}.png`. The lightbox is shared by the two phone slides and keyed off `LIGHTBOX_SETS` (Regia is deliberately absent — its interface is drawn, not screenshotted); it is `position: fixed` and escapes via `createPortal(document.body)` — the slide wrapper is a transformed ancestor, so this is load-bearing
 - `components/RegiaScreens.tsx` — Regia has no screenshots, no deployed URL, and its only live install is a client's production database with real customer names in it. So its UI is **drawn in code**: `BookingLedger`, `RegiaDashboard`, `RegiaCalendar`. Numbers are invented, structure follows the documented feature set, everything is `aria-hidden`. Shared by the Shipped carousel and `/regia`. Keep the "Illustrative interface" caption on `/regia` if you add more of these
-- `Contact` — form submission logs to console and shows a success state; no email service wired yet
+- `Contact` — POSTs to `app/api/contact/route.ts`, which sends through **Resend** (`RESEND_API_KEY`, `CONTACT_TO`, `CONTACT_FROM`; see `.env.example`). Without a key the route answers 503 and the form shows the direct address instead of a fake success. The intent whitelist lives in `lib/intents.ts` (server-safe) and feeds the `<select>`, `lib/intent.ts` and the route, so there is one list. A hidden `website` honeypot is accepted silently and dropped. Per-instance throttle of 5 per 10 minutes per IP
+
+### The Work carousel (`FeaturedProjects.tsx`)
+
+Replaced the 2x2 grid on 2026-08-28 as a boxed stepper; **rebuilt on 2026-09-10 as a full-bleed, cursor-steered track**. The user's words were "edge to edge that blends in with the design", and the first attempt misread them as card effects (3D tilt, icon parallax, track lean). Those were built, shown, and **rejected: "the cards were fine before"**. The ask was the *structure*: the row should run from screen edge to screen edge and dissolve into the plate, not sit clipped inside the 1440px measure. Don't re-propose card tilt or parallax here.
+
+**Structure.** `SectionHead` and the control strip (counter · progress rule · bare "← Prev / Next →") stay inside `PlateInner`. The stage (`.work-stage`) sits *outside* it at the plate's full width, with a horizontal `mask-image` that fades both edges into the plate. The track (`.work-track`) starts at the same inner gutter `PlateInner` uses (24px; on `md+` `max(40px, (100% - 1440px)/2 + 40px)`), so **card N's left edge sits under the headline at counter N**, the previous card peeks in from the screen's left edge (40px on a 1440 screen, ~280px on 1920), and the next runs off the right. The fade width is capped at the gutter so the current card's edge is never softened. Both live in `globals.css`. Card width is pinned near 600px (`CARD_PX`, `perViewFor(vw)`), so a wider screen shows more cards rather than bigger ones; mobile is 1.16 cards.
+
+**Engine.** A position in card units (`eng.current.pos`) integrated every frame by a rAF loop and written straight to the track's `style.transform`. No React state per frame, no CSS transition on the track, no Framer on the track. Inputs:
+
+- **Edge pan** (fine pointers only): the pointer's x across the stage, normalised to `[-1, 1]`, drives a velocity that ramps quadratically outside a dead zone (`PAN_DEAD = 0.74`, i.e. the middle three-quarters) up to `PAN_MAX = 0.62` cards/s at the very edge. Both numbers were more than halved on 2026-09-10 after "the scroll has to be natural, no sudden jerks": at 0.5 / 1.5 the row started drifting halfway out from the centre and moved the card you were reaching for. Set `PAN_MAX` to 0 to switch it off entirely.
+  - `eng.panning` is **load-bearing**. It marks the pan as the current owner of the velocity, from entering an edge zone until the glide-out has bled the speed away. Without it the pan branch cannot tell its own residual velocity from the settle spring's, so it decays the spring every frame and the track stalls between two cards (measured resting at `-5.167` cards). Reset it on pointer-leave and on drag start.
+  - Leaving the zone blends the velocity to zero over ~1.2s (`PAN_BLEND`) and only then hands to the spring. Dropping straight into the spring is what read as a jerk.
+- **Drag**: direct manipulation via `pointerdown` on the track plus `pointermove`/`pointerup` on **window**. A drag past `SWIPE_PX` stamps `eng.swipeAt`, and `onClickCapture` suppresses a click within 300ms of it, so a flick never opens the card underneath. The guard is a timestamp, not a sticky boolean: the old flag was only cleared inside the click handler, so a drag that ended without producing a click left it set and swallowed the *next* genuine click.
+- **Wheel**: horizontal trackpad delta when it outweighs the vertical; vertical stays the page's.
+- **Arrows / keys**: `step(±1)`.
+- **Autoplay**: the 7s step, **only while no pointer is over the stage**. This is the user's 2026-09-10 call and supersedes the 2026-08-28 "never held for hover" call: a track steered by the cursor cannot also be advanced by a timer. It goes through `step()`, so it glides in on the slow spring over about a second rather than jumping. Off-screen ticks are still skipped (rect test, not IntersectionObserver).
+
+**Never use `setPointerCapture` on the track.** It retargets the pointer events *and* the compatibility mouse events to the track, so `click` fires on the track and the `<a>` underneath never receives it: **every card silently stops navigating**. This shipped on 2026-09-10 and was the user's "no matter wherever I click the card, it should take me to the page". A/B verified in headless Chromium: with capture a click on a visible card stays on `/`, without it the same click reaches `/regia`. Window listeners cover dragging beyond the stage, which is the only thing capture was buying.
+
+**Landing.** When nothing is steering, the loop commits to a card once: `target = round(pos + vel / w)`, i.e. where the current velocity would actually carry to, then nudges one card further if that distance is under `|vel| / w` (a critically damped spring only avoids overshoot beyond that distance; rounding to a nearer card is what made a flick sail past one and ease back). It then drives there with a **critically damped spring** written as an angular frequency, `vel += (w² (target − pos) − 2w·vel) dt`, keeping whatever velocity the track already has. Two frequencies: `SPRING_STEP = 3.4` for anything starting from rest (autoplay, arrows, keys) and `SPRING_DRAG = 5.2` for a release, which already carries the speed of the flick. The invariant to check: settled `tx / slidePx` is an integer and the counter matches.
+
+**The loop sleeps.** It schedules the next frame only while something is happening (dragging, hovering with a fine pointer, a live target, non-zero velocity, or a recent wheel) and stops itself otherwise; every input calls `kick()` to wake it. The previous version scheduled a frame forever and called `getBoundingClientRect()` inside each one to gate itself on visibility, which is a forced layout read on every frame of every scroll anywhere on the page. The visibility gate now lives in the autoplay interval, which asks once every 7s. Measured after the change: worst scroll frame 18.6ms and zero frames over 32ms, against 32.4ms and one before.
+
+Still load-bearing:
+
+- **The offset is a percentage of the track and involves no measurement.** The one measurement (`stage.clientWidth / perView`) converts pointer pixels to card units for drag and wheel and never feeds the transform. Two measured-offset versions failed in August.
+- **The list is rendered three times** and `pos` is wrapped into the middle band by ±count every frame, with any pending `target` shifted the same amount. Wraps are invisible; there is no rebase timer. Outer copies are `aria-hidden` + `tabIndex={-1}`.
+- **The stage is padded and negatively margined vertically** (`SHADOW_ROOM`) so card shadows are not clipped. There is no horizontal edge room any more; the mask does that job.
+- The image box is 2:1, the dot grid at 60%, and the app icon is `clamp(96px, 30%, 176px)` square: a fixed 176px overflowed the box on phones. The user chose to keep icons rather than product screenshots.
+
+Deliberately NOT the same chrome as the Shipped carousel: bare counter and bare text arrows here, labelled tabs and boxed arrows there.
+
+**Verifying changes here:** drive it with Playwright and read `getComputedStyle(track).transform` over time. Trust that and screenshots, not `getBoundingClientRect()` on cards.
+
+Two traps that produced false results while testing this section, both worth avoiding:
+
+- **`.first()` picks an off-screen duplicate.** The list is rendered three times, so `locator('a[href="/regia"]').first()` is the copy in the leading band, sitting at a negative `x`. Clicking it fails whatever the code does. Enumerate the anchors and filter on `rect.left > 0 && rect.right < innerWidth`.
+- **A card is taller than it looks.** At 1440×900 with the section scrolled to `block: "start"`, the card's lower third is below the fold, so a click at 85% of its height lands outside the viewport and silently does nothing. Scroll the card fully into view before clicking its copy.
+
+### Work cards have no borders
+
+The cards used to carry `border: 1px solid var(--tone-line-soft)` plus a `border-bottom` between the image and the copy, plus a `0 0 0 1px` ring on hover. The user called that a cheap feel, and it is the classic boxed-component tell. Depth now comes from **three stacked shadows** and nothing else. Do not reintroduce a hairline on these cards to "define the edge" — the surface is lighter than the plate and the shadow does the work.
+
+The bordered chips inside a card (the status ribbon, the browser-window mock, the URL pill) are a different idiom and stay.
+
+### Work-card status ribbons (`FeaturedProjects.tsx`)
+
+Two separate fields, deliberately:
+
+- **`status`** — free text for the ribbon in the card's top-left ("Coming Soon", "TestFlight Beta"). Free text rather than a boolean so each card states its *actual* status: Pico is a TestFlight beta, and the `/pico` chip plus the Shipped datasheet both say so, so a generic "Coming Soon" there would contradict the rest of the site. Regia has none — it is live.
+- **`comingSoon`** — renders the card muted (dimmer wash, lowered opacity). **Only Clavis.** It is not implied by `status`: with three of the four cards carrying a ribbon, dimming them all would make the signal meaningless.
 
 ### CTA intent (`lib/intent.ts`)
 
@@ -111,21 +176,137 @@ A CTA can tell the Contact form why the visitor arrived, so the enquiry lands la
 
 Consequences to keep in mind: the Intent `<select>` is **controlled** (unlike the other fields, which are uncontrolled with `onChange`) because it has to reflect a value set from outside. `IntentValue` and its `VALID` list in `lib/intent.ts` must stay in sync with the `<option value>` list. `Button` passes `onClick` through on the `href` branch too — it runs alongside navigation, it does not block it.
 
+### /team (DRAFT, do not deploy)
+
+`/team` carries both co-founders: a founding story, a full profile each, and a CTA. The homepage About plate has a founders teaser linking to it, **currently hidden** behind `FOUNDERS_LIVE` in `lib/flags.ts` (taken down 2026-10-08 at the user's request).
+
+**The bio copy is placeholder and the page must not ship until it is replaced.** These are real, named people, and inventing credentials for them would be publishing false claims. Nothing was known about Akash Lakshmipathy from the repo, and the only fact about Harish Sivaram was the proprietor line in the two privacy policies.
+
+**Three gates keep it off the live site**, added when the site was deployed to production on 2026-09-10. Unlinking alone is not enough, because the URL stays public:
+
+1. `CONTENT_IS_PLACEHOLDER` in `app/team/page.tsx` renders a fixed draft banner.
+2. `TEAM_PAGE_LIVE` in `lib/flags.ts` hides the homepage's "Meet the team" link in `components/sections/About.tsx`.
+3. **`.vercelignore` excludes `app/team` from the deployment entirely**, so `nixe.in/team` 404s rather than serving bracketed placeholders about two real, named people.
+
+To finish: fill `role`, `bio` and `focus` per founder plus `FOUNDING_STORY`, set `CONTENT_IS_PLACEHOLDER` to `false`, delete `DraftNotice`, flip `TEAM_PAGE_LIVE` to `true`, and drop the `app/team` line from `.vercelignore`. Verified locally by moving `app/team` aside and building: nothing imports from it, so the route simply disappears.
+
+Portraits are typographic monogram plates by design (the user chose no photos), so nothing is waiting on image assets.
+
+**Related inconsistency:** `/clavis/privacy` and `/courtsy/privacy` both describe NIXE Labs as "a sole proprietorship operated by Harish Sivaram". With two co-founders that is now wrong, and it is legal copy. On 2026-08-27 the user chose to name **"NIXE Labs" with no entity form** for `/pico/privacy`; the other two policies were left alone, so they are still inconsistent with it. Bringing them into line is a pending decision, not an oversight.
+
+### /pico
+
+`/pico` is the product page for **Pico**, the personal-finance iOS app in `NIXE/Internal Projects/iOS - Pico`. Built on the plate system.
+
+**iPhone only.** The site says iPhone everywhere and must keep saying it. Note that the Xcode project disagrees: `TARGETED_DEVICE_FAMILY = "1,2"` still builds for iPad. The user's call (2026-08-27) is that Pico is iPhone-only for now, so the site follows the intent, not the build setting. Don't "correct" the copy from the pbxproj. Seven plates: hero, 01 what it holds, 02 screens, 03 trips, 04 how it counts, 05 private by architecture, 06 what's next, 07 beta CTA. Tones alternate paper / bone / paper / **ink** / bone / paper / bone / **ink**; the trips plate is ink on purpose, because the Blue Marble globe needs a dark ground.
+
+**The claims are checked against the app source, not written from memory.** Five that are easy to break:
+
+- **Pico DOES make network requests, as of the 2026-09 app update.** The site said the opposite until 2026-09-10 and that was the single biggest thing to fix. Two paths, neither to a NIXE server and neither carrying anything about the user:
+  - `Core/Services/MarketData/FXRateProvider.swift` fetches the **European Central Bank's** daily reference rates from `www.ecb.europa.eu`. Automatic on foreground, at most once per ECB publication day, ephemeral session, cookies off, no credentials. **It defaults ON** (`CurrencyService.usesLiveRates`), so say so plainly rather than burying it.
+  - `Core/Services/DestinationSearch.swift` runs `MKLocalSearch`, but only when someone taps "Search Apple Maps" in the destination picker. Never on a keystroke.
+  - `SafariSheet.swift` opens the two About-screen links in an out-of-process `SFSafariViewController`.
+
+  The claim still worth making is **"we never receive any of it"**: there is no NIXE server, and no request the app makes has a body. Per the user's call on 2026-09-10, FX is **disclosed in the privacy policy and not sold as a feature** on `/pico`.
+- **There is still no price feed.** `MarketData.swift` keeps the `QuoteProvider` seam empty for licensing reasons (the Yahoo and mfapi paths were not licensed for redistribution), so equity prices are typed by the user and dated. Do not merge this with the FX fact: the reasons are different, and FX is the licensing exception.
+- **Four currencies only** (CAD, INR, SGD, USD), deliberately — see `SupportedCurrency.swift`. Never write "any currency".
+- **Widgets are shipped; the AI coach is not.** `PicoWidgetsExtension` is a real app-extension target embedded in the app: net worth, cash flow, IOUs and a quick-add App Intent. `_WidgetStaging/` is dead. `Docs/AI_COACH_PLAN.md` still defers the coach to 1.1 and `GhostChat.swift` says it is not presented in the UI, so only the coach belongs in "What's next".
+- **Sync is the user's own private CloudKit database**, not a NIXE server. The onboarding copy makes this distinction carefully; the site follows it.
+
+**Trips and the globe** are the headline feature added in the 2026-09 update, and `/pico` plate 03 is built around them. `Core/DesignSystem/Globe/` renders a **RealityKit** sphere textured with NASA's Blue Marble (public domain, bundled), a pin per place and an arc per trip drawn by travel mode (flights arc over the earth, car/train/ship run along the ground), plus a self-running tour. `Resources/Destinations.json` bundles 238 countries and 3,274 cities from Natural Earth, so picking a destination works offline. **The app requests no location permission and cannot read the user's position** — every pin is somewhere the person chose. Trips are a *grouping, not a bucket*: an entry keeps its account and category and also belongs to a trip.
+
+**Taking new Pico screenshots.** The app has DEBUG-only launch hooks for exactly this: `PICO_TAB` (home/account/transactions/budget/settings, and it also skips onboarding), `PICO_NWDETAIL=1`, `PICO_SHEET`, `PICO_SETTINGS`, `PICO_TOUR`. Drive them with `SIMCTL_CHILD_`-prefixed env vars through `xcrun simctl launch`. Trips have no hook and need a tap (Plan → Trips), so that one needs a UI test. `PicoUITests/` is a **file-system synchronized group**, so dropping a `.swift` file in it compiles with no `.xcodeproj` edit; capture with `XCUIScreen.main.screenshot()` (not `app.screenshot()`, which omits the status bar), then `xcrun xcresulttool export attachments`. Set the scene first with `simctl ui <id> appearance light` and `simctl status_bar <id> override --time 9:41 ...`. **Sample data seeds on the second launch, not the first** (`addDemoDataIfEmpty` needs a ledger to exist), so a fresh simulator's first capture will be empty and running the tour.
+
+`Docs/DESIGN_SYSTEM.md` in the app repo is **stale**: it describes a warm cream "Paper" palette with a Walnut accent. The shipped app moved to a cool neutral (`canvas #ECECEC`, `surface #FFFFFF`, `ink #222831`, monochrome accent, true-black dark mode). Read `Core/DesignSystem/Paper.swift` for the live tokens.
+
+Status is **TestFlight beta**. `TESTFLIGHT_URL` at the top of `app/pico/page.tsx` is `null`, so every beta CTA falls back to `/?intent=pico#contact`; set it and the page switches over on its own.
+
+Screenshots are real simulator captures (iPhone 17 Pro, iOS 26.5), light mode, status bar pinned to 9:41, taken with the app's own `seedSamples` demo data. They live in `public/apps/pico/`. `screen-1` … `screen-5` are the tab screens plus net worth; `screen-6` is the trips globe and `screen-7` a trip's own page. All seven were retaken on 2026-09-10; the previous set predated brand tiles on the bills row and no longer matched the build.
+
+`/pico/privacy` is a sibling of the other two policies in structure only. Pico has no accounts and no backend, so the substance is different — do not copy sections across from `/courtsy/privacy`.
+
 ### Product pages
 
-`/courtsy` and `/clavis` predate the plate system and still use their own bespoke styling. **`/regia` is built on the plate system** (`Plate`/`PlateInner`/`SectionHead`/`Button` + `--tone-*`), which is the direction for any new product page.
+**Every product page is on the plate system** (`Plate`/`PlateInner`/`SectionHead`/`Button` + `--tone-*`): `/regia` and `/pico` were built that way, and `/courtsy` and `/clavis` were rebuilt onto it in v2 (2026-10-15). Each keeps its own product nav and wordmark, has one lens moment (see V2), and ends with a slim product row followed by the shared `<Footer sheet="…">`. Page-specific components live in `app/<route>/_components/`.
+
+- **Clavis keeps its amber** (`#F59E0B`) as the *product* accent, used sparingly (wordmark dot, status chip, one highlight). It is never the drawing colour. Its UI mockups keep their own internal colours because they depict the product.
+- **The Courtsy lens** outlines regions measured in pixels from `public/apps/courtsy/screen-1.png`. Replace that capture and the drawing must be re-measured. Its screenshot alt texts were rewritten in v2 because three described screens that were not in the images.
+- **The Pico lens** shows where data lives (this iPhone → your own private CloudKit database; "NIXE server: none"). It deliberately lists no network requests: FX is not sold on /pico, and a list without it would read as complete.
 
 Regia is the venue-management product seeded by the `smb-hall-management` build (in `NIXE/External Projects/SMB`). Two things about its copy are deliberate and must not be "corrected":
 - **The client is never named.** It says "a marriage hall in Tamil Nadu", not Sri Murugan Bhavan. The user chose to anonymise them.
 - **Regia has no logo asset.** The homepage card and the page both render the name as type (the `browser` icon kind falls back to a typographic wordmark when `iconSrc` is absent). Don't invent a logo file.
 
+## V2 · Schematic → System (2026-10-15)
+
+The user asked for a "version upgrade" with the wow factor of two other projects of theirs, jyxdi (an artist's sketchbook) and their personal site (a declassified dossier). What those two share, and what v2 copies, is **one idea native to the subject, acted out by every interaction rather than used as decoration**. The user chose this concept from three offered:
+
+**Everything exists twice: as a drawing and as the finished system.** Motion is the act of going from one to the other: construction lines, then the outline, then ink. The **lens** lets you look back through any finished surface at the drawing underneath it.
+
+- **Blueprint blue is the drawing, and only the drawing.** `--schem` / `--schem-2/3/4` / `--schem-bg` live on `:root` and are restated per plate tone (pale blue on navy inside ink plates). They are used for construction lines, dimensions, the lens, and the plotter head. Never use them for a button, body copy, or a product accent. If the user ever wants pure monochrome back, it is these tokens.
+- Write new markup against `--tone-*` and `--schem*` as before. Shared primitives live in `components/schematic/`, `components/brand/`, `components/chrome/` and `components/intro/`.
+
+### The mark (`lib/mark.ts`, `components/brand/NixeMark.tsx`)
+NIXE has no logo file, so v2 **constructed** one. Each letter is a centre-line stroked heavy and clipped to the cap band (y 0–100). The proportions are Plus Jakarta Sans 800, measured in the browser: cap 100, stems 21, X at ∠32.6°. Because the mark *is* strokes, it can be drafted: skeleton first, then ink by growing `stroke-width`. It is the nav wordmark (`[data-nav-wordmark]`, which is also the cold open's landing target), the footer finale, the OG image, and the favicon's X.
+
+- `app/icon.svg`: ink tile, pearl X, blue node. Until v2, `app/icon.png` was the **Courtsy** wordmark and served as the favicon for all of nixe.in. It now lives at `app/courtsy/icon.png`, so it is scoped to `/courtsy`.
+- `app/opengraph-image.png` is a static 1200×630 render: Jakarta + JetBrains Mono, the drafted mark, the headline. It was made by screenshotting a one-off HTML file with Playwright. Regenerate it the same way if the mark or headline changes.
+
+### Cold open (`components/intro/ColdOpen.tsx`, "Cold open" in `globals.css`, `lib/intro.ts`)
+In about 3 seconds the mark is drafted on a blueprint sheet and inked. The sheet then opens like an aperture from the X's crossing point, the hero de-blurs underneath, and the mark flies into the nav.
+
+- **The choreography is pure CSS from first paint, so it never waits for hydration.** An inline script in `app/layout.tsx` `<head>` sets `html[data-intro="play"]`. It plays on the homepage only, once per session (`sessionStorage["nixe-intro"]`), never under reduced motion, and **never on a deep link** (`/#contact`, the `/?intent=…#contact` CTAs). Without the attribute the overlay is `display: none`.
+- JS does three things. It measures the nav mark so the flight lands exactly on it (`--nav-x/y/w`). It skips on any key, pointer, wheel or touch. It sets `data-intro="done"` at the end. Every keyframe ends at rest, so the page opens even if JS never arrives.
+- `lib/intro.ts` reads the overlay's own animation clock (`getAnimations()[0].startTime`), so hero JS stays in sync even when hydration is late. `HANDOVER_MS = 2300` is *later* than the aperture (1850) on purpose: a headline plotting under the still-flying mark read as a collision.
+- `html` gets `overflow: hidden` while it plays, and `scrollbar-gutter: stable` so classic scrollbars don't shift the page when it ends.
+- The jyxdi lessons applied here: keep it short, and the cursor must stay visible over the intro (it does: z-index 10100).
+
+### Drafted headlines (`components/schematic/DraftHeadline.tsx`)
+Headlines are plotted, not faded. Guides (baseline and cap) run out, a plotter head sweeps each line leaving the outline, ink follows, and the drawing lifts off. After that, on fine pointers, the letters under the cursor turn back into outlines with guides (**x-ray**).
+
+- `SectionHead` uses it, so every plate on every page gets it.
+- **`lh` must equal the rendered line-height.** Guide offsets are computed from it and from Jakarta 800's measured metrics (ascent 1.04, descent 0.22, cap 0.745).
+- The guides are `em`-based, so any guides/bracket span must sit **inside** the element carrying the headline's font-size. `HeroSchematic` once had them on a 16px wrapper and they came out about 15px apart.
+- `<noscript>` in the layout un-clips them. Reduced motion shows plain text.
+- Services panels pass `active={isActive} replay`, so each panel's title re-plots when it takes over.
+- The outlines show the variable font's internal contour overlaps. That reads as construction, and it is fine.
+
+### The lens (`components/schematic/Lens.tsx`)
+A loupe that shows the drawing under a surface, registered to it. The lens moves by `transform` and its content by the inverse transform, so the drawing stays fixed to the stage with no per-frame repaint.
+
+- **Modes.** `roam` follows a fine pointer, wanders a Lissajous path when idle, and on touch is moved by a tap (touch `pointerleave` is ignored, or the tap would be forgotten). `hover` shows only under a fine pointer.
+- **The LAYOUT CONTRACT is the whole trick.** The drawing passed in must mirror the surface's layout exactly (same boxes, paddings, sizes, centring, even the hover lift), or it slides off the thing it describes. Each drawing file says so at the top.
+- Drawings and what they reveal:
+  - **Hero** (`HeroSchematic.tsx`): the hero's own drawing, plus a system architecture with trust boundaries that the surface never shows. The architecture is generic, with no client and no invented metrics.
+  - **Work cards** (`CardSchematic.tsx`): each product's stack.
+  - **/courtsy**, **/clavis**, **/pico**, **/regia**: one each.
+- **Every label inside a lens is a fact from that product's page or policy.** The sources are listed at the top of each file. Courtsy's UI framework is stated nowhere, so it isn't named.
+- `lib/useLensFit.ts` fits a roaming lens's wander region and radius to one target element (used by /pico and /regia).
+- **Perf: idle lenses are `visibility: hidden` and hold no layers, and Work-card lenses mount only on the card's first hover.** Twelve always-mounted card lenses with `will-change` (three copies of four cards) were costing dropped frames as the carousel scrolled in.
+
+### Everything else in the layer
+- `Dimension.tsx`: a drafting dimension that draws itself in. Used on the Shipped phones and on product visuals. Regia's dimension reads "Illustrative · drawn in code", which is honest labelling.
+- `ExplodedStack.tsx` (About): NIXE as an isometric exploded assembly, with security at the base, then intelligence, then product. The plates separate on scroll, with leader lines to each bill of materials. It is SVG and `aria-hidden`, and the capability list stays as HTML: visible below `lg`, `sr-only` above.
+- **Footer** (`components/Footer.tsx`): a drawing title block, then a full-width NIXE mark that the scroll drafts. It bookends the cold open. `sheet` prop. Every page ends with it, including the three privacy policies.
+- **Privacy pages** share `app/_privacy/` (sheet, client, tokens). The v2 restyle was **presentation only**: their `innerText` was diffed before and after and is byte-identical.
+- **Cursor** (`components/chrome/Cursor.tsx`): a dot plus a lagging reticle. Over a link or button the reticle snaps to its box as corner brackets with a `W × H` readout. `data-cursor="Label"` shows a label chip instead (cards say "View ↗", screenshots "Expand"). Form fields get the native caret. Fine pointers only.
+- **The cursor container is `display: contents`, and each part is its own small fixed layer with `mix-blend-mode: difference`.** A full-viewport blended container costs an extra full-screen compositing pass on every scroll frame. Its z-index is 10100, above every overlay: the lightboxes sit at 10000, and the cursor used to vanish over them.
+- `PlotMarks.tsx`: a registration mark and its coordinates at every click. The canvas is `visibility: hidden` except while a mark is alive, for the same compositing reason.
+- **Grain** is `body::after`: static feTurbulence noise at 5%. Measured as free.
+- **`lib/useReducedMotionSafe.ts`.** Anything that *renders* differently under reduced motion must use this, not Framer's `useReducedMotion`. The server can't know the preference, so reading it on the first client render causes a hydration mismatch. ParallaxLayer had this bug before v2.
+- **Measured** (production build, headless, a full-page wheel scroll): median 16.7ms and p99 16.8ms, the same as the pre-v2 live site. v2 drops 1–2 single frames per full scroll, both while the Work headline plots in (the `clip-path` reveal repaints on the main thread). Pre-v2 dropped 0. Keep it there or better: re-run this measurement if you add anything that animates on scroll.
+
 ## Known leftovers
 
-`data-cursor-hover` attributes remain in `WaitlistButton.tsx`, `ClavisWaitlistButton.tsx` and the `/clavis` + `/courtsy` pages. The custom `Cursor` component that consumed them was removed, so they are inert — harmless, but not worth adding to new markup.
+**A space after `</strong>` is swallowed** when the text node that follows wraps onto the next source line — the bold run then collides with the next word. It was live in all three privacy policies (`NIXE Labs(“NIXE Labs”`) and is fixed with an explicit `{" "}`. If you reflow a paragraph containing inline markup, re-check the rendered HTML rather than the source.
+
+**Never put a full-width `overflow-x-auto` rail in a plate.** lenis drives page scroll, and a wide horizontal scroller swallows the wheel: scrolling with the cursor over it stops the page dead. The `/pico` screenshot rail was built that way first and had to be rebuilt as a wrapping grid with percentage widths. The privacy-policy tables keep `overflow-x-auto` because they are narrow strips where sideways scrolling is the point.
 
 ## Pending work
 
-- Wire contact form to an email service (Resend recommended for Next.js)
+- **v2 is on branch `v2`, uncommitted, and not deployed** (2026-10-15). It was branched from `main` with the pre-v2 live work still uncommitted, at the user's choice ("branch only, no commit"), so `git diff main` shows v2 and the earlier live work together.
+- **Provision Resend.** The project currently has *no* environment variables at all, so `/api/contact` answers 503 in production and the form shows "email us directly". Either `vercel integration add resend` on the linked `nixe-website` project (injects `RESEND_API_KEY`) or paste a key, then set `CONTACT_TO` and move `CONTACT_FROM` to an address on a verified `nixe.in` domain. See `.env.example`.
+- **Deploys are CLI-only.** `vercel deploy --prod --yes` from the repo root; it aliases `nixe.in` on success. The GitHub → Vercel integration has been stale since ~June 2026, so pushing to `main` does not build.
 - Add real App Store URL for Courtsy (currently shows "Coming Soon")
 - Configure deployment target (Vercel recommended)
 - Domain: `nixe.in`

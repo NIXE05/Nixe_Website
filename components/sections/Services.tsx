@@ -7,9 +7,11 @@ import {
   useTransform,
   type MotionValue,
 } from "framer-motion";
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Plate } from "@/components/Plate";
+import { DraftHeadline } from "@/components/schematic/DraftHeadline";
+import { scrollToY } from "@/lib/scroll";
 import {
   MotifAI,
   MotifApps,
@@ -54,6 +56,18 @@ const COUNT = SERVICES.length;
  */
 const HOLD = 0.4;
 const FADE_END = 0.5;
+/**
+ * The motif column has no such constraint: the diagrams sit in their own column
+ * and are line art at low alpha, so two can overlap for a moment without a
+ * mess. They dissolve over a longer ramp than the copy, which makes the
+ * handover read as a turn of the page rather than a hard cut of everything at
+ * once. The copy still cuts.
+ */
+const MOTIF_HOLD = 0.25;
+const MOTIF_FADE_END = 0.75;
+/** Scroll per panel, in viewport heights. 1.0 was three screens of scroll for
+ *  three short paragraphs; 0.8 keeps the hold readable and trims the dead run. */
+const PANEL_VH = 80;
 
 type Service = (typeof SERVICES)[number];
 
@@ -85,10 +99,27 @@ function Panel({
     ],
     [0, 1, 1, 0],
   );
+  const motifOpacity = useTransform(
+    progress,
+    [
+      (index - MOTIF_FADE_END) / span,
+      (index - MOTIF_HOLD) / span,
+      (index + MOTIF_HOLD) / span,
+      (index + MOTIF_FADE_END) / span,
+    ],
+    [0, 1, 1, 0],
+  );
   const y = useTransform(
     progress,
     [(index - 1) / span, (index + 1) / span],
-    [80, -80],
+    [64, -64],
+  );
+  // The diagram drifts at half the copy's rate, so the two columns separate in
+  // depth instead of moving as one slab.
+  const motifY = useTransform(
+    progress,
+    [(index - 1) / span, (index + 1) / span],
+    [28, -28],
   );
 
   const { Motif } = service;
@@ -96,12 +127,12 @@ function Panel({
   return (
     <motion.div
       className="absolute inset-0 flex items-center"
-      style={{ opacity, y, pointerEvents: isActive ? "auto" : "none" }}
+      style={{ pointerEvents: isActive ? "auto" : "none" }}
       aria-hidden={!isActive}
     >
       <div className="w-full grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-12 xl:gap-20 items-center">
         {/* Copy */}
-        <div>
+        <motion.div style={{ opacity, y }}>
           <div
             className="mono-label mb-6"
             style={{ color: "var(--tone-fg-3)" }}
@@ -109,19 +140,23 @@ function Panel({
             {service.num} / Practice
           </div>
 
-          <h3
+          {/* Re-plotted every time this panel takes over the plate. */}
+          <DraftHeadline
+            as="h3"
+            lines={[service.title]}
+            lh={0.94}
+            active={isActive}
+            replay
+            amount={0.1}
             className="uppercase mb-7"
             style={{
               fontFamily: "var(--font-jakarta), system-ui, sans-serif",
               fontSize: "clamp(2.4rem, 5.2vw, 5.4rem)",
               fontWeight: 800,
               letterSpacing: "-0.035em",
-              lineHeight: 0.94,
               color: "var(--tone-fg)",
             }}
-          >
-            {service.title}
-          </h3>
+          />
 
           <p
             className="mb-5 max-w-[34ch]"
@@ -155,17 +190,20 @@ function Panel({
               </li>
             ))}
           </ul>
-        </div>
+        </motion.div>
 
         {/* Motif */}
-        <div className="hidden lg:flex items-center justify-center">
+        <motion.div
+          className="hidden lg:flex items-center justify-center"
+          style={{ opacity: motifOpacity, y: motifY }}
+        >
           <div
             className="relative w-full"
             style={{ maxWidth: 440, aspectRatio: "1 / 1" }}
           >
             <Motif />
           </div>
-        </div>
+        </motion.div>
       </div>
     </motion.div>
   );
@@ -191,15 +229,50 @@ export function Services() {
   // Rail fill mirrors travel through the pinned track.
   const railScale = useTransform(scrollYProgress, [0, 1], [1 / COUNT, 1]);
 
+  /** Scroll so that panel `i` is centred in its hold. The track is
+   *  `COUNT * PANEL_VH` tall and the sticky child is one viewport, so panel i
+   *  sits at fraction i/(COUNT-1) of the scrollable run (track minus viewport). */
+  const jumpTo = useCallback((i: number) => {
+    const el = trackRef.current;
+    if (!el) return;
+    const top = el.getBoundingClientRect().top + window.scrollY;
+    const run = el.offsetHeight - window.innerHeight;
+    scrollToY(top + (run * i) / (COUNT - 1), { duration: 1.1 });
+  }, []);
+
+  // Arrow keys step the panels while the plate is pinned. Gated on the plate
+  // covering the viewport, so the keys mean nothing anywhere else on the page.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = trackRef.current;
+      if (!el || e.altKey || e.metaKey || e.ctrlKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+      const r = el.getBoundingClientRect();
+      if (r.top > 0 || r.bottom < window.innerHeight) return;
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+        if (active >= COUNT - 1) return; // let the page scroll on
+        e.preventDefault();
+        jumpTo(active + 1);
+      } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+        if (active <= 0) return;
+        e.preventDefault();
+        jumpTo(active - 1);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [active, jumpTo]);
+
   return (
-    <Plate id="services" tone="ink" bare>
+    <Plate id="services" tone="ink" bare pinned>
       <div className="blueprint-dot absolute inset-0 pointer-events-none opacity-70" />
 
       {/* ── Desktop: the plate pins and the panels advance ── */}
       <div
         ref={trackRef}
         className="hidden md:block relative"
-        style={{ height: `${COUNT * 100}vh` }}
+        style={{ height: `${COUNT * PANEL_VH}vh` }}
       >
         <div className="sticky top-0 h-dvh overflow-hidden flex flex-col">
           {/* Header rail — persists across every panel */}
@@ -221,19 +294,28 @@ export function Services() {
                 >
                   A small number of engagements per quarter. Depth over volume.
                 </span>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-1 shrink-0" role="tablist" aria-label="Practices">
                   {SERVICES.map((s, i) => (
-                    <span
+                    <button
                       key={s.num}
-                      className="block h-[2px]"
-                      style={{
-                        width: i === active ? 28 : 12,
-                        background:
-                          i === active ? "var(--tone-fg)" : "var(--tone-fg-4)",
-                        transition:
-                          "width 0.45s cubic-bezier(0.25,0,0.25,1), background-color 0.45s",
-                      }}
-                    />
+                      type="button"
+                      role="tab"
+                      aria-selected={i === active}
+                      aria-label={`${s.num} ${s.title}`}
+                      onClick={() => jumpTo(i)}
+                      className="group/dash flex h-6 items-center px-1"
+                    >
+                      <span
+                        className="block h-[2px]"
+                        style={{
+                          width: i === active ? 28 : 12,
+                          background:
+                            i === active ? "var(--tone-fg)" : "var(--tone-fg-4)",
+                          transition:
+                            "width 0.5s var(--ease-out), background-color 0.4s",
+                        }}
+                      />
+                    </button>
                   ))}
                 </div>
               </div>
@@ -290,14 +372,23 @@ export function Services() {
                     style={{ background: "var(--tone-fg)", scaleX: railScale }}
                   />
                 </div>
-                <span
-                  className="mono-label"
-                  style={{ color: "var(--tone-fg-3)" }}
-                >
-                  {active < COUNT - 1
-                    ? `Next: ${SERVICES[active + 1].title}`
-                    : "Keep scrolling"}
-                </span>
+                {active < COUNT - 1 ? (
+                  <button
+                    type="button"
+                    onClick={() => jumpTo(active + 1)}
+                    className="group/next mono-label flex items-center gap-2"
+                    style={{ color: "var(--tone-fg-3)", transition: "color 0.3s" }}
+                    onMouseEnter={(e) => (e.currentTarget.style.color = "var(--tone-fg)")}
+                    onMouseLeave={(e) => (e.currentTarget.style.color = "var(--tone-fg-3)")}
+                  >
+                    Next: {SERVICES[active + 1].title}
+                    <span aria-hidden className="inline-block transition-transform duration-300 group-hover/next:translate-x-1">→</span>
+                  </button>
+                ) : (
+                  <span className="mono-label" style={{ color: "var(--tone-fg-3)" }}>
+                    Keep scrolling
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -332,7 +423,7 @@ export function Services() {
               initial={{ opacity: 0, y: 28 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-60px" }}
-              transition={{ duration: 0.6, ease: [0.25, 0, 0.25, 1] }}
+              transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
               style={{ borderTop: "1px solid var(--tone-line)" }}
               className="pt-8"
             >
@@ -342,19 +433,19 @@ export function Services() {
               >
                 {s.num} / Practice
               </div>
-              <h3
+              <DraftHeadline
+                as="h3"
+                lines={[s.title]}
+                lh={0.95}
                 className="uppercase mb-5"
                 style={{
                   fontFamily: "var(--font-jakarta), system-ui, sans-serif",
                   fontSize: "clamp(2rem, 11vw, 3rem)",
                   fontWeight: 800,
                   letterSpacing: "-0.03em",
-                  lineHeight: 0.95,
                   color: "var(--tone-fg)",
                 }}
-              >
-                {s.title}
-              </h3>
+              />
               <p
                 className="mb-4"
                 style={{ fontSize: "1.05rem", color: "var(--tone-fg)" }}

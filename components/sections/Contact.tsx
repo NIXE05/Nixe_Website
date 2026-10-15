@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/Button";
 import { Plate, PlateInner, SectionHead } from "@/components/Plate";
 import { INTENT_EVENT, readIntentFromUrl } from "@/lib/intent";
+import { INTENTS } from "@/lib/intents";
 
 type FormData = {
   name: string;
@@ -36,7 +37,9 @@ export function Contact() {
     intent: "",
     message: "",
   });
-  const [sent, setSent] = useState(false);
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [error, setError] = useState<string | null>(null);
+  const sent = status === "sent";
 
   // A CTA can preselect why the visitor came, so the enquiry isn't unlabelled:
   // an event from elsewhere on this page (the hero), or `?intent=` when they
@@ -57,11 +60,31 @@ export function Contact() {
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
   ) => setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    // TODO: wire to an email service (see CLAUDE.md → Pending work)
-    console.log("NIXE contact form:", form);
-    setSent(true);
+    if (status === "sending") return;
+    setStatus("sending");
+    setError(null);
+    // The honeypot rides along from the form element itself; it is never in
+    // React state because a real visitor never touches it.
+    const honeypot = (new FormData(e.currentTarget).get("website") as string) ?? "";
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...form, website: honeypot }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (res.ok && data.ok) {
+        setStatus("sent");
+      } else {
+        setStatus("error");
+        setError(data.error ?? "The message could not be sent.");
+      }
+    } catch {
+      setStatus("error");
+      setError("The message could not be sent.");
+    }
   };
 
   const focusOn = (el: HTMLElement) => {
@@ -101,12 +124,12 @@ export function Contact() {
                   Message received.
                 </p>
                 <p className="mt-4 text-sm" style={{ color: "var(--tone-fg-3)" }}>
-                  We&apos;ll be in touch shortly.
+                  It has landed in our inbox. We reply to everything, usually within a day.
                 </p>
               </motion.div>
             ) : (
               <motion.form
-                className="flex flex-col gap-6"
+                className="relative flex flex-col gap-6"
                 onSubmit={handleSubmit}
                 initial={{ opacity: 0 }}
                 whileInView={{ opacity: 1 }}
@@ -168,12 +191,11 @@ export function Contact() {
                     onBlur={(e) => focusOff(e.currentTarget)}
                   >
                     <option value="">Select…</option>
-                    <option value="consultation">Consultation</option>
-                    <option value="cybersecurity">Cybersecurity</option>
-                    <option value="ai">AI Consulting</option>
-                    <option value="applications">Applications</option>
-                    <option value="regia">Regia Demo</option>
-                    <option value="other">Other</option>
+                    {INTENTS.map((i) => (
+                      <option key={i.value} value={i.value}>
+                        {i.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
@@ -198,9 +220,30 @@ export function Contact() {
                   />
                 </div>
 
-                <Button type="submit" className="self-start mt-2">
-                  Send Message
-                </Button>
+                {/* Honeypot. Off-screen and out of the tab order; a filled value
+                    is accepted by the route and dropped, so bots learn nothing. */}
+                <div aria-hidden="true" className="absolute -left-[9999px] top-0 h-0 w-0 overflow-hidden">
+                  <label htmlFor="contact-website">Website</label>
+                  <input id="contact-website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+                </div>
+
+                <div className="mt-2 flex flex-wrap items-center gap-5">
+                  <Button
+                    type="submit"
+                    className="self-start"
+                    style={status === "sending" ? { opacity: 0.6, pointerEvents: "none" } : undefined}
+                  >
+                    {status === "sending" ? "Sending…" : "Send Message"}
+                  </Button>
+                  {status === "error" && (
+                    <p role="alert" className="text-sm" style={{ color: "var(--tone-fg-2)" }}>
+                      {error}{" "}
+                      <a href="mailto:nixe.cxt@gmail.com" style={{ color: "var(--tone-fg)" }}>
+                        Email us directly →
+                      </a>
+                    </p>
+                  )}
+                </div>
               </motion.form>
             )}
           </div>
@@ -214,8 +257,8 @@ export function Contact() {
             transition={{ duration: 0.8, delay: 0.2 }}
           >
             {[
-              { label: "Email", value: "hello@nixe.in", href: "mailto:hello@nixe.in" },
-              { label: "Location", value: "Markham, Ontario" },
+              { label: "Email", value: "nixe.cxt@gmail.com", href: "mailto:nixe.cxt@gmail.com" },
+              { label: "Locations", value: "Bangalore, India · Markham, Ontario" },
             ].map((row) => (
               <div
                 key={row.label}

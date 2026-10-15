@@ -1,6 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+
+import { NixeMark } from "@/components/brand/NixeMark";
+import { lockScroll } from "@/lib/scroll";
 
 const links = [
   { label: "Work", href: "#work" },
@@ -17,6 +21,11 @@ export function Nav() {
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [onInk, setOnInk] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  // The menu is portalled to <body>, which does not exist during SSR. Rendering
+  // it only after mount keeps the server and client trees identical, so React
+  // hydrates cleanly instead of reporting a mismatch.
+  const [mounted, setMounted] = useState(false);
   const lastScrollY = useRef(0);
   const progressRef = useRef<HTMLDivElement>(null);
   const THRESHOLD = 50;
@@ -46,13 +55,18 @@ export function Nav() {
       // Which plate is under the nav right now? Plates are opaque and hard-
       // edged, so the nav has to invert to stay legible over the ink ones.
       let ink = false;
+      let pinned = false;
       for (const el of plates()) {
         const r = el.getBoundingClientRect();
         if (r.top <= PROBE_Y && r.bottom > PROBE_Y) ink = el.dataset.tone === "ink";
+        // A plate taller than the viewport that is fully covering it is a pinned
+        // one (Services). The nav stays put there: with the panels cutting in
+        // place and no scroll motion visible, a vanishing nav reads as a glitch.
+        if (el.dataset.pinned !== undefined && r.top <= 0 && r.bottom >= vh) pinned = true;
       }
       setOnInk((prev) => (prev === ink ? prev : ink));
 
-      if (y > vh) {
+      if (y > vh && !pinned) {
         if (delta > THRESHOLD) setHidden(true);
         if (delta < -THRESHOLD) setHidden(false);
       } else {
@@ -70,16 +84,38 @@ export function Nav() {
     };
   }, []);
 
-  const fg = onInk ? "#F5F4EF" : "#0A0A0A";
-  const fgDim = onInk ? "rgba(245,244,239,0.72)" : "rgba(10,10,10,0.72)";
+  useEffect(() => setMounted(true), []);
+
+  useEffect(() => {
+    lockScroll(menuOpen);
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    const mq = window.matchMedia("(min-width: 768px)");
+    const onMq = () => mq.matches && setMenuOpen(false);
+    window.addEventListener("keydown", onKey);
+    mq.addEventListener("change", onMq);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      mq.removeEventListener("change", onMq);
+      lockScroll(false);
+    };
+  }, [menuOpen]);
+
+  // While the menu is open the bar is sitting on its own ink takeover, so it
+  // reads as if it were over an ink plate whatever is actually beneath.
+  const ink = onInk || menuOpen;
+  const fg = ink ? "#F5F4EF" : "#0A0A0A";
+  const fgDim = ink ? "rgba(245,244,239,0.72)" : "rgba(10,10,10,0.72)";
 
   return (
     <nav
       className="fixed top-0 left-0 right-0 z-[1000] flex items-center justify-between"
       style={{
-        transform: hidden ? "translateY(-100%)" : "translateY(0)",
+        transform: hidden && !menuOpen ? "translateY(-100%)" : "translateY(0)",
         transition:
-          "transform 0.4s cubic-bezier(0.76,0,0.24,1), padding 0.5s cubic-bezier(0.76,0,0.24,1)",
+          "transform 0.45s var(--ease-out-x), padding 0.5s var(--ease-out-x)",
         padding: scrolled ? "14px 16px" : "28px 40px",
       }}
     >
@@ -88,15 +124,15 @@ export function Nav() {
         style={
           scrolled
             ? {
-                background: onInk ? "rgba(10,10,10,0.72)" : "rgba(250,250,247,0.92)",
+                background: ink ? "rgba(10,10,10,0.72)" : "rgba(250,250,247,0.92)",
                 backdropFilter: "blur(16px)",
                 WebkitBackdropFilter: "blur(16px)",
                 borderRadius: "10px",
                 padding: "6px 14px",
                 border: `1px solid ${
-                  onInk ? "rgba(245,244,239,0.14)" : "rgba(10,10,10,0.08)"
+                  ink ? "rgba(245,244,239,0.14)" : "rgba(10,10,10,0.08)"
                 }`,
-                boxShadow: onInk ? "none" : "0 2px 20px rgba(10,10,10,0.06)",
+                boxShadow: ink ? "none" : "0 2px 20px rgba(10,10,10,0.06)",
               }
             : {}
         }
@@ -116,19 +152,21 @@ export function Nav() {
 
         {/* Wordmark */}
         <a href="#" aria-label="NIXE home">
+          {/* The constructed mark (lib/mark.ts). The cold open flies its own
+              copy onto this exact box, so keep it measurable: block-level,
+              sized by height, aspect from the viewBox. */}
           <span
             data-nav-wordmark
-            className="select-none tracking-[0.12em] inline-block"
+            className="block select-none"
             style={{
-              fontFamily: "var(--font-jakarta), system-ui, sans-serif",
-              fontSize: scrolled ? "1.05rem" : "1.25rem",
-              fontWeight: 800,
+              height: scrolled ? 12.5 : 15,
+              aspectRatio: "345 / 100",
               color: fg,
               transition:
-                "font-size 0.5s cubic-bezier(0.76,0,0.24,1), color 0.4s ease",
+                "height 0.5s cubic-bezier(0.76,0,0.24,1), color 0.4s ease",
             }}
           >
-            NIXE
+            <NixeMark title="NIXE" style={{ width: "100%", height: "100%" }} />
           </span>
         </a>
 
@@ -183,18 +221,118 @@ export function Nav() {
         </ul>
 
         {/* Mobile */}
-        <a
-          href="#contact"
-          className="md:hidden mono-label px-4 py-2"
-          style={{
-            color: fgDim,
-            border: `1px solid ${onInk ? "rgba(245,244,239,0.2)" : "rgba(10,10,10,0.12)"}`,
-            transition: "color 0.4s ease, border-color 0.4s ease",
-          }}
-        >
-          Contact
-        </a>
+        <div className="md:hidden flex items-center gap-2">
+          <a
+            href="#contact"
+            className="mono-label px-4 py-2"
+            style={{
+              color: fgDim,
+              border: `1px solid ${ink ? "rgba(245,244,239,0.2)" : "rgba(10,10,10,0.12)"}`,
+              transition: "color 0.4s ease, border-color 0.4s ease",
+            }}
+          >
+            Contact
+          </a>
+          <button
+            type="button"
+            onClick={() => setMenuOpen((o) => !o)}
+            aria-expanded={menuOpen}
+            aria-controls="nixe-menu"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            className="mono-label flex h-[36px] w-[44px] items-center justify-center"
+            style={{
+              color: fg,
+              border: `1px solid ${ink ? "rgba(245,244,239,0.2)" : "rgba(10,10,10,0.12)"}`,
+              transition: "color 0.4s ease, border-color 0.4s ease",
+            }}
+          >
+            <span className="relative block h-[9px] w-[16px]" aria-hidden>
+              <span
+                className="absolute left-0 top-0 block h-px w-full"
+                style={{
+                  background: "currentColor",
+                  transform: menuOpen ? "translateY(4px) rotate(45deg)" : "none",
+                  transition: "transform 0.4s var(--ease-out)",
+                }}
+              />
+              <span
+                className="absolute bottom-0 left-0 block h-px w-full"
+                style={{
+                  background: "currentColor",
+                  transform: menuOpen ? "translateY(-4px) rotate(-45deg)" : "none",
+                  transition: "transform 0.4s var(--ease-out)",
+                }}
+              />
+            </span>
+          </button>
+        </div>
       </div>
+
+      {/* Mobile menu. An ink takeover with the same five links, the same
+          drafting language as the plates, and no second design system. It is
+          portalled out: the nav carries a transform for its hide/show, and a
+          transformed ancestor turns `position: fixed` into "fixed to the bar". */}
+      {mounted && createPortal(
+      <div
+        id="nixe-menu"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Site menu"
+        // `plate-ink` alone, for the tone variables. NOT `plate`: that class
+        // carries `position: relative` from unlayered CSS, which outranks the
+        // `fixed` utility and drops the overlay into flow at the end of <body>.
+        className="plate-ink fixed inset-0 z-[995] flex flex-col justify-between px-6 pb-8 pt-28 md:hidden"
+        style={{
+          background: "var(--tone-bg)",
+          color: "var(--tone-fg)",
+          opacity: menuOpen ? 1 : 0,
+          pointerEvents: menuOpen ? "auto" : "none",
+          transition: "opacity 0.4s var(--ease-io)",
+        }}
+      >
+        <div className="blueprint-dot pointer-events-none absolute inset-0 opacity-70" />
+        <ul className="relative m-0 flex list-none flex-col p-0">
+          {menuOpen &&
+            links.map(({ label, href }, i) => (
+              <li
+                key={href}
+                className="menu-link"
+                style={{ animationDelay: `${0.08 + i * 0.06}s`, borderTop: "1px solid var(--tone-line)" }}
+              >
+                <a
+                  href={href}
+                  onClick={() => setMenuOpen(false)}
+                  className="flex items-baseline justify-between py-5 no-underline"
+                  style={{ color: "var(--tone-fg)" }}
+                >
+                  <span
+                    className="uppercase"
+                    style={{
+                      fontFamily: "var(--font-jakarta), system-ui, sans-serif",
+                      fontSize: "clamp(2rem, 9vw, 2.6rem)",
+                      fontWeight: 800,
+                      letterSpacing: "-0.03em",
+                      lineHeight: 1,
+                    }}
+                  >
+                    {label}
+                  </span>
+                  <span className="mono-label" style={{ color: "var(--tone-fg-4)" }}>
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                </a>
+              </li>
+            ))}
+        </ul>
+        <div
+          className="relative mono-label flex items-center justify-between pt-5"
+          style={{ color: "var(--tone-fg-3)", borderTop: "1px solid var(--tone-line)" }}
+        >
+          <span>nixe.cxt@gmail.com</span>
+          <span>Bangalore · Markham</span>
+        </div>
+      </div>,
+      document.body)}
     </nav>
   );
 }

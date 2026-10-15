@@ -14,9 +14,11 @@ import { createPortal } from "react-dom";
 
 import { Button } from "@/components/Button";
 import { Plate, PlateInner, SectionHead } from "@/components/Plate";
+import { Dimension } from "@/components/schematic/Dimension";
 import { BookingLedger, RegiaDashboard } from "@/components/RegiaScreens";
+import { lockScroll } from "@/lib/scroll";
 
-const SCREENSHOTS = [
+const COURTSY_SHOTS = [
   "/apps/courtsy/screen-1.png",
   "/apps/courtsy/screen-2.png",
   "/apps/courtsy/screen-3.png",
@@ -24,7 +26,20 @@ const SCREENSHOTS = [
   "/apps/courtsy/screen-5.png",
 ];
 
-const AUTOPLAY_MS = 7000;
+const PICO_SHOTS = [
+  "/apps/pico/screen-1.png",
+  "/apps/pico/screen-2.png",
+  "/apps/pico/screen-3.png",
+  "/apps/pico/screen-4.png",
+  "/apps/pico/screen-5.png",
+  "/apps/pico/screen-6.png",
+  "/apps/pico/screen-7.png",
+];
+
+/** Longer than the Work carousel's cadence: a datasheet takes more than a
+ *  glance, and this one is also held while hovered, so it only ever advances
+ *  on someone who has stopped reading. */
+const AUTOPLAY_MS = 9000;
 
 /* ─── Shared slide furniture ─── */
 
@@ -113,9 +128,10 @@ function AppScreenshot({
         marginTop: offsetY,
         boxShadow: "0 24px 64px rgba(10,10,10,0.14), 0 0 0 1px rgba(10,10,10,0.06)",
       }}
-      whileHover={{ y: -12, scale: 1.02 }}
-      transition={{ duration: 0.35, ease: [0.4, 0, 0.2, 1] }}
+      whileHover={{ y: -10, scale: 1.02 }}
+      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       onClick={onClick}
+      data-cursor="Expand"
     >
       <Image src={src} alt={alt} fill className="object-cover object-top" sizes="172px" />
     </motion.div>
@@ -136,16 +152,18 @@ function CourtsySlide({ onOpenLightbox }: { onOpenLightbox: (i: number) => void 
     <div className="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-14 lg:gap-20 items-center">
       <div
         ref={phonesRef}
-        className="flex gap-4 md:gap-5 items-start justify-center lg:justify-start"
+        className="relative flex gap-4 md:gap-5 items-start justify-center lg:justify-start"
       >
-        <motion.div style={{ y: y1 }}>
-          <AppScreenshot src={SCREENSHOTS[0]} alt="Courtsy home" onClick={() => onOpenLightbox(0)} />
+        <motion.div className="relative" style={{ y: y1 }}>
+          <Dimension axis="h" label="9 : 19.5" style={{ left: 0, right: 0, top: -30 }} />
+          <Dimension axis="v" label="iOS 26+" delay={0.15} style={{ top: 0, bottom: 0, left: -26 }} className="hidden md:block" />
+          <AppScreenshot src={COURTSY_SHOTS[0]} alt="Courtsy home" onClick={() => onOpenLightbox(0)} />
         </motion.div>
         <motion.div style={{ y: y2 }}>
-          <AppScreenshot src={SCREENSHOTS[1]} alt="Courtsy matches" offsetY={48} onClick={() => onOpenLightbox(1)} />
+          <AppScreenshot src={COURTSY_SHOTS[1]} alt="Courtsy matches" offsetY={48} onClick={() => onOpenLightbox(1)} />
         </motion.div>
         <motion.div style={{ y: y3 }}>
-          <AppScreenshot src={SCREENSHOTS[2]} alt="Courtsy stats" offsetY={18} onClick={() => onOpenLightbox(2)} />
+          <AppScreenshot src={COURTSY_SHOTS[2]} alt="Courtsy stats" offsetY={18} onClick={() => onOpenLightbox(2)} />
         </motion.div>
       </div>
 
@@ -189,6 +207,7 @@ function RegiaSlide() {
           chart and the upcoming list, which are the point of the dashboard. */}
       <div ref={stackRef} className="relative" style={{ minHeight: 400 }}>
         <motion.div className="relative" style={{ y: yBack, width: "92%", marginLeft: "auto" }}>
+          <Dimension axis="h" label="Illustrative · drawn in code" style={{ left: 0, right: 0, top: -30 }} />
           <RegiaDashboard />
         </motion.div>
 
@@ -215,72 +234,192 @@ function RegiaSlide() {
   );
 }
 
-/* ─── Lightbox (Courtsy only) ─── */
+/* ─── Pico ─── */
 
-function Lightbox({ images, onClose }: { images: string[]; onClose: () => void }) {
+const PICO_SPECS = [
+  ["Platform", "iPhone · iOS 26"],
+  ["Status", "TestFlight beta"],
+  ["Price", "Free · no IAP"],
+  ["Data", "Stays on your device"],
+] as const;
+
+function PicoSlide({ onOpenLightbox }: { onOpenLightbox: (i: number) => void }) {
+  const phonesRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: phonesRef,
+    offset: ["start end", "end start"],
+  });
+  const y1 = useTransform(scrollYProgress, [0, 1], [26, -26]);
+  const y2 = useTransform(scrollYProgress, [0, 1], [64, -8]);
+  const y3 = useTransform(scrollYProgress, [0, 1], [42, -18]);
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-14 lg:gap-20 items-center">
+      <div
+        ref={phonesRef}
+        className="relative flex gap-4 md:gap-5 items-start justify-center lg:justify-start"
+      >
+        <motion.div className="relative" style={{ y: y1 }}>
+          <Dimension axis="h" label="9 : 19.5" style={{ left: 0, right: 0, top: -30 }} />
+          <Dimension axis="v" label="iPhone · iOS 26" delay={0.15} style={{ top: 0, bottom: 0, left: -26 }} className="hidden md:block" />
+          <AppScreenshot src={PICO_SHOTS[0]} alt="Pico home" onClick={() => onOpenLightbox(0)} />
+        </motion.div>
+        <motion.div style={{ y: y2 }}>
+          <AppScreenshot src={PICO_SHOTS[1]} alt="Pico wallet" offsetY={48} onClick={() => onOpenLightbox(1)} />
+        </motion.div>
+        <motion.div style={{ y: y3 }}>
+          <AppScreenshot src={PICO_SHOTS[5]} alt="Pico trips globe" offsetY={18} onClick={() => onOpenLightbox(5)} />
+        </motion.div>
+      </div>
+
+      <SlideCopy
+        name="Pico"
+        meta="Personal Finance · iOS · 2026"
+        blurb="Every account in one wallet, entries in seconds, budgets that show their pace, trips drawn on a globe, and a net worth that never invents a past it does not have. No account to create, no analytics, and no servers of ours. Your books stay on your device."
+        specs={PICO_SPECS}
+      >
+        <Button href="/pico">Visit Pico Site →</Button>
+        <Button variant="outline" onClick={() => onOpenLightbox(0)}>
+          View Screenshots
+        </Button>
+      </SlideCopy>
+    </div>
+  );
+}
+
+/* ─── Lightbox (shared by the phone-screenshot slides) ─── */
+
+function Lightbox({
+  images,
+  product,
+  onClose,
+}: {
+  images: string[];
+  product: string;
+  onClose: () => void;
+}) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  // A modal that the page cannot scroll behind, that Escape closes, and that
+  // hands focus to its close control so a keyboard user is not left on the
+  // phone they tapped, underneath the overlay. The close control is its only
+  // focusable element, so Tab stays on it.
+  useEffect(() => {
+    lockScroll(true);
+    const previous = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "Tab") {
+        e.preventDefault();
+        closeRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      lockScroll(false);
+      previous?.focus?.();
+    };
+  }, [onClose]);
+
+  // Two layers, as in /pico's lightbox: a shell that does not scroll and
+  // holds the close control, and a scroll area inside it. The shell's
+  // backdrop-filter makes it the containing block for anything `fixed`
+  // inside it, so a close button in the scroll area scrolled away and the
+  // tiles painted over it on phones. `my-auto` centres the grid when it fits
+  // and top-aligns it when it does not (`items-center` cut off the first row).
+  // `data-lenis-prevent` lets the wheel scroll the overlay, not lenis.
   return (
     <motion.div
-      className="fixed inset-0 z-[10000] flex items-center justify-center p-10 overflow-y-auto"
-      style={{ background: "rgba(250,250,247,0.97)", backdropFilter: "blur(20px)" }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${product} screenshots`}
+      className="plate-paper fixed inset-0 z-[10000]"
+      style={{
+        background: "color-mix(in srgb, var(--tone-bg) 97%, transparent)",
+        backdropFilter: "blur(20px)",
+        WebkitBackdropFilter: "blur(20px)",
+      }}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.3 }}
       onClick={onClose}
     >
-      <div className="max-w-5xl w-full" onClick={(e) => e.stopPropagation()}>
-        <button
-          onClick={onClose}
-          className="fixed top-10 right-10 w-12 h-12 flex items-center justify-center text-nixe-ink/40 hover:text-nixe-ink transition-colors duration-200 border"
-          style={{ borderColor: "rgba(10,10,10,0.1)" }}
-          aria-label="Close"
-        >
-          ✕
-        </button>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-5 pt-8">
-          {images.map((src, i) => (
-            <motion.div
-              key={src}
-              className="relative rounded-[20px] overflow-hidden"
-              style={{ aspectRatio: "9/19.5", boxShadow: "0 8px 32px rgba(10,10,10,0.1)" }}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, delay: i * 0.05 }}
-            >
-              <Image
-                src={src}
-                alt={`Courtsy screenshot ${i + 1}`}
-                fill
-                className="object-cover object-top"
-                sizes="(max-width: 768px) 45vw, 20vw"
-              />
-            </motion.div>
-          ))}
+      <div
+        data-lenis-prevent
+        className="absolute inset-0 flex items-start justify-center overflow-y-auto overscroll-contain p-6 md:p-10"
+      >
+        <div className="my-auto w-full max-w-5xl" onClick={(e) => e.stopPropagation()}>
+          <div className="grid grid-cols-2 gap-5 pt-14 md:grid-cols-3 md:pt-8 lg:grid-cols-5">
+            {images.map((src, i) => (
+              <motion.div
+                key={src}
+                className="relative rounded-[20px] overflow-hidden"
+                style={{ aspectRatio: "9/19.5", boxShadow: "0 8px 32px rgba(10,10,10,0.1)" }}
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: i * 0.05, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <Image
+                  src={src}
+                  alt={`${product} screenshot ${i + 1}`}
+                  fill
+                  className="object-cover object-top"
+                  sizes="(max-width: 768px) 45vw, 20vw"
+                />
+              </motion.div>
+            ))}
+          </div>
         </div>
       </div>
+
+      <button
+        ref={closeRef}
+        type="button"
+        onClick={onClose}
+        className="absolute right-6 top-6 z-10 flex h-12 w-12 items-center justify-center transition-colors duration-200 md:right-10 md:top-10"
+        style={{ color: "var(--tone-fg-3)", background: "var(--tone-bg)", border: "1px solid var(--tone-line)" }}
+        aria-label="Close screenshots"
+      >
+        ✕
+      </button>
     </motion.div>
   );
 }
 
 /* ─── Section ─── */
 
-const SLIDES = ["Courtsy", "Regia"] as const;
+const SLIDES = ["Courtsy", "Regia", "Pico"] as const;
+
+/** Which slides have a screenshot lightbox, and what it shows. Regia is absent
+ *  on purpose: its interface is drawn in code, not screenshotted. */
+const LIGHTBOX_SETS: Record<number, { product: string; images: string[] }> = {
+  0: { product: "Courtsy", images: COURTSY_SHOTS },
+  2: { product: "Pico", images: PICO_SHOTS },
+};
 
 export function Shipped() {
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [startIndex, setStartIndex] = useState(0);
+  const [lightbox, setLightbox] = useState<{ product: string; images: string[] } | null>(null);
 
   const sectionRef = useRef<HTMLDivElement>(null);
   const inView = useInView(sectionRef, { amount: 0.3 });
   const reduced = useReducedMotion();
 
+  const lightboxOpen = lightbox !== null;
+
+  /** Opens the active slide's set, rotated so the tapped phone comes first. */
   const openLightbox = (from: number) => {
-    setStartIndex(from);
-    setLightboxOpen(true);
+    const set = LIGHTBOX_SETS[active];
+    if (!set) return;
+    setLightbox({
+      product: set.product,
+      images: [...set.images.slice(from), ...set.images.slice(0, from)],
+    });
   };
-  const displayedImages = [...SCREENSHOTS.slice(startIndex), ...SCREENSHOTS.slice(0, startIndex)];
 
   const go = (next: number) => setActive((next + SLIDES.length) % SLIDES.length);
 
@@ -299,7 +438,7 @@ export function Shipped() {
           index="03"
           label="Shipped"
           headline={["Out in", "the world."]}
-          kicker="One app heading for the App Store, one system already running a real business."
+          kicker="Two apps heading for the App Store, and one system already running a real business."
           className="mb-12 md:mb-16"
         />
 
@@ -308,11 +447,21 @@ export function Shipped() {
           className="flex items-center justify-between gap-6 mb-10 pb-4"
           style={{ borderBottom: "1px solid var(--tone-line-soft)" }}
         >
-          <div className="flex items-center gap-2" role="tablist" aria-label="Shipped products">
+          <div
+            className="flex items-center gap-2"
+            role="tablist"
+            aria-label="Shipped products"
+            onKeyDown={(e) => {
+              if (e.key === "ArrowRight") { e.preventDefault(); go(active + 1); }
+              else if (e.key === "ArrowLeft") { e.preventDefault(); go(active - 1); }
+            }}
+          >
             {SLIDES.map((name, i) => (
               <button
                 key={name}
+                type="button"
                 role="tab"
+                tabIndex={i === active ? 0 : -1}
                 aria-selected={i === active}
                 aria-controls={`shipped-panel-${i}`}
                 onClick={() => go(i)}
@@ -331,6 +480,7 @@ export function Shipped() {
             {(["prev", "next"] as const).map((dir) => (
               <button
                 key={dir}
+                type="button"
                 onClick={() => go(dir === "prev" ? active - 1 : active + 1)}
                 aria-label={dir === "prev" ? "Previous product" : "Next product"}
                 className="flex items-center justify-center transition-colors duration-300"
@@ -368,7 +518,7 @@ export function Shipped() {
               initial={{ opacity: 0, x: 24 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -24 }}
-              transition={{ duration: 0.38, ease: [0.25, 0, 0.25, 1] }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
               drag="x"
               dragConstraints={{ left: 0, right: 0 }}
               dragElastic={0.14}
@@ -377,7 +527,13 @@ export function Shipped() {
                 else if (info.offset.x > 70) go(active - 1);
               }}
             >
-              {active === 0 ? <CourtsySlide onOpenLightbox={openLightbox} /> : <RegiaSlide />}
+              {active === 0 ? (
+                <CourtsySlide onOpenLightbox={openLightbox} />
+              ) : active === 1 ? (
+                <RegiaSlide />
+              ) : (
+                <PicoSlide onOpenLightbox={openLightbox} />
+              )}
             </motion.div>
           </AnimatePresence>
         </div>
@@ -408,8 +564,12 @@ export function Shipped() {
       {typeof document !== "undefined" &&
         createPortal(
           <AnimatePresence>
-            {lightboxOpen && (
-              <Lightbox images={displayedImages} onClose={() => setLightboxOpen(false)} />
+            {lightbox && (
+              <Lightbox
+                images={lightbox.images}
+                product={lightbox.product}
+                onClose={() => setLightbox(null)}
+              />
             )}
           </AnimatePresence>,
           document.body,

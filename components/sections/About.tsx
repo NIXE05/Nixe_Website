@@ -1,18 +1,35 @@
 "use client";
 
 import { motion } from "framer-motion";
+import Link from "next/link";
 
 import { Plate, PlateInner, SectionHead } from "@/components/Plate";
+import { ExplodedStack } from "@/components/sections/ExplodedStack";
+import { FOUNDERS_LIVE, TEAM_PAGE_LIVE } from "@/lib/flags";
 
 const CAPABILITIES = [
-  ["Security", ["Master's, Cybersecurity", "Threat Modeling", "AWS / Cloud Security"]],
-  ["Intelligence", ["AI Strategy", "LLM Integration", "Apache Iceberg / Trino"]],
-  ["Product", ["iOS / Swift / SwiftUI", "Product Engineering", "Concept to App Store"]],
+  [
+    "Security",
+    ["Master's, Cybersecurity", "Threat Modeling", "AWS / Cloud Security"],
+  ],
+  [
+    "Intelligence",
+    ["AI Strategy", "LLM Integration", "Apache Iceberg / Trino"],
+  ],
+  [
+    "Product",
+    ["iOS / Swift / SwiftUI", "Product Engineering", "Concept to App Store"],
+  ],
+] as const;
+
+const FOUNDERS = [
+  ["Akash Lakshmipathy", "Co-founder"],
+  ["Harish Sivaram", "Co-founder"],
 ] as const;
 
 const FACTS = [
   ["Founded", "2024"],
-  ["Base", "Markham, Ontario"],
+  ["Bases", "Bangalore · Markham, ON"],
   ["Engagements", "Remote, worldwide"],
 ] as const;
 
@@ -35,15 +52,18 @@ export function About() {
           <div className="flex flex-col gap-7">
             <motion.p
               className="leading-relaxed"
-              style={{ fontSize: "clamp(1.15rem, 1.7vw, 1.5rem)", color: "var(--tone-fg)" }}
+              style={{
+                fontSize: "clamp(1.15rem, 1.7vw, 1.5rem)",
+                color: "var(--tone-fg)",
+              }}
               initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-60px" }}
-              transition={{ duration: 0.8, ease: [0.25, 0, 0.25, 1] }}
+              transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
             >
-              We engineer trust into intelligent systems. From security architecture to AI
-              deployment, we help teams build software that works responsibly, reliably
-              and at scale.
+              We engineer trust into intelligent systems. From security
+              architecture to AI deployment, we help teams build software that
+              works responsibly, reliably and at scale.
             </motion.p>
 
             <motion.p
@@ -52,10 +72,15 @@ export function About() {
               initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-60px" }}
-              transition={{ duration: 0.8, ease: [0.25, 0, 0.25, 1], delay: 0.12 }}
+              transition={{
+                duration: 0.8,
+                ease: [0.22, 1, 0.36, 1],
+                delay: 0.12,
+              }}
             >
-              Small by design. Every engagement is run by the people who do the work, which
-              is why we take on a handful at a time rather than a pipeline of them.
+              Small by design. Every engagement is run by the people who do the
+              work, which is why we take on a handful at a time rather than a
+              pipeline of them.
             </motion.p>
 
             {/* Facts ledger */}
@@ -78,7 +103,10 @@ export function About() {
                   >
                     {k}
                   </dt>
-                  <dd className="m-0" style={{ fontSize: "0.95rem", color: "var(--tone-fg)" }}>
+                  <dd
+                    className="m-0"
+                    style={{ fontSize: "0.95rem", color: "var(--tone-fg)" }}
+                  >
                     {v}
                   </dd>
                 </motion.div>
@@ -86,8 +114,18 @@ export function About() {
             </dl>
           </div>
 
-          {/* Capability index */}
-          <div className="flex flex-col">
+          {/* Capability index. On wide screens it is drawn: an exploded
+              assembly with security at the base. Below lg, the plain list. */}
+          <div className="hidden lg:block lg:-mt-6">
+            <ExplodedStack
+              layers={CAPABILITIES.map(([name, items], i) => ({
+                n: String(i + 1).padStart(2, "0"),
+                name,
+                items,
+              }))}
+            />
+          </div>
+          <div className="flex flex-col lg:sr-only">
             {CAPABILITIES.map(([group, items], gi) => (
               <motion.div
                 key={group}
@@ -96,7 +134,11 @@ export function About() {
                 initial={{ opacity: 0, y: 16 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-50px" }}
-                transition={{ duration: 0.6, delay: gi * 0.1, ease: [0.25, 0, 0.25, 1] }}
+                transition={{
+                  duration: 0.6,
+                  delay: gi * 0.1,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
               >
                 <div
                   className="mono-label mb-4"
@@ -112,7 +154,12 @@ export function About() {
                         className="block h-px w-4 shrink-0"
                         style={{ background: "var(--tone-fg-4)" }}
                       />
-                      <span style={{ fontSize: "0.95rem", color: "var(--tone-fg-2)" }}>
+                      <span
+                        style={{
+                          fontSize: "0.95rem",
+                          color: "var(--tone-fg-2)",
+                        }}
+                      >
                         {item}
                       </span>
                     </li>
@@ -122,6 +169,57 @@ export function About() {
             ))}
           </div>
         </div>
+
+        {/* Founders teaser. Full profiles live on /team. Hidden for now; see lib/flags.ts. */}
+        {FOUNDERS_LIVE && (
+          <motion.div
+            className="mt-16 md:mt-24 pt-10"
+            style={{ borderTop: "1px solid var(--tone-line)" }}
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-60px" }}
+            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <div className="flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
+              <div className="flex flex-col gap-8 sm:flex-row sm:gap-16">
+                {FOUNDERS.map(([name, role]) => (
+                  <div key={name}>
+                    <div
+                      className="uppercase mb-1.5"
+                      style={{
+                        fontFamily:
+                          "var(--font-jakarta), system-ui, sans-serif",
+                        fontSize: "clamp(1.05rem, 1.6vw, 1.4rem)",
+                        fontWeight: 800,
+                        letterSpacing: "-0.02em",
+                        color: "var(--tone-fg)",
+                      }}
+                    >
+                      {name}
+                    </div>
+                    <div
+                      className="mono-label"
+                      style={{ color: "var(--tone-fg-3)" }}
+                    >
+                      {role}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Hidden until the founder copy is real. See lib/flags.ts. */}
+              {TEAM_PAGE_LIVE && (
+                <Link
+                  href="/team"
+                  className="mono-label no-underline inline-flex items-center gap-2 shrink-0 transition-opacity duration-200 hover:opacity-60"
+                  style={{ color: "var(--tone-fg)" }}
+                >
+                  Meet the team <span aria-hidden>→</span>
+                </Link>
+              )}
+            </div>
+          </motion.div>
+        )}
       </PlateInner>
     </Plate>
   );

@@ -13,6 +13,26 @@
 }
 
 @layer base {
+  :root {
+    /* Motion. Anything that MOVES eases out with an exponential tail, so it
+       arrives decisively and never bounces. The symmetric curve is kept for
+       opacity crossfades, where a soft start reads better than a hard one. */
+    --ease-out:   cubic-bezier(0.22, 1, 0.36, 1);   /* out-quint */
+    --ease-out-x: cubic-bezier(0.16, 1, 0.3, 1);    /* out-expo, long moves */
+    --ease-io:    cubic-bezier(0.25, 0, 0.25, 1);   /* crossfades only */
+
+    /* The schematic register. The site has two layers everywhere: the
+       finished system in ink, and the drawing underneath it in blueprint blue.
+       Blue is reserved for that drawing: construction lines, dimensions, the
+       lens, the plotter head. Never a button, never body copy. These are the
+       paper values; plates restate them per tone. */
+    --schem:    #2B4BF2;
+    --schem-2:  rgba(43, 75, 242, 0.55);
+    --schem-3:  rgba(43, 75, 242, 0.24);
+    --schem-4:  rgba(43, 75, 242, 0.09);
+    --schem-bg: #F3F5FD;
+  }
+
   *, *::before, *::after {
     box-sizing: border-box;
   }
@@ -30,11 +50,17 @@
   }
 
   html {
+    /* Positioned so Framer's useScroll can measure targets against the root
+       container it defaults to; static <html> makes it warn on every load. */
+    position: relative;
     background-color: #FAFAF7;
     scrollbar-width: thin;
     scrollbar-color: rgba(10, 10, 10, 0.25) transparent;
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior-y: none;
+    /* The cold open hides overflow while it plays; reserving the gutter
+       stops the page jumping sideways when classic scrollbars come back. */
+    scrollbar-gutter: stable;
   }
 
   /* Ink-plate text selection — the paper inverts */
@@ -96,6 +122,7 @@
   --tone-fill:      rgba(10, 10, 10, 0.035);
   --tone-raise:     #FFFFFF;
   --dot:            rgba(10, 10, 10, 0.055);
+  --schem-bg:       #F3F5FD;
 }
 
 .plate-bone {
@@ -109,6 +136,7 @@
   --tone-fill:      rgba(10, 10, 10, 0.035);
   --tone-raise:     #FAFAF7;
   --dot:            rgba(10, 10, 10, 0.05);
+  --schem-bg:       #ECEEF7;
 }
 
 .plate-ink {
@@ -122,6 +150,12 @@
   --tone-fill:      rgba(245, 244, 239, 0.05);
   --tone-raise:     #141414;
   --dot:            rgba(245, 244, 239, 0.07);
+  /* On ink the drawing becomes a true blueprint: pale lines on deep navy. */
+  --schem:          #8EA2FF;
+  --schem-2:        rgba(142, 162, 255, 0.6);
+  --schem-3:        rgba(142, 162, 255, 0.28);
+  --schem-4:        rgba(142, 162, 255, 0.11);
+  --schem-bg:       #0A1030;
   color-scheme: dark;
 }
 
@@ -230,6 +264,46 @@
   transform: translateY(-100%);
 }
 
+/* ─── Work carousel: full-bleed stage ───────────────────────────
+   The stage is the viewport's width. The track starts at the same
+   inner gutter PlateInner uses (24px, or 40px + the centring slack
+   past 1440px), so card N sits under the headline at counter N and
+   the previous card peeks in from the screen's left edge. Both
+   edges fade into the plate; the fade never exceeds the gutter, so
+   the current card's left edge stays crisp.
+   ───────────────────────────────────────────────────────────── */
+.work-stage {
+  --work-gutter: 1.5rem;
+  --work-fade: 1.5rem;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--work-fade), #000 calc(100% - var(--work-fade)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--work-fade), #000 calc(100% - var(--work-fade)), transparent);
+}
+@media (min-width: 768px) {
+  .work-stage {
+    --work-gutter: max(2.5rem, calc((100% - 1440px) / 2 + 2.5rem));
+    --work-fade: clamp(2.5rem, calc((100vw - 1440px) / 2 + 2.5rem), 7.5rem);
+  }
+}
+.work-track { margin-left: var(--work-gutter); }
+
+/* ─── Carousel track: the hand says it can be dragged ─── */
+.track-grab {
+  cursor: grab;
+  /* Vertical stays the page's; horizontal is ours to handle. */
+  touch-action: pan-y;
+  /* A drag across cards would otherwise select their copy. */
+  user-select: none;
+  -webkit-user-select: none;
+}
+.track-grab:active { cursor: grabbing; }
+
+/* ─── Mobile menu: links rise in on their own beats ─── */
+@keyframes menuLink {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.menu-link { animation: menuLink 0.55s var(--ease-out) both; }
+
 /* ─── ScrollHUD chapter label crossfade ─── */
 @keyframes hudLabelFade {
   from { opacity: 0; }
@@ -331,3 +405,553 @@
 .hero-chip-pulsing {
   animation: hero-chip-pulse 2.4s ease-in-out infinite;
 }
+
+/* ═════════════════════════════════════════════════════════════
+   V2 · SCHEMATIC → SYSTEM
+
+   Everything on the site exists twice: as a drawing and as the
+   finished thing. Motion is the act of going from one to the other
+   (construction lines, then the outline, then ink), and the lens
+   lets you look back through the finished surface at its drawing.
+   ═════════════════════════════════════════════════════════════ */
+
+/* ─── Paper tooth. Static, fixed, composited once. ─── */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 1.6 -0.3'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* ─── Cold open ───────────────────────────────────────────────
+   Pure CSS from first paint, so it never waits on hydration. An
+   inline script in <head> sets html[data-intro="play"] once per
+   session; without it the overlay is display:none. JS only measures
+   the nav target, handles skip, and tidies up. Every keyframe ends
+   in a resting state, so if JS never arrives the page still opens.
+
+   0.00  sheet + grid      0.42  skeleton traces     1.30  ink
+   0.08  guides            1.18  X node              1.85  aperture
+   1.95  mark flies to nav                           3.05  done
+   ───────────────────────────────────────────────────────────── */
+@property --ap {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+.cold-open {
+  --cw: min(64vw, 900px);
+  --ch: calc(var(--cw) * 0.28986);
+  --nav-x: 40px;
+  --nav-y: 40.5px;
+  --nav-w: 51.75px;
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: none;
+  pointer-events: none;
+}
+html[data-intro="play"] .cold-open {
+  display: block;
+  pointer-events: auto;
+  animation: coEnd 0.01s linear 3.05s both;
+}
+html[data-intro="play"] { overflow: hidden; }
+@keyframes coEnd { to { visibility: hidden; pointer-events: none; } }
+
+html[data-intro="skip"] .cold-open {
+  display: block;
+  pointer-events: none;
+  animation: coSkip 0.38s var(--ease-io) both;
+}
+@keyframes coSkip { to { opacity: 0; visibility: hidden; } }
+
+.co-sheet {
+  --ax: calc(50% - var(--cw) / 2 + var(--cw) * 0.60145);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #FAFAF7;
+  -webkit-mask-image: radial-gradient(circle at var(--ax) 50%, transparent var(--ap), #000 calc(var(--ap) + 14vmax));
+  mask-image: radial-gradient(circle at var(--ax) 50%, transparent var(--ap), #000 calc(var(--ap) + 14vmax));
+  animation: coAperture 1.15s cubic-bezier(0.7, 0, 0.2, 1) 1.85s both;
+}
+@keyframes coAperture {
+  from { --ap: -14vmax; }
+  to   { --ap: 165vmax; }
+}
+
+.co-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--schem-4) 1px, transparent 1px),
+    linear-gradient(90deg, var(--schem-4) 1px, transparent 1px);
+  background-size: 32px 32px;
+  background-position: center center;
+  animation: coIn 0.5s var(--ease-io) both;
+}
+@keyframes coIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes coOut { to { opacity: 0; } }
+
+.co-label {
+  position: absolute;
+  color: var(--schem);
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 0.6rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  animation: coIn 0.5s var(--ease-io) var(--t, 0.15s) both;
+}
+
+.co-reg {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  color: var(--schem-2);
+  animation: coIn 0.5s var(--ease-io) 0.1s both;
+}
+
+.co-stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--cw);
+  height: var(--ch);
+  transform: translate(-50%, -50%);
+}
+.co-gh {
+  position: absolute;
+  left: -60vw;
+  right: -60vw;
+  height: 1px;
+  margin-top: -0.5px;
+  background: var(--schem-2);
+  animation: coDrawX 0.9s var(--ease-out-x) var(--t, 0.1s) both;
+}
+.co-gv {
+  position: absolute;
+  top: -24vh;
+  bottom: -24vh;
+  width: 1px;
+  margin-left: -0.5px;
+  background: var(--schem-3);
+  animation: coDrawY 0.8s var(--ease-out-x) var(--t, 0.3s) both;
+}
+@keyframes coDrawX { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes coDrawY { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+.co-dim {
+  position: absolute;
+  color: var(--schem);
+  animation: coIn 0.4s var(--ease-io) var(--t, 0.95s) both;
+}
+
+.co-mark {
+  position: absolute;
+  left: calc(50% - var(--cw) / 2);
+  top: calc(50% - var(--ch) / 2);
+  width: var(--cw);
+  height: auto;
+  aspect-ratio: 345 / 100;
+  overflow: visible;
+  color: #0A0A0A;
+  animation: coFlip 1.05s cubic-bezier(0.83, 0, 0.17, 1) 1.95s both;
+}
+@keyframes coFlip {
+  to { left: var(--nav-x); top: var(--nav-y); width: var(--nav-w); }
+}
+.co-sk {
+  fill: none;
+  stroke: var(--schem);
+  stroke-width: var(--sk-w, 0.5);
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  animation:
+    coTrace 0.5s cubic-bezier(0.6, 0, 0.2, 1) var(--t, 0.4s) both,
+    coOut 0.35s var(--ease-io) 1.55s both;
+}
+@keyframes coTrace { to { stroke-dashoffset: 0; } }
+.co-ink {
+  stroke-width: 0;
+  animation: coInk 0.5s var(--ease-out-x) var(--t, 1.3s) both;
+}
+@keyframes coInk { from { stroke-width: 0; } to { stroke-width: var(--sw); } }
+.co-node {
+  fill: #FAFAF7;
+  stroke: var(--schem);
+  stroke-width: var(--sk-w, 0.5);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation:
+    coPop 0.4s var(--ease-out) 1.18s both,
+    coOut 0.3s var(--ease-io) 1.5s both;
+}
+@keyframes coPop { from { transform: scale(0); } to { transform: scale(1); } }
+
+/* Constant ~1.3px skeleton at any mark size (it is in mark units). */
+@media (max-width: 1400px) { .cold-open { --sk-w: 0.62; } }
+@media (max-width: 1000px) { .cold-open { --sk-w: 0.85; } }
+@media (max-width: 700px)  { .cold-open { --sk-w: 1.25; } }
+@media (max-width: 480px)  { .cold-open { --sk-w: 1.7; } }
+
+/* The nav's own mark waits for the flying one to land on it. */
+html[data-intro="play"] [data-nav-wordmark] {
+  animation: coIn 0.01s linear 3s both;
+}
+
+/* The hero comes into focus as the aperture opens over it. */
+html[data-intro="play"] .hero-focus {
+  animation: heroFocus 1.3s var(--ease-out) 1.85s both;
+}
+@keyframes heroFocus {
+  from { filter: blur(14px); transform: scale(1.045); }
+  to   { filter: none; transform: none; }
+}
+
+/* ─── Drafted headlines ───────────────────────────────────────
+   Every headline is plotted, not faded: its baseline and cap-height
+   guides run out, a plotter head sweeps each line leaving the
+   outline behind it, the ink follows a beat later, and then the
+   drawing lifts off and the type rests crisp. --lh must equal the
+   element's line-height; the guide offsets come from Jakarta 800's
+   measured metrics (ascent 1.04, descent 0.22, cap 0.745).
+   ───────────────────────────────────────────────────────────── */
+.draft {
+  position: relative;
+  --g-lh:   calc(var(--lh, 0.95) * 1em);
+  --g-cap:  calc((var(--lh, 0.95) / 2 - 0.335) * 1em);
+  --g-base: calc((var(--lh, 0.95) / 2 + 0.41) * 1em);
+}
+.draft-line {
+  position: relative;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+}
+.draft-ink {
+  display: block;
+  clip-path: inset(-0.3em 100% -0.3em -0.1em);
+  transition: clip-path 0.95s var(--ease-out)
+    calc(var(--base, 0s) + 0.34s + var(--i, 0) * 0.13s);
+}
+.draft-outline {
+  position: absolute;
+  inset: 0;
+  display: block;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--schem);
+  user-select: none;
+  pointer-events: none;
+  clip-path: inset(-0.3em 100% -0.3em -0.1em);
+  transition:
+    clip-path 0.95s var(--ease-out) calc(var(--base, 0s) + var(--i, 0) * 0.13s),
+    opacity 0.7s var(--ease-io) calc(var(--base, 0s) + 1.2s + var(--i, 0) * 0.13s);
+}
+.draft-scan {
+  position: absolute;
+  top: -0.06em;
+  bottom: -0.06em;
+  left: 0;
+  right: 0;
+  opacity: 0;
+  transform: translateX(-100%);
+  pointer-events: none;
+}
+.draft-head {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 1px;
+  background: var(--schem);
+}
+.draft-head::before,
+.draft-head::after {
+  content: "";
+  position: absolute;
+  left: -5px;
+  width: 11px;
+  height: 1px;
+  background: var(--schem);
+}
+.draft-head::before { top: 0; }
+.draft-head::after { bottom: 0; }
+.draft-guides {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  background-image: repeating-linear-gradient(180deg,
+    transparent 0 var(--g-cap),
+    var(--schem-3) var(--g-cap) calc(var(--g-cap) + 1px),
+    transparent calc(var(--g-cap) + 1px) var(--g-base),
+    var(--schem-2) var(--g-base) calc(var(--g-base) + 1px),
+    transparent calc(var(--g-base) + 1px) var(--g-lh));
+  transition:
+    transform 1s var(--ease-out-x) var(--base, 0s),
+    opacity 0.8s var(--ease-io) calc(var(--base, 0s) + 1.3s + var(--n, 1) * 0.13s);
+}
+
+.draft.is-drafted .draft-ink,
+.draft.is-drafted .draft-outline {
+  clip-path: inset(-0.3em -0.15em -0.3em -0.1em);
+}
+.draft.is-drafted .draft-outline { opacity: 0; }
+.draft.is-drafted .draft-guides { transform: scaleX(1); opacity: 0; }
+.draft.is-drafted .draft-scan {
+  animation:
+    draftScanMove 0.95s var(--ease-out) calc(var(--base, 0s) + var(--i, 0) * 0.13s) both,
+    draftScanFade 0.95s linear calc(var(--base, 0s) + var(--i, 0) * 0.13s) both;
+}
+@keyframes draftScanMove { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+@keyframes draftScanFade { 0% { opacity: 0; } 6% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Pointer x-ray: under the cursor the ink turns back into its drawing. */
+.draft-xray {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  color: var(--tone-bg, #FAFAF7);
+  -webkit-text-stroke: 1px var(--schem);
+  background-image: repeating-linear-gradient(180deg,
+    transparent 0 var(--g-cap),
+    var(--schem-2) var(--g-cap) calc(var(--g-cap) + 1px),
+    transparent calc(var(--g-cap) + 1px) var(--g-base),
+    var(--schem) var(--g-base) calc(var(--g-base) + 1px),
+    transparent calc(var(--g-base) + 1px) var(--g-lh));
+  -webkit-mask-image: radial-gradient(circle var(--xr, 9rem) at var(--mx, -999px) var(--my, -999px), #000 52%, transparent 100%);
+  mask-image: radial-gradient(circle var(--xr, 9rem) at var(--mx, -999px) var(--my, -999px), #000 52%, transparent 100%);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.35s var(--ease-io), visibility 0s linear 0.35s;
+}
+.draft[data-x="on"] .draft-xray {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.35s var(--ease-io), visibility 0s;
+}
+@media not all and (hover: hover) and (pointer: fine) {
+  .draft-xray { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .draft-ink { clip-path: none !important; transition: none !important; }
+  .draft-outline, .draft-scan, .draft-guides { display: none !important; }
+}
+
+/* ─── The lens ───────────────────────────────────────────────
+   A loupe over the finished surface that shows the drawing beneath.
+   The lens moves by transform; its contents move by the inverse
+   transform, so the drawing stays registered to the page and
+   nothing repaints per frame.
+   ───────────────────────────────────────────────────────────── */
+.lens-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  overflow: hidden;
+}
+/* An idle lens is visibility:hidden and holds no layers. Each Work card
+   carries one (three copies of four cards), and twelve idle lenses with
+   will-change cost dropped frames while the carousel scrolled into view.
+   Layers are promoted only while a lens is on; visibility waits for the
+   fade-out before it hides. */
+.lens {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.45s var(--ease-io), visibility 0s linear 0.45s;
+  box-shadow:
+    0 0 0 1px var(--schem-2),
+    0 22px 60px -18px rgba(10, 10, 10, 0.32),
+    inset 0 0 40px rgba(43, 75, 242, 0.06);
+}
+.lens.is-on {
+  opacity: 1;
+  visibility: visible;
+  will-change: transform, opacity;
+  transition: opacity 0.45s var(--ease-io), visibility 0s;
+}
+.lens.is-on .lens-content { will-change: transform; }
+.lens-content {
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--schem);
+  background-color: var(--schem-bg);
+  background-image:
+    linear-gradient(var(--schem-4) 1px, transparent 1px),
+    linear-gradient(90deg, var(--schem-4) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.lens-ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.45s var(--ease-io), visibility 0s linear 0.45s;
+  color: var(--schem);
+}
+.lens-ring.is-on {
+  opacity: 1;
+  visibility: visible;
+  will-change: transform, opacity;
+  transition: opacity 0.45s var(--ease-io), visibility 0s;
+}
+.lens-readout {
+  position: absolute;
+  white-space: nowrap;
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 0.56rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--schem);
+}
+
+/* Schematic typography used inside lenses and diagrams. */
+.schem-label {
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 0.56rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--schem);
+}
+.schem-outline {
+  color: transparent;
+  -webkit-text-stroke: 1px var(--schem);
+}
+
+/* ─── Dimension lines (components/schematic/Dimension.tsx) ─── */
+.dim {
+  position: absolute;
+  pointer-events: none;
+  color: var(--schem);
+  transition: transform 0.9s var(--ease-out-x) var(--d, 0s), opacity 0.5s var(--ease-io) var(--d, 0s);
+}
+.dim-h { transform: scaleX(0); }
+.dim-v { transform: scaleY(0); }
+.dim.is-on { transform: none; }
+
+/* ─── Cursor ──────────────────────────────────────────────────
+   Fine pointers only. White through difference, so it inverts on
+   every plate. Interactive things get measured: the reticle snaps
+   to their box as corner brackets with a W × H readout.
+   ───────────────────────────────────────────────────────────── */
+@media (hover: hover) and (pointer: fine) {
+  html.has-cursor,
+  html.has-cursor * {
+    cursor: none !important;
+  }
+  html.has-cursor input:not([type="submit"]):not([type="button"]),
+  html.has-cursor textarea,
+  html.has-cursor [contenteditable="true"] {
+    cursor: text !important;
+  }
+  html.has-cursor select {
+    cursor: default !important;
+  }
+}
+/* The container generates no box: each part is its own small fixed layer
+   blending with the page. A full-viewport blended container would cost an
+   extra full-screen compositing pass on every frame of every scroll. */
+.cur {
+  display: contents;
+  color: #fff;
+}
+.cur > * {
+  position: fixed;
+  left: 0;
+  top: 0;
+  /* Above every overlay on the site (lightboxes sit at 10000). */
+  z-index: 10100;
+  pointer-events: none;
+  mix-blend-mode: difference;
+  will-change: transform;
+}
+.cur-dot {
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  border-radius: 50%;
+  background: #fff;
+  transition: opacity 0.2s;
+}
+.cur-ring {
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  transition: opacity 0.25s;
+}
+.cur-corner {
+  width: 9px;
+  height: 9px;
+  border-color: #fff;
+  border-style: solid;
+  border-width: 0;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.cur-corner.tl { border-top-width: 1.5px; border-left-width: 1.5px; }
+.cur-corner.tr { border-top-width: 1.5px; border-right-width: 1.5px; margin-left: -9px; }
+.cur-corner.bl { border-bottom-width: 1.5px; border-left-width: 1.5px; margin-top: -9px; }
+.cur-corner.br { border-bottom-width: 1.5px; border-right-width: 1.5px; margin: -9px 0 0 -9px; }
+.cur-dims,
+.cur-label {
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 0.56rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.cur-label {
+  padding: 5px 8px 4px;
+  border: 1px solid #fff;
+}
+.cur.is-boxed .cur-ring { opacity: 0; }
+.cur.is-boxed .cur-corner,
+.cur.is-boxed .cur-dims { opacity: 0.9; }
+.cur.is-labelled .cur-label { opacity: 1; }
+.cur.is-labelled .cur-ring { opacity: 0; }
+.cur.is-hidden > *,
+.cur.is-away > * { opacity: 0 !important; }
+
+/* Plot marks: a registration tick wherever you click. */
+.plot-marks {
+  position: fixed;
+  inset: 0;
+  z-index: 10090;
+  pointer-events: none;
+  mix-blend-mode: difference;
+  /* Shown only while a mark is alive: a full-screen blended canvas is not
+     free to composite, even when it is empty. */
+  visibility: hidden;
+}
+.plot-marks.is-live { visibility: visible; }
+
+/* Guides that are simply present, for drawings that are already drawn. */
+.draft-guides.is-static { transform: none; opacity: 1; transition: none; }
+
+/* Hero system diagram type (SVG text, in viewBox units). */
+.hs-l { font-family: var(--font-jetbrains), monospace; font-size: 9.5px; font-weight: 500; letter-spacing: 1.4px; }
+.hs-t { font-family: var(--font-jetbrains), monospace; font-size: 8px; font-weight: 500; letter-spacing: 1.3px; }
+.hs-n { font-family: var(--font-jetbrains), monospace; font-size: 7px; font-weight: 500; letter-spacing: 1px; opacity: 0.7; }

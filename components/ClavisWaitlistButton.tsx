@@ -1,72 +1,96 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+
+import { lockScroll } from "@/lib/scroll";
 
 // Shared NIXE FormSpark endpoint — submissions are distinguished by the
 // `source` field ("clavis.waitlist" vs "courtsy.waitlist").
 const FORMSPARK_URL = "https://submit-form.com/DlW1lIZCW";
 
+/** Out-quint, the site's curve for anything that moves. */
+const EASE = [0.22, 1, 0.36, 1] as const;
+
 interface ClavisWaitlistButtonProps {
   children?: ReactNode;
   /** "md" (default) = section CTA. "sm" = nav-pill size. */
   size?: "sm" | "md";
-  /** "light" (default) = pearl bg / dark text (use on dark sections). "dark" = ink bg / pearl text (use on light bg). */
-  variant?: "dark" | "light";
+  /**
+   * "tone" (default) reads the enclosing plate, like the site's solid Button:
+   * ink on paper, pearl on ink. "dark" / "light" force ink or pearl.
+   */
+  variant?: "tone" | "dark" | "light";
   className?: string;
-  style?: React.CSSProperties;
+  style?: CSSProperties;
 }
+
+const SKINS: Record<NonNullable<ClavisWaitlistButtonProps["variant"]>, CSSProperties> = {
+  tone: { background: "var(--tone-fg)", color: "var(--tone-bg)", border: "1px solid var(--tone-fg)" },
+  dark: {
+    background: "var(--color-nixe-ink)",
+    color: "var(--color-nixe-pearl)",
+    border: "1px solid var(--color-nixe-ink)",
+  },
+  light: {
+    background: "var(--color-nixe-pearl)",
+    color: "var(--color-nixe-ink)",
+    border: "1px solid var(--color-nixe-pearl)",
+  },
+};
 
 /**
  * Filled "Request Early Access" button that opens an accessible modal with a
  * name + work email + hotel form. Submits to FormSpark via fetch so the user
  * stays on the page; success state is shown inline. Mirrors WaitlistButton but
  * is tuned for Clavis's B2B / pre-launch early-access motion.
+ *
+ * Styled on the plate system: the button is the site's solid button (tone
+ * aware, square, 48px), and the dialog is a paper sheet with the Contact
+ * form's boxed fields.
  */
 export function ClavisWaitlistButton({
   children = "Request Early Access",
   size = "md",
-  variant = "light",
+  variant = "tone",
   className,
   style,
 }: ClavisWaitlistButtonProps) {
   const [open, setOpen] = useState(false);
+  // Stable, because the dialog's setup effect depends on it: a fresh closure
+  // per render re-ran that effect whenever the PARENT re-rendered while the
+  // dialog was open, bouncing focus out of the dialog and the scroll lock off.
+  const close = useCallback(() => setOpen(false), []);
   // Portal only after mount so createPortal never runs during SSR (no document).
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
-  const sizeCls = size === "sm" ? "h-[36px] px-4" : "h-[48px] px-7";
-  const isDark = variant === "dark";
-  const bg = isDark ? "var(--color-nixe-ink)" : "var(--color-nixe-pearl)";
-  const fg = isDark ? "var(--color-nixe-pearl)" : "var(--color-nixe-ink)";
-  const hoverShadow = isDark
-    ? "0 14px 32px rgba(10,10,10,0.22)"
-    : "0 14px 32px rgba(245,244,239,0.28)";
+  const sizeStyle: CSSProperties =
+    size === "sm" ? { height: 36, paddingInline: 16 } : { height: 48, paddingInline: 28 };
 
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        data-cursor-hover
-        className={`group/btn relative inline-flex ${sizeCls} items-center justify-center ${className ?? ""}`}
+        className={`relative inline-flex items-center justify-center ${className ?? ""}`}
         style={{
-          background: bg,
-          color: fg,
-          transition: "transform 0.35s cubic-bezier(0.25,0,0.25,1), box-shadow 0.35s",
+          ...sizeStyle,
+          ...SKINS[variant],
+          transition: "transform 0.32s var(--ease-out), opacity 0.3s",
           ...style,
         }}
         onMouseEnter={(e) => {
           e.currentTarget.style.transform = "translateY(-2px)";
-          e.currentTarget.style.boxShadow = hoverShadow;
+          e.currentTarget.style.opacity = "0.86";
         }}
         onMouseLeave={(e) => {
           e.currentTarget.style.transform = "translateY(0)";
-          e.currentTarget.style.boxShadow = "none";
+          e.currentTarget.style.opacity = "1";
         }}
       >
-        <span className="mono-label" style={{ color: fg }}>
+        <span className="mono-label" style={{ color: "inherit" }}>
           {children}
         </span>
       </button>
@@ -74,7 +98,7 @@ export function ClavisWaitlistButton({
       {mounted &&
         createPortal(
           <AnimatePresence>
-            {open && <EarlyAccessModal onClose={() => setOpen(false)} />}
+            {open && <EarlyAccessModal onClose={close} />}
           </AnimatePresence>,
           document.body
         )}
@@ -98,8 +122,9 @@ function EarlyAccessModal({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     previouslyFocused.current = document.activeElement as HTMLElement | null;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    // lockScroll, not body overflow: the smooth scroller has to be told too, or
+    // the wheel keeps driving the page behind the dialog.
+    lockScroll(true);
 
     const t = setTimeout(() => firstInputRef.current?.focus(), 50);
 
@@ -136,7 +161,7 @@ function EarlyAccessModal({ onClose }: { onClose: () => void }) {
 
     return () => {
       clearTimeout(t);
-      document.body.style.overflow = prevOverflow;
+      lockScroll(false);
       window.removeEventListener("keydown", onKey);
       previouslyFocused.current?.focus?.();
     };
@@ -227,40 +252,42 @@ function EarlyAccessModal({ onClose }: { onClose: () => void }) {
       transition={{ duration: 0.25 }}
       onClick={onClose}
     >
+      {/* Portalled to <body>, outside every plate, so it brings its own tone
+          variables: `plate-paper` publishes them without the section styles. */}
       <motion.div
         ref={dialogRef}
-        className="w-full max-w-[480px] relative"
+        className="plate-paper relative w-full max-w-[480px]"
         style={{
-          background: "var(--color-nixe-paper)",
-          borderRadius: 18,
+          background: "var(--tone-bg)",
+          color: "var(--tone-fg)",
+          border: "1px solid var(--tone-line)",
           padding: "44px 36px 36px",
-          boxShadow: "0 32px 80px rgba(10,10,10,0.35), 0 0 0 1px rgba(10,10,10,0.06)",
+          boxShadow: "0 32px 80px rgba(10,10,10,0.35)",
         }}
-        initial={{ opacity: 0, y: 20, scale: 0.96 }}
+        initial={{ opacity: 0, y: 20, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 12, scale: 0.97 }}
-        transition={{ duration: 0.32, ease: [0.25, 0, 0.25, 1] }}
+        exit={{ opacity: 0, y: 12, scale: 0.98 }}
+        transition={{ duration: 0.4, ease: EASE }}
         onClick={(e) => e.stopPropagation()}
       >
         <button
           ref={closeBtnRef}
           type="button"
           aria-label="Close"
-          data-cursor-hover
           onClick={onClose}
-          className="absolute top-4 right-4 size-9 flex items-center justify-center rounded-full transition-colors"
-          style={{ color: "rgba(10,10,10,0.55)" }}
+          className="absolute top-3 right-3 size-10 flex items-center justify-center transition-colors"
+          style={{ color: "var(--tone-fg-3)" }}
           onMouseEnter={(e) => {
-            e.currentTarget.style.background = "rgba(10,10,10,0.06)";
-            e.currentTarget.style.color = "rgba(10,10,10,0.9)";
+            e.currentTarget.style.background = "var(--tone-fill)";
+            e.currentTarget.style.color = "var(--tone-fg)";
           }}
           onMouseLeave={(e) => {
             e.currentTarget.style.background = "transparent";
-            e.currentTarget.style.color = "rgba(10,10,10,0.55)";
+            e.currentTarget.style.color = "var(--tone-fg-3)";
           }}
         >
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden>
-            <path d="M1 1L13 13M13 1L1 13" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            <path d="M1 1L13 13M13 1L1 13" stroke="currentColor" strokeWidth="1.4" strokeLinecap="square" />
           </svg>
         </button>
 
@@ -268,19 +295,19 @@ function EarlyAccessModal({ onClose }: { onClose: () => void }) {
           <SuccessState email={email} onClose={onClose} />
         ) : (
           <>
-            <div className="mono-label mb-3" style={{ color: "rgba(10,10,10,0.55)" }}>
+            <div className="mono-label mb-4" style={{ color: "var(--tone-fg-3)" }}>
               CLAVIS · EARLY ACCESS
             </div>
             <h2
               id="clavis-access-title"
-              className="mb-3"
+              className="mb-3 uppercase"
               style={{
                 fontFamily: "var(--font-jakarta), system-ui, sans-serif",
                 fontSize: "clamp(1.85rem, 3vw, 2.4rem)",
                 fontWeight: 800,
-                letterSpacing: "-0.025em",
-                lineHeight: 1.05,
-                color: "var(--color-nixe-ink)",
+                letterSpacing: "-0.03em",
+                lineHeight: 0.98,
+                color: "var(--tone-fg)",
               }}
             >
               Run your first pilot.
@@ -290,7 +317,7 @@ function EarlyAccessModal({ onClose }: { onClose: () => void }) {
               style={{
                 fontSize: "0.98rem",
                 lineHeight: 1.6,
-                color: "rgba(10,10,10,0.65)",
+                color: "var(--tone-fg-2)",
               }}
             >
               We&apos;re onboarding a small set of hotels before launch. Tell us where
@@ -332,17 +359,18 @@ function EarlyAccessModal({ onClose }: { onClose: () => void }) {
 
               <button
                 type="submit"
-                data-cursor-hover
                 disabled={status === "loading"}
-                className="mt-3 inline-flex h-[48px] items-center justify-center px-7 transition-all"
+                className="mt-3 inline-flex h-[48px] items-center justify-center px-7"
                 style={{
-                  background: "var(--color-nixe-ink)",
-                  color: "var(--color-nixe-pearl)",
+                  background: "var(--tone-fg)",
+                  color: "var(--tone-bg)",
+                  border: "1px solid var(--tone-fg)",
                   opacity: status === "loading" ? 0.6 : 1,
                   cursor: status === "loading" ? "wait" : undefined,
+                  transition: "opacity 0.3s",
                 }}
               >
-                <span className="mono-label" style={{ color: "var(--color-nixe-pearl)" }}>
+                <span className="mono-label" style={{ color: "inherit" }}>
                   {status === "loading" ? "Sending…" : "Request Access"}
                 </span>
               </button>
@@ -362,15 +390,14 @@ function EarlyAccessModal({ onClose }: { onClose: () => void }) {
                 </p>
               )}
 
-              <p className="text-xs leading-relaxed mt-1" style={{ color: "rgba(10,10,10,0.5)" }}>
+              <p className="text-xs leading-relaxed mt-1" style={{ color: "var(--tone-fg-3)" }}>
                 By requesting access you agree to be contacted about the Clavis pilot. See our{" "}
                 <a
                   href="/clavis/privacy"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="underline"
-                  style={{ color: "rgba(10,10,10,0.7)" }}
-                  data-cursor-hover
+                  className="underline underline-offset-2"
+                  style={{ color: "var(--tone-fg-2)" }}
                 >
                   privacy policy
                 </a>
@@ -407,7 +434,7 @@ const Field = ({
   autoComplete?: string;
 }) => (
   <div className="flex flex-col gap-2">
-    <label htmlFor={id} className="mono-label" style={{ color: "rgba(10,10,10,0.6)" }}>
+    <label htmlFor={id} className="mono-label" style={{ color: "var(--tone-fg-3)" }}>
       {label}
     </label>
     <input
@@ -419,17 +446,19 @@ const Field = ({
       disabled={disabled}
       autoComplete={autoComplete}
       onChange={(e) => onChange(e.target.value)}
-      className="bg-transparent text-nixe-ink py-3 outline-none transition-colors duration-200"
+      className="px-4 py-3.5 outline-none transition-colors duration-300"
       style={{
-        borderBottom: "1px solid rgba(10,10,10,0.18)",
+        background: "transparent",
+        border: "1px solid var(--tone-line)",
+        color: "var(--tone-fg)",
         fontSize: "1rem",
         fontFamily: "var(--font-jakarta), system-ui, sans-serif",
       }}
       onFocus={(e) => {
-        e.currentTarget.style.borderBottomColor = "var(--color-nixe-ink)";
+        e.currentTarget.style.borderColor = "var(--tone-fg)";
       }}
       onBlur={(e) => {
-        e.currentTarget.style.borderBottomColor = "rgba(10,10,10,0.18)";
+        e.currentTarget.style.borderColor = "var(--tone-line)";
       }}
     />
   </div>
@@ -441,31 +470,30 @@ function SuccessState({ email, onClose }: { email: string; onClose: () => void }
     <div className="text-center pt-2">
       <div
         className="mx-auto mb-6 size-12 flex items-center justify-center rounded-full"
-        style={{ background: "rgba(31,170,90,0.12)" }}
+        style={{ border: "1px solid var(--tone-line)" }}
       >
         <svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden>
           <path
             d="M5 11L9 15L17 7"
-            stroke="#1FAA5A"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+            stroke="var(--tone-fg)"
+            strokeWidth="1.8"
+            strokeLinecap="square"
           />
         </svg>
       </div>
 
-      <div className="mono-label mb-3" style={{ color: "rgba(10,10,10,0.55)" }}>
+      <div className="mono-label mb-3" style={{ color: "var(--tone-fg-3)" }}>
         REQUEST RECEIVED
       </div>
       <h2
-        className="mb-4"
+        className="mb-4 uppercase"
         style={{
           fontFamily: "var(--font-jakarta), system-ui, sans-serif",
           fontSize: "clamp(1.85rem, 3vw, 2.4rem)",
           fontWeight: 800,
-          letterSpacing: "-0.025em",
-          lineHeight: 1.05,
-          color: "var(--color-nixe-ink)",
+          letterSpacing: "-0.03em",
+          lineHeight: 0.98,
+          color: "var(--tone-fg)",
         }}
       >
         We&apos;ll be in touch.
@@ -475,33 +503,32 @@ function SuccessState({ email, onClose }: { email: string; onClose: () => void }
         style={{
           fontSize: "0.98rem",
           lineHeight: 1.6,
-          color: "rgba(10,10,10,0.65)",
+          color: "var(--tone-fg-2)",
         }}
       >
         We&apos;ll reach out to{" "}
-        <strong style={{ color: "var(--color-nixe-ink)" }}>{email}</strong>{" "}
+        <strong style={{ color: "var(--tone-fg)" }}>{email}</strong>{" "}
         to set up your Clavis early-access pilot.
       </p>
       <button
         type="button"
         onClick={onClose}
-        data-cursor-hover
         className="inline-flex h-[44px] items-center justify-center px-6"
         style={{
-          border: "1px solid rgba(10,10,10,0.22)",
-          color: "var(--color-nixe-ink)",
+          border: "1px solid var(--tone-line)",
+          color: "var(--tone-fg)",
           transition: "border-color 0.3s, background-color 0.3s",
         }}
         onMouseEnter={(e) => {
-          e.currentTarget.style.borderColor = "rgba(10,10,10,0.7)";
-          e.currentTarget.style.backgroundColor = "rgba(10,10,10,0.03)";
+          e.currentTarget.style.borderColor = "var(--tone-fg)";
+          e.currentTarget.style.backgroundColor = "var(--tone-fill)";
         }}
         onMouseLeave={(e) => {
-          e.currentTarget.style.borderColor = "rgba(10,10,10,0.22)";
+          e.currentTarget.style.borderColor = "var(--tone-line)";
           e.currentTarget.style.backgroundColor = "transparent";
         }}
       >
-        <span className="mono-label" style={{ color: "var(--color-nixe-ink)" }}>
+        <span className="mono-label" style={{ color: "var(--tone-fg)" }}>
           Close
         </span>
       </button>

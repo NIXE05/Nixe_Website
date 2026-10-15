@@ -5,12 +5,20 @@ import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/Button";
 import { HeroField } from "@/components/HeroField";
-import { WordReveal } from "@/components/WordReveal";
+import { DraftHeadline } from "@/components/schematic/DraftHeadline";
+import { Lens } from "@/components/schematic/Lens";
+import {
+  HERO_H1_STYLE,
+  HERO_HEADLINE,
+  HERO_LEDE,
+  HeroSchematic,
+} from "@/components/sections/HeroSchematic";
+import { whenIntroHandsOver } from "@/lib/intro";
 import { requestIntent } from "@/lib/intent";
 
-const HEADLINE = ["ENGINEERING TRUST", "INTO INTELLIGENT", "SYSTEMS."];
+const EASE = [0.22, 1, 0.36, 1] as const;
 
-function ScreenCorner({ pos }: { pos: "tl" | "tr" | "bl" | "br" }) {
+function ScreenCorner({ pos, show }: { pos: "tl" | "tr" | "bl" | "br"; show: boolean }) {
   const d = {
     tl: "M1 11L1 1L11 1",
     tr: "M1 1L11 1L11 11",
@@ -32,8 +40,8 @@ function ScreenCorner({ pos }: { pos: "tl" | "tr" | "bl" | "br" }) {
       fill="none"
       style={{ color: "var(--tone-fg-4)" }}
       initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.6, delay: 1.2 }}
+      animate={{ opacity: show ? 1 : 0 }}
+      transition={{ duration: 0.6, delay: 0.9 }}
       aria-hidden="true"
     >
       <path d={d} stroke="currentColor" strokeWidth="1.2" />
@@ -41,8 +49,20 @@ function ScreenCorner({ pos }: { pos: "tl" | "tr" | "bl" | "br" }) {
   );
 }
 
+/**
+ * The hero is two things in the same place: the finished surface, and under
+ * it the drawing it was built from (HeroSchematic). The lens shows the drawing
+ * wherever it goes, and the drawing holds one thing the surface never shows:
+ * the architecture the headline is talking about.
+ *
+ * On a first visit the cold open hands over to this section: nothing here
+ * starts until `whenIntroHandsOver` fires, and `.hero-focus` is what the
+ * aperture brings into focus.
+ */
 export function Hero() {
-  const [time, setTime] = useState("");
+  const [time, setTime] = useState({ blr: "", mkm: "" });
+  const [ready, setReady] = useState(false);
+  const [lensOn, setLensOn] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
 
   // The hero recedes as the Work plate rises over it.
@@ -53,174 +73,166 @@ export function Hero() {
   const contentY = useTransform(scrollYProgress, [0, 1], [0, -80]);
   const contentOpacity = useTransform(scrollYProgress, [0.15, 0.8], [1, 0]);
   // The lattice lags the page, so it sits behind the headline rather than
-  // travelling with it. Overscan is unnecessary — the exposed strip is always
-  // above the viewport by the time the drift is large enough to matter.
+  // travelling with it.
   const fieldY = useTransform(scrollYProgress, [0, 1], [0, 60]);
 
+  useEffect(() => whenIntroHandsOver(() => setReady(true)), []);
+
+  // The lens arrives once the headline has been plotted, not before: the
+  // first thing to read is the claim, the second is what is under it.
   useEffect(() => {
+    if (!ready) return;
+    const t = window.setTimeout(() => setLensOn(true), 1900);
+    return () => window.clearTimeout(t);
+  }, [ready]);
+
+  useEffect(() => {
+    const clock = (timeZone: string) =>
+      new Date().toLocaleString("en-CA", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+        timeZone,
+      });
     const update = () =>
-      setTime(
-        new Date().toLocaleString("en-CA", {
-          hour: "2-digit",
-          minute: "2-digit",
-          hour12: false,
-          timeZone: "America/Toronto",
-        }),
-      );
+      setTime({ blr: clock("Asia/Kolkata"), mkm: clock("America/Toronto") });
     update();
     const id = setInterval(update, 60_000);
     return () => clearInterval(id);
   }, []);
+
+  const clock = `Bangalore ${time.blr || "··:··"} · Markham ${time.mkm || "··:··"}`;
 
   return (
     <section
       ref={sectionRef}
       id="hero"
       data-tone="paper"
-      className="plate plate-paper relative flex h-dvh min-h-[620px] flex-col overflow-hidden"
+      className="plate plate-paper relative h-dvh min-h-[620px] overflow-hidden"
     >
-      <motion.div className="absolute inset-0" style={{ y: fieldY }}>
-        <HeroField />
-      </motion.div>
+      <div className="hero-focus absolute inset-0 flex flex-col">
+        <motion.div className="absolute inset-0" style={{ y: fieldY }}>
+          <HeroField />
+        </motion.div>
 
-      {/* The clearing: the lattice dims behind the headline so type stays crisp */}
-      <div
-        aria-hidden
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          background:
-            "radial-gradient(64% 52% at 30% 52%, #FAFAF7 0%, rgba(250,250,247,0.82) 46%, rgba(250,250,247,0) 76%)",
-        }}
-      />
+        {/* The clearing: the lattice dims behind the headline so type stays crisp */}
+        <div
+          aria-hidden
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              "radial-gradient(64% 52% at 30% 52%, #FAFAF7 0%, rgba(250,250,247,0.82) 46%, rgba(250,250,247,0) 76%)",
+          }}
+        />
 
-      <ScreenCorner pos="tl" />
-      <ScreenCorner pos="tr" />
-      <ScreenCorner pos="bl" />
-      <ScreenCorner pos="br" />
+        <ScreenCorner pos="tl" show={ready} />
+        <ScreenCorner pos="tr" show={ready} />
+        <ScreenCorner pos="bl" show={ready} />
+        <ScreenCorner pos="br" show={ready} />
 
-      {/* Coordinate readouts, tucked under the nav */}
-      <motion.div
-        className="absolute z-10 flex w-full items-center justify-between px-6 md:px-10 pointer-events-none"
-        style={{ top: "26px" }}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.6, delay: 1.4 }}
-      >
-        <span
-          className="mono-label"
-          style={{ color: "var(--tone-fg-4)", fontSize: "0.54rem" }}
+        {/* Coordinate readouts, tucked under the nav */}
+        <motion.div
+          className="absolute z-10 flex w-full items-center justify-between px-6 md:px-10 pointer-events-none"
+          style={{ top: "26px" }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: ready ? 1 : 0 }}
+          transition={{ duration: 0.6, delay: 1.1 }}
         >
-          43.8561° N · 79.2673° W
-        </span>
-        <span
-          className="mono-label"
-          style={{ color: "var(--tone-fg-4)", fontSize: "0.54rem" }}
+          <span className="mono-label" style={{ color: "var(--tone-fg-4)", fontSize: "0.54rem" }}>
+            43.8561° N · 79.2673° W
+          </span>
+          <span className="mono-label" style={{ color: "var(--tone-fg-4)", fontSize: "0.54rem" }}>
+            REF: NXE-001 · REV 2.0
+          </span>
+        </motion.div>
+
+        {/* Centre stage. HeroSchematic mirrors this block; keep them in step. */}
+        <motion.div
+          className="relative z-10 flex flex-1 items-center px-6 md:px-10"
+          style={{ y: contentY, opacity: contentOpacity }}
         >
-          REF: NXE-001
-        </span>
-      </motion.div>
+          <div className="w-full max-w-[1440px] mx-auto">
+            <DraftHeadline
+              as="h1"
+              lines={HERO_HEADLINE}
+              lh={0.92}
+              className="uppercase"
+              style={{ ...HERO_H1_STYLE, color: "var(--tone-fg)" }}
+              active={ready}
+              amount={0.05}
+              xray={false}
+            />
 
-      {/* Centre stage */}
-      <motion.div
-        className="relative z-10 flex flex-1 items-center px-6 md:px-10"
-        style={{ y: contentY, opacity: contentOpacity }}
-      >
-        <div className="w-full max-w-[1440px] mx-auto">
-          <h1
-            className="uppercase"
-            style={{
-              fontFamily: "var(--font-jakarta), system-ui, sans-serif",
-              fontSize: "clamp(2.6rem, 6.6vw, 7.4rem)",
-              fontWeight: 800,
-              letterSpacing: "-0.035em",
-              lineHeight: 0.92,
-              color: "var(--tone-fg)",
-            }}
-          >
-            {HEADLINE.map((line, i) => (
-              <WordReveal
-                key={line}
-                delay={0.2 + i * 0.14}
-                stagger={0.06}
-                duration={1}
-                amount={0.05}
-                style={{ display: "block" }}
-              >
-                {line}
-              </WordReveal>
-            ))}
-          </h1>
-
-          <motion.p
-            className="mt-9 max-w-[42ch] leading-relaxed"
-            style={{ fontSize: "1.05rem", color: "var(--tone-fg-2)" }}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.75, ease: [0.25, 0, 0.25, 1] }}
-          >
-            Boutique cybersecurity, AI, and applied software consulting for
-            teams who&apos;d rather build it right the first time.
-          </motion.p>
-
-          <motion.div
-            className="mt-11 flex flex-wrap items-center gap-3"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.92, ease: [0.25, 0, 0.25, 1] }}
-          >
-            <Button
-              href="#contact"
-              onClick={() => requestIntent("consultation")}
+            <motion.p
+              className="mt-9 max-w-[42ch] leading-relaxed"
+              style={{ fontSize: "1.05rem", color: "var(--tone-fg-2)" }}
+              initial={{ opacity: 0, y: 12 }}
+              animate={ready ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
+              transition={{ duration: 0.8, delay: 0.9, ease: EASE }}
             >
-              Request a Consultation
-            </Button>
-            <Button href="#work" variant="outline">
-              View Work
-            </Button>
-          </motion.div>
-        </div>
-      </motion.div>
+              {HERO_LEDE}
+            </motion.p>
 
-      {/* Base rail */}
-      <motion.div
-        className="relative z-10 px-6 md:px-10 pb-7 md:pb-8"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.7, delay: 1.4 }}
-      >
-        <div className="max-w-[1440px] mx-auto">
-          <div
-            className="flex flex-col-reverse gap-3 pt-5 md:flex-row md:items-center md:justify-between"
-            style={{ borderTop: "1px solid var(--tone-line)" }}
-          >
-            <span className="mono-label" style={{ color: "var(--tone-fg-3)" }}>
-              {time || "··:··"} EDT
-            </span>
+            <motion.div
+              className="mt-11 flex flex-wrap items-center gap-3"
+              initial={{ opacity: 0, y: 12 }}
+              animate={ready ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
+              transition={{ duration: 0.8, delay: 1.05, ease: EASE }}
+            >
+              <Button href="#contact" onClick={() => requestIntent("consultation")}>
+                Request a Consultation
+              </Button>
+              <Button href="#work" variant="outline">
+                View Work
+              </Button>
+            </motion.div>
+          </div>
+        </motion.div>
 
-            <div className="flex items-center gap-6">
-              <span
-                className="mono-label hidden sm:inline"
-                style={{ color: "var(--tone-fg-3)" }}
-              >
-                Cybersecurity · AI · Applications
+        {/* Base rail */}
+        <motion.div
+          className="relative z-10 px-6 md:px-10 pb-7 md:pb-8"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: ready ? 1 : 0 }}
+          transition={{ duration: 0.7, delay: 1.2 }}
+        >
+          <div className="max-w-[1440px] mx-auto">
+            <div
+              className="flex flex-col-reverse gap-3 pt-5 md:flex-row md:items-center md:justify-between"
+              style={{ borderTop: "1px solid var(--tone-line)" }}
+            >
+              <span className="mono-label" style={{ color: "var(--tone-fg-3)" }}>
+                {clock}
               </span>
-              <span
-                aria-hidden
-                className="hidden md:flex items-center gap-2"
-                style={{ color: "var(--tone-fg-4)" }}
-              >
-                <span className="mono-label" style={{ fontSize: "0.54rem" }}>
-                  SCROLL
+
+              <div className="flex items-center gap-6">
+                <span className="mono-label hidden sm:inline" style={{ color: "var(--tone-fg-3)" }}>
+                  Cybersecurity · AI · Applications
                 </span>
                 <span
-                  className="block w-6 h-px"
-                  style={{ background: "currentColor" }}
-                />
-              </span>
+                  aria-hidden
+                  className="hidden md:flex items-center gap-2"
+                  style={{ color: "var(--tone-fg-4)" }}
+                >
+                  <span className="mono-label" style={{ fontSize: "0.54rem" }}>
+                    {lensOn ? "MOVE TO INSPECT" : "SCROLL"}
+                  </span>
+                  <span className="block w-6 h-px" style={{ background: "currentColor" }} />
+                </span>
+              </div>
             </div>
           </div>
-        </div>
-      </motion.div>
+        </motion.div>
+      </div>
+
+      <Lens
+        active={lensOn}
+        radius={170}
+        wander={{ x: [0.6, 0.84], y: [0.26, 0.7] }}
+        label="Schematic · the system"
+      >
+        <HeroSchematic contentY={contentY} contentOpacity={contentOpacity} clock={clock} />
+      </Lens>
     </section>
   );
 }

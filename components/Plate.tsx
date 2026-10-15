@@ -1,10 +1,10 @@
 "use client";
 
-import { motion } from "framer-motion";
-import type { CSSProperties, ReactNode } from "react";
+import { motion, useInView } from "framer-motion";
+import { useRef, type CSSProperties, type ReactNode } from "react";
 
 import { ParallaxLayer } from "@/components/ParallaxLayer";
-import { WordReveal } from "@/components/WordReveal";
+import { DraftHeadline } from "@/components/schematic/DraftHeadline";
 
 export type Tone = "paper" | "bone" | "ink";
 
@@ -20,6 +20,12 @@ interface PlateProps {
   index?: string;
   /** Skip the default vertical rhythm (the pinned Services plate sizes itself). */
   bare?: boolean;
+  /**
+   * Marks a plate that pins itself for a stretch of scroll. The nav reads it
+   * (`[data-pinned]`) and stops auto-hiding while the plate covers the viewport,
+   * because with nothing else on screen moving, a vanishing nav reads as a fault.
+   */
+  pinned?: boolean;
   className?: string;
   style?: CSSProperties;
   children: ReactNode;
@@ -44,6 +50,7 @@ export function Plate({
   tone,
   index,
   bare = false,
+  pinned = false,
   className,
   style,
   children,
@@ -52,6 +59,7 @@ export function Plate({
     <section
       id={id}
       data-tone={tone}
+      data-pinned={pinned ? "" : undefined}
       className={`plate plate-${tone} ${className ?? ""}`}
       style={
         bare
@@ -146,17 +154,29 @@ export function SectionHead({
   kicker,
   className,
 }: SectionHeadProps) {
+  const railRef = useRef<HTMLDivElement>(null);
+  const railSeen = useInView(railRef, { once: true, margin: "0px 0px -80px 0px" });
   return (
     <div className={className}>
       {/* Index rail */}
       <motion.div
-        className="flex items-baseline justify-between gap-6 pb-4"
-        style={{ borderBottom: "1px solid var(--tone-line)" }}
+        ref={railRef}
+        className="relative flex items-baseline justify-between gap-6 pb-4"
         initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        viewport={{ once: true, margin: "-80px" }}
+        animate={{ opacity: railSeen ? 1 : 0 }}
         transition={{ duration: 0.6 }}
       >
+        {/* The rule is drawn, left to right, rather than simply present. It is
+            triggered by the rail, not by itself: at scaleX(0) the rule has no
+            area, and an observer watching it never fires. */}
+        <motion.span
+          aria-hidden
+          className="absolute bottom-0 left-0 right-0 h-px origin-left"
+          style={{ background: "var(--tone-line)" }}
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: railSeen ? 1 : 0 }}
+          transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1] }}
+        />
         <span className="mono-label" style={{ color: "var(--tone-fg-3)" }}>
           {index} / {label}
         </span>
@@ -170,16 +190,13 @@ export function SectionHead({
 
       {/* Headline + kicker */}
       <div className="flex flex-col gap-6 pt-10 md:pt-14 md:flex-row md:items-end md:justify-between">
-        <h2
+        <DraftHeadline
+          as="h2"
+          lines={headline}
+          lh={0.95}
           className="display-xl uppercase"
-          style={{ color: "var(--tone-fg)", lineHeight: 0.95 }}
-        >
-          {headline.map((line, i) => (
-            <WordReveal key={line} delay={i * 0.16}>
-              {line}
-            </WordReveal>
-          ))}
-        </h2>
+          style={{ color: "var(--tone-fg)" }}
+        />
 
         {kicker && (
           <motion.p

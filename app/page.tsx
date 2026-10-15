@@ -1,4 +1,5 @@
 import { Footer } from "@/components/Footer";
+import { ColdOpen } from "@/components/intro/ColdOpen";
 import { Nav } from "@/components/Nav";
 import { ScrollHUD } from "@/components/ScrollHUD";
 import { SmoothScroll } from "@/components/SmoothScroll";
@@ -16,7 +17,7 @@ import { Shipped } from "@/components/sections/Shipped";
  *
  *   hero      paper   line-field + headline
  *   01 work   bone    project cards
- *   02 svcs   INK     pinned panels (300vh track)
+ *   02 svcs   INK     pinned panels (240vh track)
  *   03 shipd  paper   Courtsy split + datasheet
  *   04 about  bone    statement + capability index
  *   05 cntct  INK     form + direct lines
@@ -25,6 +26,7 @@ import { Shipped } from "@/components/sections/Shipped";
 export default function Home() {
   return (
     <>
+      <ColdOpen />
       <SmoothScroll />
       <ScrollHUD />
       <Nav />

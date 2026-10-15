@@ -34,7 +34,7 @@ export function Button({
     height: 48,
     paddingInline: 28,
     transition:
-      "transform 0.32s cubic-bezier(0.25,0,0.25,1), background-color 0.3s, border-color 0.3s, opacity 0.3s",
+      "transform 0.32s var(--ease-out), background-color 0.3s var(--ease-io), border-color 0.3s var(--ease-io), opacity 0.3s var(--ease-io)",
     ...style,
   };
 

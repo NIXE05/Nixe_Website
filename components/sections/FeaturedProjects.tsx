@@ -1,10 +1,12 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import Image from "next/image";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Plate, PlateInner, SectionHead } from "@/components/Plate";
+import { Lens } from "@/components/schematic/Lens";
+import { CardSchematic } from "@/components/sections/CardSchematic";
 
 type Project = {
   id: string;
@@ -13,6 +15,18 @@ type Project = {
   category: string;
   description: string;
   link?: string;
+  /**
+   * Label for the ribbon in the card's top-left. Set it on anything not yet
+   * generally available. Kept as free text rather than a boolean so each card
+   * states its ACTUAL status — Pico is a TestFlight beta, not "coming soon",
+   * and the /pico chip and the Shipped datasheet both say so.
+   */
+  status?: string;
+  /**
+   * Renders the card muted (dimmer wash, slightly lowered opacity). Reserved for
+   * products with nothing to show yet — NOT implied by `status`, or three of the
+   * four cards would go grey and the signal would stop meaning anything.
+   */
   comingSoon?: boolean;
   iconSrc?: string;
   /** URL shown in the browser chrome when iconKind === "browser". */
@@ -35,6 +49,7 @@ const PROJECTS: Project[] = [
     description:
       "Match tracking and performance analytics for racquet sports. Live scoring, player insights, and match history.",
     link: "/courtsy",
+    status: "Coming Soon",
     iconSrc: "/apps/courtsy/icon.png",
   },
   {
@@ -49,12 +64,24 @@ const PROJECTS: Project[] = [
     url: "nixe.in/regia",
   },
   {
+    id: "pico",
+    name: "Pico",
+    year: "2026",
+    category: "iOS App",
+    description:
+      "Personal finance for iPhone. Every account in one wallet, budgets that show their pace, and a net worth that never invents a past. No account, no analytics, no servers of ours.",
+    link: "/pico",
+    status: "TestFlight Beta",
+    iconSrc: "/apps/pico/icon.png",
+  },
+  {
     id: "clavis",
     name: "Clavis",
     year: "TBA",
     category: "Hospitality PMS",
     description:
       "AI-native hotel property management with WhatsApp guest comms, automated billing, and multi-tenant support from day one. In private development.",
+    status: "Coming Soon",
     comingSoon: true,
     link: "/clavis",
     iconSrc: "/apps/clavis/wordmark-hd.png",
@@ -64,26 +91,29 @@ const PROJECTS: Project[] = [
 ];
 
 function VisualPlaceholder({ project, hovered }: { project: Project; hovered: boolean }) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (hovered) setArmed(true);
+  }, [hovered]);
   return (
     <div
-      className="relative aspect-[16/9] overflow-hidden"
+      className="relative aspect-[2/1] overflow-hidden"
       style={{
         background: project.comingSoon
           ? "linear-gradient(135deg, #ECEBE5 0%, #DCDBD6 100%)"
           : "linear-gradient(135deg, #F4F3EE 0%, #DCDBD6 100%)",
-        borderBottom: "1px solid rgba(10,10,10,0.08)",
       }}
     >
-      {/* Blueprint dots */}
-      <div className="absolute inset-0 blueprint-dot pointer-events-none" />
+      {/* Blueprint dots, held back so the icon is the only thing with weight */}
+      <div className="absolute inset-0 blueprint-dot pointer-events-none opacity-60" />
 
       {/* Centered icon — browser window for web apps, iOS app-icon for square assets, wordmark for horizontal logos, monogram fallback */}
       <div className="absolute inset-0 flex items-center justify-center">
         {project.iconKind === "browser" ? (
           <motion.div
-            className="relative w-[62%] max-w-[400px]"
+            className="relative w-[68%] max-w-[420px]"
             animate={{ y: hovered ? -5 : 0, scale: hovered ? 1.03 : 1 }}
-            transition={{ duration: 0.45, ease: [0.25, 0, 0.25, 1] }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
           >
             <div
               className="overflow-hidden rounded-[12px]"
@@ -171,9 +201,9 @@ function VisualPlaceholder({ project, hovered }: { project: Project; hovered: bo
         ) : project.iconSrc && project.iconKind === "wordmark" ? (
           <motion.div
             className="relative"
-            style={{ width: 220, height: 70 }}
+            style={{ width: 240, height: 76 }}
             animate={{ y: hovered ? -4 : 0, scale: hovered ? 1.05 : 1 }}
-            transition={{ duration: 0.45, ease: [0.25, 0, 0.25, 1] }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
           >
             <Image
               src={project.iconSrc}
@@ -188,15 +218,17 @@ function VisualPlaceholder({ project, hovered }: { project: Project; hovered: bo
           <motion.div
             className="relative overflow-hidden"
             style={{
-              width: 164,
-              height: 164,
+              // Scales with the 2:1 box: 176px on a desktop card, ~100px on a
+              // phone, where a fixed size overflowed the box into the copy.
+              width: "clamp(96px, 30%, 176px)",
+              aspectRatio: "1 / 1",
               borderRadius: "26%",
               background: "#FFFFFF",
               boxShadow:
                 "0 18px 40px rgba(10,10,10,0.18), 0 4px 10px rgba(10,10,10,0.08), inset 0 0 0 1px rgba(10,10,10,0.04)",
             }}
             animate={{ y: hovered ? -6 : 0, scale: hovered ? 1.05 : 1 }}
-            transition={{ duration: 0.45, ease: [0.25, 0, 0.25, 1] }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
           >
             <Image
               src={project.iconSrc}
@@ -217,7 +249,7 @@ function VisualPlaceholder({ project, hovered }: { project: Project; hovered: bo
               backdropFilter: "blur(4px)",
             }}
             animate={{ rotate: hovered ? 8 : 0, scale: hovered ? 1.06 : 1 }}
-            transition={{ duration: 0.6, ease: [0.25, 0, 0.25, 1] }}
+            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
           >
             <span
               style={{
@@ -234,8 +266,8 @@ function VisualPlaceholder({ project, hovered }: { project: Project; hovered: bo
         )}
       </div>
 
-      {/* Coming soon ribbon */}
-      {project.comingSoon && (
+      {/* Status ribbon */}
+      {project.status && (
         <div
           className="absolute top-4 left-4 mono-label inline-flex items-center gap-2 px-2.5 py-1"
           style={{
@@ -250,7 +282,7 @@ function VisualPlaceholder({ project, hovered }: { project: Project; hovered: bo
             className="size-[5px] rounded-full shrink-0"
             style={{ background: "rgba(10,10,10,0.5)", animation: "blipPulse 2.6s ease-in-out infinite" }}
           />
-          Coming Soon
+          {project.status}
         </div>
       )}
 
@@ -265,11 +297,27 @@ function VisualPlaceholder({ project, hovered }: { project: Project; hovered: bo
         animate={{ opacity: hovered ? 1 : 0 }}
         transition={{ duration: 0.4 }}
       />
+
+      {/* X-ray: under the pointer, the card shows how the product is built.
+          Mounted on the card's first hover, not before: the track renders
+          every card three times, and twelve idle drawings in the page cost
+          dropped frames as the carousel scrolled into view. */}
+      {armed && (
+        <Lens mode="hover" radius={118} label={`Fig. ${String(PROJECTS.indexOf(project) + 1).padStart(2, "0")}`}>
+          <CardSchematic
+            id={project.id}
+            name={project.name}
+            url={project.url}
+            index={PROJECTS.indexOf(project)}
+            hovered={hovered}
+          />
+        </Lens>
+      )}
     </div>
   );
 }
 
-function ProjectCard({ project, index }: { project: Project; index: number }) {
+function ProjectCard({ project, inactive }: { project: Project; inactive?: boolean }) {
   const [hovered, setHovered] = useState(false);
   const interactive = !!project.link;
 
@@ -281,26 +329,27 @@ function ProjectCard({ project, index }: { project: Project; index: number }) {
   return (
     <Wrapper
       {...wrapperProps}
+      data-cursor={interactive ? "View ↗" : undefined}
+      aria-hidden={inactive || undefined}
+      tabIndex={inactive ? -1 : undefined}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      initial={{ opacity: 0, y: 36 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-60px" }}
-      transition={{ duration: 0.7, delay: index * 0.08, ease: [0.25, 0, 0.25, 1] }}
-      className="block overflow-hidden rounded-[20px] no-underline"
+      className="block h-full overflow-hidden rounded-[20px] no-underline"
       style={{
         background: "var(--tone-raise)",
-        border: "1px solid var(--tone-line-soft)",
         color: "inherit",
         opacity: project.comingSoon && !hovered ? 0.94 : 1,
-        transform: hovered && interactive ? "translateY(-8px)" : "translateY(0)",
+        transform: hovered && interactive ? "translateY(-6px)" : "translateY(0)",
+        // Layered, no outline. Three stacked shadows read as one soft falloff;
+        // a single blur at this size goes muddy, and a 1px ring reads as a box.
         boxShadow:
           hovered && interactive
-            ? "0 24px 64px rgba(10,10,10,0.12), 0 0 0 1px rgba(10,10,10,0.06)"
-            : "0 2px 10px rgba(10,10,10,0.04)",
+            ? "0 2px 4px rgba(10,10,10,0.05), 0 12px 28px rgba(10,10,10,0.08), 0 36px 80px rgba(10,10,10,0.10)"
+            : "0 1px 2px rgba(10,10,10,0.045), 0 6px 14px rgba(10,10,10,0.05), 0 18px 40px rgba(10,10,10,0.055)",
         transition:
-          "transform 0.4s cubic-bezier(0.25, 0, 0.25, 1), box-shadow 0.4s, opacity 0.3s",
+          "transform 0.5s var(--ease-out), box-shadow 0.5s var(--ease-out), opacity 0.3s",
       }}
+      draggable={false}
     >
       <VisualPlaceholder project={project} hovered={hovered} />
 
@@ -341,7 +390,419 @@ function ProjectCard({ project, index }: { project: Project; index: number }) {
   );
 }
 
+/* ─── Carousel ───────────────────────────────────────────────────────────────
+
+   FULL-BLEED. The stage spans the whole viewport, outside PlateInner: the
+   track starts at the plate's inner gutter so card N lines up with the
+   headline and the control strip at counter N, the previous card peeks in
+   from the left edge, the next runs off the right, and both edges fade into
+   the plate with a mask. The row is part of the section, not a box placed in
+   it. Card width is pinned near 600px, so a wider screen shows MORE cards
+   rather than bigger ones (`perViewFor`).
+
+   Since 2026-09-10 it is a CONTINUOUS track, not a stepper: a position in
+   card units that a frame loop integrates from whichever input currently owns
+   it.
+
+     · edge pan   — a fine pointer near the left/right edge of the viewport
+                    pushes the track that way; speed ramps with proximity and
+                    the middle THREE-QUARTERS is a dead zone where it settles
+     · drag       — direct manipulation, released into momentum
+     · wheel      — horizontal trackpad delta, when it outweighs the vertical
+     · arrows/keys— a step to the next whole card
+     · autoplay   — the 7s step, ONLY while no pointer is over the track;
+                    steering and a timer cannot both own the same position
+
+   When nothing owns it, it eases to the nearest whole card, so the counter is
+   always exact and card N sits flush against the plate gutter at counter N.
+
+   The loop is still three copies of the list with the position kept inside
+   the middle band; a wrap by ±count is invisible because the copies are
+   identical, and it happens per frame so nothing ever has to "rebase".
+
+   The OFFSET is still a percentage of the track and needs no measurement.
+   The one measurement in here converts POINTER PIXELS to card units for drag
+   and wheel (`stage.clientWidth / perView`); it never feeds the transform.
+
+   Framer is deliberately kept out of the track. It applies a percentage `x`
+   once and stops re-animating it, which froze the cards under a moving
+   counter; per-frame style writes through a ref are exact and cheap.
+
+   Deliberately NOT the same chrome as the Shipped carousel: bare counter and
+   bare text arrows here, labelled tabs and boxed arrows there.
+   ───────────────────────────────────────────────────────────────────────── */
+
+const AUTOPLAY_MS = 7000;
+const GAP_PX = 28;
+/** Vertical room inside the clip box so card shadows are not sliced. */
+const SHADOW_ROOM = 52;
+/** Pointer travel that counts as a swipe rather than a click. */
+const SWIPE_PX = 60;
+/** Cards across the full viewport width. Desktop keeps a card near 600px and
+ *  lets the count grow with the screen; mobile is one card and a peek. */
+const CARD_PX = 600;
+const perViewFor = (vw: number) => (vw < 768 ? 1.16 : Math.max(2.35, vw / CARD_PX));
+
+/** Edge pan. Nothing until the pointer is past PAN_DEAD toward an edge; at the
+ *  very edge the row moves at PAN_MAX cards/second.
+ *
+ *  Both were more than halved on 2026-09-10 ("the scroll has to be natural, no
+ *  sudden jerks"). At 0.5 / 1.5 the row began drifting halfway out from the
+ *  centre and moved fast enough that the card you were reaching for slid away
+ *  before you got there. The dead zone is now the middle three-quarters. */
+const PAN_MAX = 0.62;
+const PAN_DEAD = 0.74;
+/** Rate the pan velocity blends IN and, just as importantly, OUT. Leaving the
+ *  zone glides to a stop over about a second instead of handing straight to
+ *  the spring, which is the handover that read as a jerk. */
+const PAN_BLEND = 3;
+/** Critically damped springs onto the landing card, as angular frequency
+ *  (settle ≈ 4/w seconds). A step has to start from rest, so it is the slower
+ *  of the two; a release already carries the speed of the flick. */
+const SPRING_STEP = 3.4;
+const SPRING_DRAG = 5.2;
+
 export function FeaturedProjects() {
+  const count = PROJECTS.length;
+  const slides = [...PROJECTS, ...PROJECTS, ...PROJECTS];
+  const total = slides.length;
+  const reduced = useReducedMotion();
+
+  const stageRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+
+  const [perView, setPerView] = useState(perViewFor(1440));
+  const perViewRef = useRef(perViewFor(1440));
+  const [current, setCurrent] = useState(0);
+
+  // The whole engine lives in one ref so the frame loop never closes over
+  // stale state and never re-renders.
+  const eng = useRef({
+    pos: count, // middle copy, so "previous" has somewhere to go on first tap
+    vel: 0, // cards / second
+    target: null as number | null,
+    dragging: false,
+    hovering: false,
+    /** True from the moment the pointer enters an edge zone until the
+     *  glide-out has bled the speed away. Without it the pan branch cannot
+     *  tell its own residual velocity from the settle spring's, and it decays
+     *  the spring every frame: the track creeps toward a card and stalls
+     *  between two, which is exactly the off-card rest this had. */
+    panning: false,
+    pointerNorm: 0, // -1 (left edge) … 1 (right edge) while hovering
+    finePointer: false,
+    lastT: 0,
+    lastWheel: 0,
+    drag: { startX: 0, startPos: 0, samples: [] as Array<[number, number]> },
+    swiped: false,
+    /** When the last drag ended, so a click right after one can be ignored
+     *  without a sticky flag that could swallow a later, genuine click. */
+    swipeAt: 0,
+    springW: SPRING_DRAG,
+    shownIndex: -1,
+  });
+
+  /** Wakes the frame loop. The loop sleeps whenever the track is still, so
+   *  every input has to knock. */
+  const ensureRef = useRef<() => void>(() => {});
+  const kick = useCallback(() => ensureRef.current(), []);
+
+  // The viewport width sets how many cards fit; the offset itself stays a
+  // percentage of the track and needs no measurement.
+  useEffect(() => {
+    const fine = window.matchMedia("(pointer: fine)");
+    const apply = () => {
+      const pv = perViewFor(window.innerWidth);
+      perViewRef.current = pv;
+      setPerView(pv);
+      eng.current.finePointer = fine.matches;
+    };
+    apply();
+    window.addEventListener("resize", apply);
+    fine.addEventListener("change", apply);
+    return () => {
+      window.removeEventListener("resize", apply);
+      fine.removeEventListener("change", apply);
+    };
+  }, []);
+
+  /** Pixels per card, for turning pointer travel into card units. */
+  const slidePx = () => {
+    const el = stageRef.current;
+    return el ? Math.max(1, el.clientWidth / perViewRef.current) : 1;
+  };
+
+  /** A whole-card step from wherever the track is heading. Arrows, keys and
+   *  autoplay all come through here, and all get the slower spring. */
+  const step = useCallback((delta: number) => {
+    const e = eng.current;
+    const from = e.target ?? Math.round(e.pos);
+    e.target = from + delta;
+    e.springW = SPRING_STEP;
+    kick();
+  }, [kick]);
+
+  // ── The frame loop ────────────────────────────────────────────────────────
+  // It runs ONLY while there is something to do, and stops itself the moment
+  // the track is still and the pointer is elsewhere. The previous version
+  // scheduled a frame forever and called getBoundingClientRect inside every
+  // one of them to gate itself on visibility: a forced layout read on every
+  // frame of every scroll, anywhere on the page. The visibility gate now lives
+  // in the autoplay interval, which asks once every 7 seconds.
+  useEffect(() => {
+    const e = eng.current;
+    let raf = 0;
+
+    const frame = (t: number) => {
+      const dt = e.lastT ? Math.min(0.05, (t - e.lastT) / 1000) : 0;
+      e.lastT = t;
+      const track = trackRef.current;
+      if (!track) {
+        raf = 0;
+        return;
+      }
+
+      let steering = false;
+
+      if (e.dragging) {
+        steering = true; // position is written by the drag handlers
+      } else if (e.hovering && e.finePointer && !reduced) {
+        // A velocity field: full speed at the edge, zero inside the dead zone.
+        // Crucially the ZERO case is handled here too, so leaving the zone
+        // decays the velocity smoothly instead of dropping into the spring.
+        const mag = Math.max(0, (Math.abs(e.pointerNorm) - PAN_DEAD) / (1 - PAN_DEAD));
+        const want = mag > 0 ? Math.sign(e.pointerNorm) * PAN_MAX * mag * mag : 0;
+        if (want !== 0) e.panning = true;
+        if (e.panning) {
+          e.vel += (want - e.vel) * (1 - Math.exp(-dt * PAN_BLEND));
+          e.pos += e.vel * dt;
+          e.target = null;
+          steering = true;
+          // Glide-out finished: let go, so the settle spring can take it.
+          if (want === 0 && Math.abs(e.vel) <= 0.02) {
+            e.vel = 0;
+            e.panning = false;
+          }
+        }
+      }
+
+      if (!steering) {
+        if (e.target === null && performance.now() - e.lastWheel > 160) {
+          // Land where this velocity would actually carry to, then make sure
+          // the spring can reach that card WITHOUT overshooting: a critically
+          // damped spring only avoids overshoot when the distance is at least
+          // vel/w. Rounding to a nearer card is what made a flick sail past
+          // one and ease back, which reads as rubber-banding.
+          const w = e.springW;
+          let landing = Math.round(e.pos + e.vel / w);
+          const d = landing - e.pos;
+          if (
+            e.vel !== 0 &&
+            Math.sign(d) === Math.sign(e.vel) &&
+            Math.abs(d) < Math.abs(e.vel) / w
+          ) {
+            landing += Math.sign(e.vel);
+          }
+          if (landing !== e.pos || Math.abs(e.vel) > 0.0005) e.target = landing;
+        }
+        if (e.target !== null) {
+          if (reduced) {
+            e.pos = e.target;
+            e.vel = 0;
+            e.target = null;
+          } else {
+            const w = e.springW;
+            e.vel += (w * w * (e.target - e.pos) - 2 * w * e.vel) * dt;
+            e.pos += e.vel * dt;
+            if (Math.abs(e.target - e.pos) < 0.0015 && Math.abs(e.vel) < 0.02) {
+              e.pos = e.target;
+              e.vel = 0;
+              e.target = null;
+            }
+          }
+        }
+      }
+
+      // Keep the position inside the middle copy. Same cards either side, so
+      // the wrap is invisible; the target (if any) rides along.
+      if (e.pos >= 2 * count) {
+        e.pos -= count;
+        if (e.target !== null) e.target -= count;
+      } else if (e.pos < count) {
+        e.pos += count;
+        if (e.target !== null) e.target += count;
+      }
+
+      track.style.transform = `translate3d(${(-e.pos * (100 / total)).toFixed(4)}%, 0, 0)`;
+
+      const shown = ((Math.round(e.pos) % count) + count) % count;
+      if (shown !== e.shownIndex) {
+        e.shownIndex = shown;
+        setCurrent(shown);
+      }
+
+      const busy =
+        e.dragging ||
+        (e.hovering && e.finePointer && !reduced) ||
+        e.target !== null ||
+        Math.abs(e.vel) > 0.0005 ||
+        performance.now() - e.lastWheel < 200;
+      if (busy) {
+        raf = requestAnimationFrame(frame);
+      } else {
+        raf = 0;
+        e.lastT = 0; // next wake starts a fresh clock, so dt is never a gap
+      }
+    };
+
+    const ensure = () => {
+      if (raf) return;
+      e.lastT = 0;
+      raf = requestAnimationFrame(frame);
+    };
+    ensureRef.current = ensure;
+    ensure(); // paint one frame, then sleep
+
+    return () => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      ensureRef.current = () => {};
+    };
+  }, [count, total, reduced]);
+
+  // Autoplay: the 7s step, only while nothing is steering. Off-screen ticks
+  // are skipped so a visitor always meets the section at 01, and reduced motion
+  // stops it outright.
+  useEffect(() => {
+    if (reduced) return;
+    const id = setInterval(() => {
+      const e = eng.current;
+      const el = stageRef.current;
+      if (!el || e.hovering || e.dragging) return;
+      const r = el.getBoundingClientRect();
+      if (r.bottom <= 0 || r.top >= window.innerHeight) return;
+      step(1);
+    }, AUTOPLAY_MS);
+    return () => clearInterval(id);
+  }, [reduced, step]);
+
+  // ── Inputs ────────────────────────────────────────────────────────────────
+  const onKeyDown = useCallback(
+    (ev: React.KeyboardEvent) => {
+      if (ev.key === "ArrowRight") { ev.preventDefault(); step(1); }
+      else if (ev.key === "ArrowLeft") { ev.preventDefault(); step(-1); }
+    },
+    [step],
+  );
+
+  const onStageMove = (ev: React.PointerEvent) => {
+    if (ev.pointerType !== "mouse") return;
+    const e = eng.current;
+    const el = stageRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    e.hovering = true;
+    e.springW = SPRING_DRAG;
+    e.pointerNorm = Math.max(-1, Math.min(1, ((ev.clientX - r.left) / r.width) * 2 - 1));
+    kick();
+  };
+  const onStageLeave = () => {
+    const e = eng.current;
+    e.hovering = false;
+    e.panning = false; // whatever speed is left becomes the settle's approach
+    e.pointerNorm = 0;
+    kick(); // so the glide-out and the settle still run once the pointer is gone
+  };
+
+  const onWheel = (ev: React.WheelEvent) => {
+    // Horizontal trackpad travel steers the track; vertical is the page's.
+    if (Math.abs(ev.deltaX) <= Math.abs(ev.deltaY)) return;
+    ev.preventDefault();
+    const e = eng.current;
+    e.target = null;
+    e.vel = 0;
+    e.springW = SPRING_DRAG;
+    e.pos += ev.deltaX / slidePx();
+    e.lastWheel = performance.now();
+    kick();
+  };
+
+  /**
+   * Drag start only. There is deliberately NO `setPointerCapture` here.
+   *
+   * Capturing the pointer on the track retargets the pointer events AND the
+   * compatibility mouse events to the track, so `click` fires on the track and
+   * the <a> underneath never receives it: every card stopped navigating.
+   * Dragging beyond the stage is covered by the window listeners below, which
+   * is the only thing capture was buying.
+   */
+  const onDown = (ev: React.PointerEvent<HTMLDivElement>) => {
+    const e = eng.current;
+    e.dragging = true;
+    e.panning = false;
+    e.swiped = false;
+    e.target = null;
+    e.vel = 0;
+    e.drag = { startX: ev.clientX, startPos: e.pos, samples: [[performance.now(), e.pos]] };
+    kick();
+  };
+
+  /** A drag that ends over a card is not a request to open it. Time-boxed, so
+   *  a stale flag can never swallow a later, genuine click. */
+  const onClickCapture = (ev: React.MouseEvent) => {
+    if (performance.now() - eng.current.swipeAt < 300) {
+      ev.preventDefault();
+      ev.stopPropagation();
+    }
+  };
+
+  // Drag move and release live on the window, so a drag that wanders off the
+  // stage still tracks. This is what pointer capture used to do, without
+  // breaking the click.
+  useEffect(() => {
+    const e = eng.current;
+
+    const move = (ev: PointerEvent) => {
+      if (!e.dragging) return;
+      const dx = ev.clientX - e.drag.startX;
+      if (Math.abs(dx) > SWIPE_PX) e.swiped = true;
+      e.pos = e.drag.startPos - dx / slidePx();
+      const now = performance.now();
+      e.drag.samples.push([now, e.pos]);
+      // Only the last ~90ms matter for the release velocity.
+      while (e.drag.samples.length > 2 && now - e.drag.samples[0][0] > 90) e.drag.samples.shift();
+      ensureRef.current();
+    };
+
+    const up = () => {
+      if (!e.dragging) return;
+      e.dragging = false;
+      if (e.swiped) e.swipeAt = performance.now();
+      const s2 = e.drag.samples;
+      if (s2.length >= 2 && !reduced) {
+        const [t0, p0] = s2[0];
+        const [t1, p1] = s2[s2.length - 1];
+        const dt = (t1 - t0) / 1000;
+        e.vel = dt > 0 ? Math.max(-6, Math.min(6, (p1 - p0) / dt)) : 0;
+      } else {
+        e.vel = 0;
+      }
+      e.springW = SPRING_DRAG;
+      e.target = null; // the frame loop chooses the landing card from the velocity
+      ensureRef.current();
+    };
+
+    window.addEventListener("pointermove", move, { passive: true });
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reduced]);
+
   return (
     <Plate id="work" tone="bone" index="01">
       <PlateInner>
@@ -349,19 +810,114 @@ export function FeaturedProjects() {
           index="01"
           label="Selected Work"
           headline={["Projects we're", "proud to ship."]}
-          kicker="One already running a real business, one heading to the App Store, one compounding in private. We only ship things we'd want to use ourselves."
-          className="mb-14 md:mb-20"
+          kicker="One already running a real business, two heading for the App Store, one compounding in private. We only ship things we'd want to use ourselves."
+          className="mb-12 md:mb-16"
         />
 
-        {/* Cards sit on a shared baseline. The second card used to carry a
-            scroll-scrubbed drift; with two equal full-width cards that just
-            read as a misalignment, so it's gone. */}
-        <div className="grid gap-7 md:gap-10 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-          {PROJECTS.map((p, i) => (
-            <ProjectCard key={p.id} project={p} index={i} />
-          ))}
+        {/* Control strip: counter, the progress rule as the connective tissue,
+            then the arrows, all on one baseline directly above the cards. */}
+        <div
+          className="flex items-center gap-5 md:gap-8"
+          role="group"
+          aria-label="Selected work carousel controls"
+        >
+          <span className="mono-label shrink-0 tabular-nums" style={{ color: "var(--tone-fg)" }} aria-live="polite">
+            {String(current + 1).padStart(2, "0")}
+            <span style={{ color: "var(--tone-fg-4)" }}> / {String(count).padStart(2, "0")}</span>
+          </span>
+
+          <div className="relative h-px flex-1" style={{ background: "var(--tone-line)" }}>
+            <motion.div
+              className="absolute left-0"
+              style={{ top: -1, height: 3, background: "var(--tone-fg)" }}
+              animate={{ width: `${((current + 1) / count) * 100}%` }}
+              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+            />
+          </div>
+
+          <div className="flex shrink-0 items-center gap-5">
+            {(["prev", "next"] as const).map((dir) => (
+              <button
+                key={dir}
+                type="button"
+                onClick={() => step(dir === "prev" ? -1 : 1)}
+                aria-label={dir === "prev" ? "Previous project" : "Next project"}
+                className="group/arrow mono-label flex h-9 items-center gap-2"
+                style={{ color: "var(--tone-fg-3)", transition: "color 0.3s" }}
+                onMouseEnter={(ev) => (ev.currentTarget.style.color = "var(--tone-fg)")}
+                onMouseLeave={(ev) => (ev.currentTarget.style.color = "var(--tone-fg-3)")}
+              >
+                {dir === "prev" ? (
+                  <>
+                    <span aria-hidden className="inline-block transition-transform duration-300 group-hover/arrow:-translate-x-1" style={{ transitionTimingFunction: "var(--ease-out)" }}>←</span>
+                    <span className="hidden sm:inline">Prev</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="hidden sm:inline">Next</span>
+                    <span aria-hidden className="inline-block transition-transform duration-300 group-hover/arrow:translate-x-1" style={{ transitionTimingFunction: "var(--ease-out)" }}>→</span>
+                  </>
+                )}
+              </button>
+            ))}
+          </div>
         </div>
+
       </PlateInner>
+
+      {/* Stage: full-bleed, outside the plate's measure. The mask fades both
+          edges into the plate, and `.work-track` starts the row at the plate's
+          inner gutter so the current card lines up with everything above it.
+          This is also the edge-pan sensor: the pointer's x across it is what
+          the frame loop reads. */}
+      <motion.div
+        ref={stageRef}
+        className="work-stage mt-8 w-full overflow-hidden outline-none md:mt-10"
+        role="region"
+        aria-roledescription="carousel"
+        aria-label="Selected work"
+        tabIndex={0}
+        onKeyDown={onKeyDown}
+        onPointerMove={onStageMove}
+        onPointerLeave={onStageLeave}
+        onWheel={onWheel}
+        style={{ paddingBlock: SHADOW_ROOM, marginBlock: -SHADOW_ROOM }}
+        initial={{ opacity: 0, y: 28 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: "-60px" }}
+        transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+      >
+          {/* Plain div. Its transform is written by the frame loop; no CSS
+              transition, because the loop already produces the motion. */}
+          <div
+            ref={trackRef}
+            className="work-track track-grab flex"
+            style={{
+              width: `${(total * 100) / perView}%`,
+              // Only the INITIAL transform. The frame loop writes every one
+              // after it straight to the node; React leaves this alone because
+              // the string never changes between renders.
+              transform: `translate3d(${-count * (100 / total)}%, 0, 0)`,
+            }}
+            onPointerDown={onDown}
+            onClickCapture={onClickCapture}
+          >
+            {slides.map((p, i) => {
+              // Only the middle copy is the real one; the outer two exist so the
+              // loop can run off either end without a visible rewind.
+              const duplicate = i < count || i >= 2 * count;
+              return (
+                <div
+                  key={`${p.id}-${i}`}
+                  className="shrink-0"
+                  style={{ width: `${100 / total}%`, paddingRight: GAP_PX }}
+                >
+                  <ProjectCard project={p} inactive={duplicate} />
+                </div>
+              );
+            })}
+          </div>
+      </motion.div>
     </Plate>
   );
 }

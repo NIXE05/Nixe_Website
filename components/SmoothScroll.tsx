@@ -3,6 +3,8 @@
 import Lenis from "lenis";
 import { useEffect } from "react";
 
+import { registerLenis } from "@/lib/scroll";
+
 /**
  * Inertial smooth scrolling. Native scroll position still moves, so window
  * scroll listeners and Framer Motion's useScroll (the pinned Services track,
@@ -18,11 +20,16 @@ export function SmoothScroll() {
       easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
       touchMultiplier: 1.4,
-      anchors: true,
+      // Anchor jumps land with the condensed nav in mind, not under it.
+      anchors: { offset: -8 },
       autoRaf: true,
     });
+    registerLenis(lenis);
 
-    return () => lenis.destroy();
+    return () => {
+      registerLenis(null);
+      lenis.destroy();
+    };
   }, []);
 
   return null;

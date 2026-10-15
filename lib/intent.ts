@@ -8,28 +8,18 @@
  *  - Same page (the hero CTA): a custom event. Hero and Contact are siblings
  *    under a server component, so a one-line event is cheaper than threading a
  *    context provider through the page for one string.
- *  - Another page (the /regia demo CTA): a `?intent=` query param, since an
- *    event cannot survive a navigation. Link to `/?intent=<value>#contact`.
+ *  - Another page (the /regia demo and /pico beta CTAs): a `?intent=` query
+ *    param, since an event cannot survive a navigation. Link to
+ *    `/?intent=<value>#contact`.
  */
+import { INTENT_VALUES, type IntentValue } from "./intents";
+
+export type { IntentValue };
+
 export const INTENT_EVENT = "nixe:intent";
 
-/** Values must match the Contact form's <option value> list. */
-export type IntentValue =
-  | "consultation"
-  | "cybersecurity"
-  | "ai"
-  | "applications"
-  | "regia"
-  | "other";
-
-const VALID: readonly IntentValue[] = [
-  "consultation",
-  "cybersecurity",
-  "ai",
-  "applications",
-  "regia",
-  "other",
-];
+/** The whitelist lives in lib/intents.ts, shared with the server route. */
+const VALID = INTENT_VALUES;
 
 export function requestIntent(value: IntentValue): void {
   if (typeof window === "undefined") return;

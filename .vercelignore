@@ -1,0 +1,4 @@
+# Keeps /team out of the deployment. The page is built but its copy is still
+# placeholder about two real, named people, so the route must not be publicly
+# reachable. See lib/flags.ts for the full checklist to ship it.
+app/team

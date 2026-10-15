@@ -1,7 +1,9 @@
 "use client";
 
-import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { motion, useScroll, useTransform } from "framer-motion";
 import { useRef, type CSSProperties, type ReactNode } from "react";
+
+import { useReducedMotionSafe } from "@/lib/useReducedMotionSafe";
 
 /**
  * Decorative depth. Children drift vertically against the page while the plate
@@ -27,7 +29,7 @@ export function ParallaxLayer({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const reduced = useReducedMotion();
+  const reduced = useReducedMotionSafe();
 
   const { scrollYProgress } = useScroll({
     target: ref,
