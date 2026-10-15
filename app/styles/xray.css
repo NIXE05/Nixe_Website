@@ -1,1 +1,693 @@
-/* xray: owned by components/xray/* and lib/xray.ts. Imported by globals.css. */
+/* xray: owned by components/xray/* and lib/xray.ts. Imported by globals.css.
+
+   X-RAY. Hold X (or press the dock) and the whole site flips into its own
+   blueprint: every plate becomes its drawing sheet, type becomes outlines,
+   photographs become line work, components become dashed wireframes, and a
+   measuring layer dimensions whatever is on screen.
+
+   Everything below is scoped to html.xray except the dock, the hint and the
+   wipe ring, which are the only things that exist while X-ray is off.
+
+   How it reaches every page without per-page CSS:
+     1. Tone variables are restated per plate, so markup written against
+        --tone-* (nearly all of it) redraws itself in blueprint ink.
+     2. components/xray/classify.ts tags what variables cannot reach
+        (hard-coded fills, off-palette colours, large type) with data-xr.
+     3. Element-level rules handle images, SVG, controls and decoration.
+   ───────────────────────────────────────────────────────────────────── */
+
+/* ─── Palette ────────────────────────────────────────────────────────
+   Light sheets (paper, bone, and anything outside a plate) are a pale
+   blueprint: blue ink on a cool sheet. Dark sheets (ink, night) are the
+   luminous blueprint the night set pieces use: pale blue on navy, with
+   the hottest lines near-white and glowing. */
+html.xray,
+html.xray .plate-paper,
+html.xray .plate-bone {
+  --xr-bg: #EDF1FC;
+  --xr-raise: #E2E8FA;
+  --xr-ink: #2B4BF2;
+  --xr-ink-2: rgba(43, 75, 242, 0.86);
+  --xr-ink-3: rgba(43, 75, 242, 0.64);
+  --xr-ink-4: rgba(43, 75, 242, 0.46);
+  --xr-hot: #1531C7;
+  --xr-type: #2B4BF2;
+  --xr-line: rgba(43, 75, 242, 0.5);
+  --xr-line-2: rgba(43, 75, 242, 0.28);
+  --xr-grid: rgba(43, 75, 242, 0.06);
+  --xr-grid-2: rgba(43, 75, 242, 0.13);
+  --xr-wm: rgba(43, 75, 242, 0.22);
+  --xr-glow: none;
+}
+html.xray .plate-bone {
+  --xr-bg: #E6EBF9;
+  --xr-raise: #DCE3F7;
+}
+html.xray .plate-ink,
+html.xray .plate-night {
+  --xr-bg: #050A1C;
+  --xr-raise: #0A1433;
+  --xr-ink: #8EA2FF;
+  --xr-ink-2: rgba(142, 162, 255, 0.88);
+  --xr-ink-3: rgba(142, 162, 255, 0.66);
+  --xr-ink-4: rgba(142, 162, 255, 0.48);
+  --xr-hot: #EEF2FF;
+  --xr-type: #C7D2FF;
+  --xr-line: rgba(142, 162, 255, 0.52);
+  --xr-line-2: rgba(142, 162, 255, 0.28);
+  --xr-grid: rgba(142, 162, 255, 0.07);
+  --xr-grid-2: rgba(142, 162, 255, 0.16);
+  --xr-wm: rgba(142, 162, 255, 0.3);
+  --xr-glow: drop-shadow(0 0 5px rgba(120, 146, 255, 0.6));
+}
+/* Ink plates sit a shade lighter than night ones, so the plate rhythm of
+   the finished page survives in the drawing. */
+html.xray .plate-ink {
+  --xr-bg: #071030;
+  --xr-raise: #0D1940;
+}
+
+/* ─── 1. Tone variables, restated ───────────────────────────────────── */
+html.xray :is(.plate-paper, .plate-bone, .plate-ink, .plate-night) {
+  --tone-bg: var(--xr-bg);
+  --tone-fg: var(--xr-ink);
+  --tone-fg-2: var(--xr-ink-2);
+  --tone-fg-3: var(--xr-ink-3);
+  --tone-fg-4: var(--xr-ink-4);
+  --tone-line: var(--xr-line);
+  --tone-line-soft: var(--xr-line-2);
+  --tone-fill: transparent;
+  --tone-raise: var(--xr-raise);
+  --dot: transparent;
+  --schem: var(--xr-ink);
+  --schem-2: var(--xr-line);
+  --schem-3: var(--xr-line-2);
+  --schem-4: var(--xr-grid-2);
+  --schem-bg: var(--xr-bg);
+}
+
+html.xray,
+html.xray body {
+  background-color: var(--xr-bg);
+}
+
+/* Each plate is a sheet: its ground, a 24px construction grid and a 120px
+   major grid. Painted once per tile; scrolling does not repaint it. */
+html.xray .plate {
+  background-color: var(--xr-bg) !important;
+  background-image:
+    linear-gradient(var(--xr-grid-2) 1px, transparent 1px),
+    linear-gradient(90deg, var(--xr-grid-2) 1px, transparent 1px),
+    linear-gradient(var(--xr-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--xr-grid) 1px, transparent 1px) !important;
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px !important;
+  background-position: -1px -1px !important;
+  color: var(--xr-ink-2);
+}
+html.xray .plate-ink,
+html.xray .plate-night {
+  /* Luminous: body copy carries a faint bloom on the dark sheets. */
+  text-shadow: 0 0 14px rgba(110, 138, 255, 0.28);
+}
+
+/* Switching: no transitions for the frame the class flips, so every
+   surface lands in its drawn state at once inside the wipe instead of
+   easing there. */
+html.xr-switching *,
+html.xr-switching *::before,
+html.xr-switching *::after {
+  transition: none !important;
+}
+
+/* ─── 2. What the classifier tagged ──────────────────────────────────── */
+html.xray [data-xr~="box"] {
+  background-color: transparent !important;
+  background-image: none !important;
+  outline: 1px dashed var(--xr-line) !important;
+  outline-offset: -1px !important;
+}
+html.xray [data-xr~="rule"] {
+  background-color: var(--xr-line) !important;
+  background-image: none !important;
+}
+html.xray [data-xr~="dot"] {
+  background: transparent !important;
+  box-shadow: inset 0 0 0 1px var(--xr-ink-2) !important;
+}
+html.xray [data-xr~="wash"] {
+  background: none !important;
+}
+html.xray [data-xr~="c"] {
+  color: var(--xr-ink-2) !important;
+}
+html.xray [data-xr~="b"] {
+  border-color: var(--xr-line) !important;
+}
+html.xray [data-xr~="type"] {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  -webkit-text-stroke: 1px var(--xr-type) !important;
+  text-shadow: none !important;
+}
+html.xray :is(.plate-ink, .plate-night) [data-xr~="type"] {
+  filter: var(--xr-glow);
+}
+
+/* ─── 3. Element rules ───────────────────────────────────────────────── */
+
+/* Depth effects belong to the finished surface, not the drawing. */
+html.xray body *:not(.xr-own, .xr-own *, [data-xray-skip], [data-xray-skip] *) {
+  box-shadow: none !important;
+  /* Unprefixed only: given both, the CSS pipeline keeps just the -webkit-
+     form, which Chrome ignores. It adds the prefix itself where needed. */
+  backdrop-filter: none !important;
+}
+
+/* Photographs and screenshots become their line work. components/xray/
+   lineart.ts redraws each one once as Sobel edges in blueprint ink and hands
+   it back as --xr-art; `content` swaps it in on the same element, so the box,
+   object-fit and layout are untouched. Until it arrives the photo is a faint
+   ghost, and it develops into the drawing.
+   Not a live SVG filter: Chrome rebuilt the filter graph on every hit test
+   and pre-paint walk (the cursor hit-tests on every scroll), traced at up to
+   118ms per hit test. See lineart.ts. */
+html.xray :is(img, video):not(.xr-own *, [data-xray-skip] *),
+html.xray [data-xr~="pic"] {
+  opacity: 0.14 !important;
+  /* The drawing replaces the photo's own treatment too (the Courtsy
+     wordmark keys its tile out with an SVG filter, which would turn the
+     line art's transparent ground solid). */
+  filter: none !important;
+  transition: opacity 0.45s var(--ease-io);
+}
+html.xray img[data-xr-art]:not(.xr-own *, [data-xray-skip] *) {
+  content: var(--xr-art) !important;
+  opacity: 1 !important;
+}
+
+/* Controls: dashed outlines with no fills. The outline is drawn over the
+   border's own pixels (offset −1px) and the border goes transparent, so a
+   bordered button shows one dashed line and nothing reflows. */
+html.xray :is(button, [role="button"], [role="tab"], a.inline-flex, input:not([type="hidden"]), textarea, select):not(.xr-own, .xr-own *, [data-xray-skip] *) {
+  background-color: transparent !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  outline: 1px dashed var(--xr-line) !important;
+  outline-offset: -1px !important;
+  color: var(--xr-ink) !important;
+}
+html.xray :is(input, textarea, select)::placeholder {
+  color: var(--xr-ink-4) !important;
+}
+html.xray select option {
+  background: var(--xr-bg);
+  color: var(--xr-ink);
+}
+/* Keyboard focus must stay visible over the dashed outlines. */
+html.xray :focus-visible {
+  outline: 1.5px solid var(--xr-hot) !important;
+  outline-offset: 3px !important;
+}
+
+/* SVG drawings: fills become outlines at a hairline, which turns the
+   isometric stack, the motifs and the icons into wireframes, and the
+   NIXE mark (which is strokes) back into its centre-lines. */
+html.xray svg:not(.xr-own, .xr-own *, [data-xray-skip] *) :is(path, line, polyline, polygon, rect, circle, ellipse):not(mask *, pattern *, clipPath *) {
+  fill: none !important;
+  stroke: var(--xr-ink-2) !important;
+  stroke-width: 1px !important;
+  vector-effect: non-scaling-stroke;
+}
+html.xray svg:not(.xr-own, .xr-own *, [data-xray-skip] *) text {
+  fill: var(--xr-ink-2) !important;
+  stroke: none !important;
+}
+
+/* Plate watermarks: the oversized chapter numeral, drawn as an outline at a
+   strength you can actually see. The soft wash beside it goes. */
+html.xray .plate > .pointer-events-none.overflow-hidden > div > span.select-none {
+  opacity: 1 !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  -webkit-text-stroke: 1px var(--xr-wm) !important;
+  filter: none !important;
+}
+html.xray .blueprint-dot {
+  background-image: none !important;
+}
+
+/* Drafted headlines: the ink is outlined (above) and always shown, and the
+   cap-height and baseline guides the plotter drew come back as the type's
+   construction. The pointer x-ray is redundant in a whole-site x-ray. */
+html.xray .draft-ink {
+  clip-path: none !important;
+}
+html.xray .draft-guides {
+  transform: none !important;
+  opacity: 1 !important;
+}
+/* Hidden, never display:none: layers keep their boxes, so nothing that
+   measures them (a lens drawing's anchors, a ResizeObserver) sees a
+   collapse and redraws. */
+html.xray :is(.draft-outline, .draft-scan, .draft-xray),
+html.xray :is(.draft-outline, .draft-scan, .draft-xray) * {
+  visibility: hidden !important;
+}
+
+/* Lenses show the drawing under one surface; with every surface drawn
+   they are redundant. */
+html.xray .lens-layer,
+html.xray .lens-layer * {
+  visibility: hidden !important;
+}
+
+/* The fixed site navs recolour themselves as they cross plates, so the
+   classifier leaves them alone and the measuring loop publishes the tone
+   under the bar on <html> instead (data-xr-nav). */
+html.xray body > nav {
+  --xr-nav: #2B4BF2;
+  --xr-nav-line: rgba(43, 75, 242, 0.45);
+  --xr-nav-fill: rgba(237, 241, 252, 0.94);
+}
+html.xray[data-xr-nav="dark"] body > nav {
+  --xr-nav: #B4C2FF;
+  --xr-nav-line: rgba(142, 162, 255, 0.5);
+  --xr-nav-fill: rgba(5, 10, 28, 0.92);
+}
+html.xray body > nav,
+html.xray body > nav * {
+  color: var(--xr-nav) !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border-color: var(--xr-nav-line) !important;
+  text-shadow: none !important;
+}
+html.xray body > nav :is(.h-px, .w-px) {
+  background-color: var(--xr-nav-line) !important;
+}
+html.xray body > nav svg :is(path, line, rect, circle) {
+  stroke: currentColor !important;
+}
+html.xray body > nav > div:first-child {
+  outline: 1px dashed var(--xr-nav-line);
+  outline-offset: 2px;
+}
+/* Condensed, the pill keeps a ground (the loop sets data-xr-nav-fill when
+   the real pill has one), so copy scrolling under the bar does not read
+   through it. */
+html.xray[data-xr-nav-fill] body > nav > div:first-child {
+  background-color: var(--xr-nav-fill) !important;
+}
+
+/* The chapter readout gives way to the title block, which says the same
+   thing in drawing terms. */
+html.xray body > div.fixed.bottom-7 {
+  opacity: 0 !important;
+}
+
+/* The drafting cursor keeps its dot; the X-ray layer draws the crosshair
+   and does the measuring. */
+html.xray .cur :is(.cur-ring, .cur-corner, .cur-dims, .cur-label) {
+  opacity: 0 !important;
+}
+
+/* ─── The wipe ───────────────────────────────────────────────────────
+   A View Transition whose new (in) or old (out) snapshot is clipped to a
+   circle from the pointer. The cross-fade is switched off: the wipe is a
+   hard edge with a luminous ring riding it. */
+html[data-xr-vt]::view-transition-old(root),
+html[data-xr-vt]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-xr-vt="out"]::view-transition-old(root) {
+  z-index: 2;
+}
+html[data-xr-vt="out"]::view-transition-new(root) {
+  z-index: 1;
+}
+
+.xr-ring {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+  /* Its own transition group, drawn above both root snapshots: the compass
+     stays visible on either side of the edge, in and out. It only exists in
+     the new state, so its group has nothing to morph from. */
+  view-transition-name: xr-ring;
+}
+html[data-xr-vt]::view-transition-group(xr-ring),
+html[data-xr-vt]::view-transition-new(xr-ring),
+html[data-xr-vt]::view-transition-old(xr-ring) {
+  animation: none;
+}
+.xr-ring circle,
+.xr-ring path,
+.xr-ring line {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+/* The edge: a white-hot core inside saturated blue, so it reads as light on
+   the pale sheets as well as the dark ones. The two outer blooms scale with
+   the wave (no non-scaling stroke), so the glow grows as it travels instead
+   of smothering the first few frames. */
+.xr-ring .xr-ring-b3 {
+  stroke: rgba(77, 107, 255, 0.1);
+  stroke-width: 56px;
+  vector-effect: none;
+}
+.xr-ring .xr-ring-b2 {
+  stroke: rgba(77, 107, 255, 0.2);
+  stroke-width: 18px;
+  vector-effect: none;
+}
+.xr-ring .xr-ring-b1 {
+  stroke: rgba(77, 107, 255, 0.72);
+  stroke-width: 5px;
+}
+.xr-ring .xr-ring-core {
+  stroke: #FFFFFF;
+  stroke-width: 1.6px;
+}
+.xr-ring .xr-ring-bezel {
+  stroke: rgba(77, 107, 255, 0.85);
+  stroke-width: 1px;
+}
+/* The compass: centre mark, radius dimension and its reading. */
+.xr-ring-hud .xr-ring-centre {
+  stroke: #4D6BFF;
+  stroke-width: 1.5px;
+}
+.xr-ring-hud .xr-ring-arm {
+  stroke: rgba(77, 107, 255, 0.9);
+  stroke-width: 1px;
+  stroke-dasharray: 10 4 2 4;
+}
+.xr-ring-hud .xr-ring-arrow {
+  fill: #4D6BFF;
+  stroke: none;
+}
+.xr-ring-hud .xr-ring-chip {
+  fill: #050A1C;
+  stroke: rgba(142, 162, 255, 0.7);
+  stroke-width: 1px;
+}
+.xr-ring-hud .xr-ring-text {
+  fill: #EEF2FF;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+/* ─── The measuring layer ────────────────────────────────────────── */
+.xr-measure {
+  position: fixed;
+  inset: 0;
+  z-index: 985;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ─── The dock: toggle, and the title block it grows into ────────────
+   Fixed bottom-right on every page. Off, it is a mono pill with a
+   crosshair. On, info cells grow out to its left and it reads as a
+   drawing's title block: X-RAY · section · SHEET n/N · how to exit.
+   Its own luminous-blueprint ground, so it reads on any plate. */
+.xr-dock {
+  --xr-d-bg: rgba(5, 10, 28, 0.94);
+  --xr-d-line: rgba(142, 162, 255, 0.42);
+  --xr-d-ink: #8EA2FF;
+  --xr-d-hot: #EEF2FF;
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 990;
+  display: flex;
+  align-items: stretch;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--xr-d-line);
+  border-radius: 999px;
+  background: var(--xr-d-bg);
+  color: var(--xr-d-ink);
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: 0.62rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow:
+    0 0 0 4px rgba(142, 162, 255, 0.06),
+    0 10px 30px -10px rgba(5, 10, 28, 0.45),
+    0 0 22px -6px rgba(110, 138, 255, 0.45);
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.6s var(--ease-io),
+    transform 0.6s var(--ease-out),
+    border-radius 0.35s var(--ease-out),
+    border-color 0.3s var(--ease-io);
+  -webkit-tap-highlight-color: transparent;
+}
+@media (min-width: 768px) {
+  .xr-dock {
+    right: 24px;
+    bottom: 24px;
+  }
+}
+.xr-dock.is-ready {
+  opacity: 1;
+  transform: none;
+}
+/* Clear of the footer's back-to-top while that row passes behind it. */
+.xr-dock.is-ready.is-tucked {
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+}
+.xr-dock:hover {
+  border-color: rgba(142, 162, 255, 0.75);
+}
+.xr-dock:focus-visible {
+  outline: 1.5px solid #8EA2FF;
+  outline-offset: 3px;
+}
+.xr-dock.is-on {
+  border-radius: 2px;
+  border-color: rgba(142, 162, 255, 0.6);
+}
+
+.xr-cell {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 38px;
+  padding: 0 14px;
+}
+.xr-cell + .xr-cell {
+  border-left: 1px solid var(--xr-d-line);
+}
+.xr-cell-action {
+  padding: 0 16px 0 13px;
+  color: var(--xr-d-hot);
+}
+.xr-dock.is-on .xr-cell-action {
+  color: var(--xr-d-ink);
+}
+.xr-cell .xr-k {
+  color: rgba(142, 162, 255, 0.5);
+}
+.xr-cell .xr-v {
+  color: var(--xr-d-hot);
+  text-shadow: 0 0 10px rgba(142, 162, 255, 0.55);
+}
+.xr-cross {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--xr-d-hot);
+  filter: drop-shadow(0 0 4px rgba(142, 162, 255, 0.7));
+  transition: transform 0.6s var(--ease-out);
+}
+/* The reticle turns a quarter as the pointer arrives: an instrument being
+   brought to bear. */
+.xr-dock:hover .xr-cross,
+.xr-dock:focus-visible .xr-cross {
+  transform: rotate(90deg);
+}
+.xr-live {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #EEF2FF;
+  box-shadow: 0 0 8px 1px rgba(142, 162, 255, 0.9);
+  animation: xrLive 1.6s ease-in-out infinite;
+}
+@keyframes xrLive {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.xr-info {
+  display: flex;
+  align-items: stretch;
+  animation: xrInfoIn 0.5s var(--ease-out) both;
+}
+.xr-info .xr-cell {
+  border-left: 0;
+  border-right: 1px solid var(--xr-d-line);
+}
+@keyframes xrInfoIn {
+  from { clip-path: inset(0 0 0 100%); opacity: 0; }
+  to   { clip-path: inset(0 0 0 0); opacity: 1; }
+}
+.xr-sect {
+  display: inline-block;
+  max-width: 22ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+
+/* Phones: the info cells wrap above the action as a 2-row block. */
+@media (max-width: 639px) {
+  .xr-dock.is-on {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .xr-dock.is-on .xr-info {
+    border-bottom: 1px solid var(--xr-d-line);
+  }
+  .xr-info .xr-cell {
+    padding: 0 11px;
+    height: 34px;
+  }
+  .xr-info .xr-cell:last-child {
+    border-right: 0;
+  }
+  .xr-dock.is-on .xr-cell-action {
+    justify-content: center;
+    height: 36px;
+  }
+  .xr-sect {
+    max-width: 11ch;
+  }
+}
+
+/* Touch: full-size targets for the only trigger there is. */
+@media (pointer: coarse) {
+  .xr-cell {
+    height: 44px;
+  }
+  .xr-dock.is-on .xr-cell-action {
+    height: 44px;
+  }
+}
+
+/* ─── The once-a-session hint ────────────────────────────────────── */
+.xr-hint {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 52px);
+  z-index: 990;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  pointer-events: none;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: 0.6rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #EEF2FF;
+}
+@media (min-width: 768px) {
+  .xr-hint {
+    right: 24px;
+    bottom: 84px;
+  }
+}
+.xr-hint-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  background: rgba(5, 10, 28, 0.94);
+  border: 1px solid rgba(142, 162, 255, 0.42);
+  box-shadow: 0 0 22px -6px rgba(110, 138, 255, 0.45);
+  animation: xrHintIn 0.7s var(--ease-out) both;
+}
+.xr-hint-key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border: 1px solid rgba(142, 162, 255, 0.7);
+  border-bottom-width: 2px;
+  color: #EEF2FF;
+  letter-spacing: 0;
+  text-shadow: 0 0 8px rgba(142, 162, 255, 0.8);
+}
+.xr-hint-lead {
+  width: 1px;
+  height: 18px;
+  margin-right: 34px;
+  background: linear-gradient(#8EA2FF, rgba(142, 162, 255, 0.2));
+  transform-origin: top;
+  animation: xrLead 0.5s var(--ease-out) 0.35s both;
+}
+.xr-hint.is-leaving {
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.5s var(--ease-io), transform 0.5s var(--ease-out);
+}
+@keyframes xrHintIn {
+  from { opacity: 0; transform: translateY(8px); clip-path: inset(0 0 0 100%); }
+  to   { opacity: 1; transform: none; clip-path: inset(0 0 0 0); }
+}
+@keyframes xrLead {
+  from { transform: scaleY(0); }
+  to   { transform: scaleY(1); }
+}
+
+/* Above the taller touch dock. */
+@media (pointer: coarse) {
+  .xr-hint {
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 58px);
+  }
+}
+@media (pointer: coarse) and (min-width: 768px) {
+  .xr-hint {
+    bottom: 90px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xr-dock,
+  .xr-hint,
+  .xr-hint * {
+    transition: none !important;
+    animation: none !important;
+  }
+  .xr-live {
+    animation: none;
+  }
+}
+
+@media print {
+  .xr-dock,
+  .xr-hint {
+    display: none !important;
+  }
+}
