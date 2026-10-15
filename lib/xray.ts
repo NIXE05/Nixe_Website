@@ -12,6 +12,11 @@
  *     so a listener that redraws itself is already redrawn when the wipe opens.
  *   - `[data-xray-skip]` opts a subtree out of the X-ray restyling (filters,
  *     outlines, recolouring). For things that draw their own X-ray state.
+ *   - `[data-xray-name="…"]` on a plate names its sheet in the title block
+ *     (otherwise its SectionHead rail, then its id).
+ *   - `[data-xray-dup]` hides an element while X-ray is on. Lens drawings are
+ *     laid over their whole stage in X-ray; a note that only restates a size
+ *     the measuring layer already draws can opt out with it.
  *
  * Only the X-ray layer should call `setXray`; everything else listens.
  */

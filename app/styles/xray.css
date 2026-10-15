@@ -31,12 +31,14 @@ html.xray .plate-bone {
   --xr-ink-3: rgba(43, 75, 242, 0.64);
   --xr-ink-4: rgba(43, 75, 242, 0.46);
   --xr-hot: #1531C7;
-  --xr-type: #2B4BF2;
+  /* Display type is inked deeper than the rest of the drawing, so the
+     headline still leads the pale sheet the way it leads the page. */
+  --xr-type: #1D3BD8;
   --xr-line: rgba(43, 75, 242, 0.5);
   --xr-line-2: rgba(43, 75, 242, 0.28);
-  --xr-grid: rgba(43, 75, 242, 0.06);
-  --xr-grid-2: rgba(43, 75, 242, 0.13);
-  --xr-wm: rgba(43, 75, 242, 0.22);
+  --xr-grid: rgba(43, 75, 242, 0.075);
+  --xr-grid-2: rgba(43, 75, 242, 0.2);
+  --xr-wm: rgba(43, 75, 242, 0.26);
   --xr-glow: none;
 }
 html.xray .plate-bone {
@@ -143,10 +145,14 @@ html.xray [data-xr~="c"] {
 html.xray [data-xr~="b"] {
   border-color: var(--xr-line) !important;
 }
+/* Display type (40px and up) is drawn as its outline. The pen scales with
+   the type, as a draughtsman's would: 1px at 48px, about 1.6px on a 7rem
+   headline, never past 2px. */
 html.xray [data-xr~="type"] {
   color: transparent !important;
   -webkit-text-fill-color: transparent !important;
-  -webkit-text-stroke: 1px var(--xr-type) !important;
+  -webkit-text-stroke-width: clamp(1px, 0.014em, 2px) !important;
+  -webkit-text-stroke-color: var(--xr-type) !important;
   text-shadow: none !important;
 }
 html.xray :is(.plate-ink, .plate-night) [data-xr~="type"] {
@@ -254,11 +260,85 @@ html.xray :is(.draft-outline, .draft-scan, .draft-xray) * {
   visibility: hidden !important;
 }
 
-/* Lenses show the drawing under one surface; with every surface drawn
-   they are redundant. */
-html.xray .lens-layer,
-html.xray .lens-layer * {
+/* ─── The skeleton: every lens's drawing, over its whole stage ─────────
+   A lens shows the drawing under one surface through a small window. In
+   X-ray the whole site is the drawing, so each lens's drawing is laid over
+   its entire stage. That is where the parts no surface shows live: the
+   hero's trust-boundary architecture, each product's stack and data model.
+   It stays registered: the lens and its content lose their transforms,
+   which only ever cancelled each other out. Roaming lenses are revealed
+   at once; a Work card's lens while the pointer is on its card. The overlay
+   plots each one in with a carriage (XrayOverlay `develop`). */
+html.xray .lens.is-on:not([data-xray-skip] *) {
+  transform: none !important;
+  left: 0 !important;
+  top: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 0 !important;
+  overflow: visible !important;
+  box-shadow: none !important;
+  will-change: auto !important;
+}
+html.xray .lens.is-on:not([data-xray-skip] *) > .lens-content {
+  transform: none !important;
+  width: 100% !important;
+  height: 100% !important;
+  background: none !important;
+  will-change: auto !important;
+}
+/* Off (the pointer left a card), it goes at once: easing out from a
+   circle would flash the loupe back for half a second. */
+html.xray .lens:not(.is-on, [data-xray-skip] *) {
+  opacity: 0 !important;
   visibility: hidden !important;
+  transition: none !important;
+}
+/* The loupe's own instrument has nothing to frame. */
+html.xray .lens-ring:not([data-xray-skip] *) {
+  visibility: hidden !important;
+}
+/* The drawing's mirror of the headline would print the outline twice;
+   the surface's own headline is already drawn and measured. Notes that
+   only restate a measurement go too (classify.ts tags them `dup`; a
+   drawing's owner can add `data-xray-dup`). */
+html.xray .lens-content h1,
+html.xray [data-xr~="dup"],
+html.xray [data-xray-dup] {
+  visibility: hidden !important;
+}
+
+/* The hero's architecture sits clear of the headline: low right, beside
+   the lede, where the finished hero is empty. (The hero's own lens window
+   puts it at the right, across the end of the first line.) */
+@media (min-width: 768px) {
+  html.xray #hero .lens-content > div > div.absolute.hidden {
+    left: 47% !important;
+    right: 3.5% !important;
+    top: 54% !important;
+    bottom: 11% !important;
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  html.xray #hero .lens-content > div > div.absolute.hidden {
+    left: 50% !important;
+    top: 62% !important;
+  }
+}
+/* Phones: the compact drawing goes under the buttons, not over the type. */
+@media (max-width: 767px) {
+  html.xray #hero .lens-content > div > div.absolute.md\:hidden {
+    top: 71% !important;
+    height: 15% !important;
+  }
+}
+
+/* The 2D hairline field behind the paper hero draws in near-black, off the
+   blueprint palette, and the sheet's own grid and construction lines take
+   its place. Hidden, not recoloured: a colour filter on a canvas that
+   repaints every frame cost eight dropped frames per scroll (measured). */
+html.xray #hero canvas.absolute.inset-0 {
+  visibility: hidden;
 }
 
 /* The fixed site navs recolour themselves as they cross plates, so the
@@ -422,7 +502,7 @@ html[data-xr-vt]::view-transition-old(xr-ring) {
    drawing's title block: X-RAY · section · SHEET n/N · how to exit.
    Its own luminous-blueprint ground, so it reads on any plate. */
 .xr-dock {
-  --xr-d-bg: rgba(5, 10, 28, 0.94);
+  --xr-d-bg: #050A1C;
   --xr-d-line: rgba(142, 162, 255, 0.42);
   --xr-d-ink: #8EA2FF;
   --xr-d-hot: #EEF2FF;
@@ -465,9 +545,11 @@ html[data-xr-vt]::view-transition-old(xr-ring) {
     bottom: 24px;
   }
 }
+/* --xr-lift: at the end of a page the dock rises clear of the footer's
+   last line of lettering (XrayLayer measures how far). */
 .xr-dock.is-ready {
   opacity: 1;
-  transform: none;
+  transform: translateY(calc(-1 * var(--xr-lift, 0px)));
 }
 /* Clear of the footer's back-to-top while that row passes behind it. */
 .xr-dock.is-ready.is-tucked {
@@ -491,7 +573,7 @@ html[data-xr-vt]::view-transition-old(xr-ring) {
   display: flex;
   align-items: center;
   gap: 9px;
-  height: 38px;
+  min-height: 38px;
   padding: 0 14px;
 }
 .xr-cell + .xr-cell {
@@ -551,17 +633,39 @@ html[data-xr-vt]::view-transition-old(xr-ring) {
   from { clip-path: inset(0 0 0 100%); opacity: 0; }
   to   { clip-path: inset(0 0 0 0); opacity: 1; }
 }
+/* The sheet's name. Sized once per page to its longest name (XrayLayer
+   passes it in characters; each JetBrains Mono character is 1ch plus the
+   0.18em tracking), so the title block never jumps or cuts a word as you
+   scroll. A name too long for the screen wraps rather than truncates. */
 .xr-sect {
   display: inline-block;
-  max-width: 22ch;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  vertical-align: bottom;
+  /* The dock is a <button>, which centres its text by default. */
+  text-align: left;
+  width: calc(var(--xr-sect-ch, 12) * (1ch + 0.18em));
+  max-width: 32vw;
+  white-space: normal;
+  line-height: 1.4;
+  padding-block: 4px;
+}
+.xr-page {
+  display: none;
+  color: rgba(142, 162, 255, 0.62);
+  text-shadow: none;
+}
+@media (min-width: 1024px) {
+  .xr-sect {
+    width: calc((var(--xr-sect-ch, 12) + var(--xr-page-ch, 0)) * (1ch + 0.18em));
+    max-width: min(30vw, 470px);
+  }
+  .xr-page {
+    display: inline;
+  }
 }
 
-/* Phones: the info cells wrap above the action as a 2-row block. */
+/* Phones: a full-width title block, the readings over the action. */
 @media (max-width: 639px) {
   .xr-dock.is-on {
+    left: max(16px, env(safe-area-inset-left));
     flex-direction: column;
     align-items: stretch;
   }
@@ -570,27 +674,35 @@ html[data-xr-vt]::view-transition-old(xr-ring) {
   }
   .xr-info .xr-cell {
     padding: 0 11px;
-    height: 34px;
+    min-height: 34px;
   }
   .xr-info .xr-cell:last-child {
     border-right: 0;
   }
+  .xr-info .xr-cell-sect {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .xr-k-sheet {
+    display: none;
+  }
   .xr-dock.is-on .xr-cell-action {
     justify-content: center;
-    height: 36px;
+    min-height: 36px;
   }
   .xr-sect {
-    max-width: 11ch;
+    width: auto;
+    max-width: none;
   }
 }
 
 /* Touch: full-size targets for the only trigger there is. */
 @media (pointer: coarse) {
   .xr-cell {
-    height: 44px;
+    min-height: 44px;
   }
   .xr-dock.is-on .xr-cell-action {
-    height: 44px;
+    min-height: 44px;
   }
 }
 
@@ -672,6 +784,55 @@ html[data-xr-vt]::view-transition-old(xr-ring) {
     bottom: 90px;
   }
 }
+/* Phones: beside the dock on its own row, led in from the left, so it
+   never sits over the page's content (the hero's lens and its caption
+   wander the screen above it). */
+@media (pointer: coarse) and (max-width: 767px) {
+  .xr-hint {
+    right: calc(max(16px, env(safe-area-inset-right)) + 100px);
+    bottom: max(16px, env(safe-area-inset-bottom));
+    height: 46px;
+    flex-direction: row;
+    align-items: center;
+  }
+  .xr-hint-lead {
+    width: 12px;
+    height: 1px;
+    margin: 0;
+    background: linear-gradient(90deg, rgba(142, 162, 255, 0.2), #8EA2FF);
+    transform-origin: left;
+    animation-name: xrLeadX;
+  }
+}
+@keyframes xrLeadX {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+/* ─── The invitation, where the eye already is ──────────────────────────
+   On a first visit with a fine pointer, any lens on the page letters it
+   into its own caption, under the coordinates you are already reading.
+   Set by XrayLayer (data-xr-invite on <html>) and gone after one use or a
+   few seconds. */
+html[data-xr-invite] .lens-ring.is-on .lens-readout::after,
+html[data-xr-invite] .hero-lens.is-on .hero-lens-read::after {
+  content: "Hold X · the whole drawing";
+  display: block;
+  margin-top: 5px;
+  color: var(--schem);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--schem) 45%, transparent);
+  animation: xrInvite 0.9s var(--ease-out) 0.3s both;
+}
+@keyframes xrInvite {
+  from { opacity: 0; clip-path: inset(0 0 0 100%); }
+  to   { opacity: 1; clip-path: inset(0 0 0 0); }
+}
+@media (hover: none), (pointer: coarse) {
+  html[data-xr-invite] .lens-ring.is-on .lens-readout::after,
+  html[data-xr-invite] .hero-lens.is-on .hero-lens-read::after {
+    content: none;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .xr-dock,
@@ -681,6 +842,10 @@ html[data-xr-vt]::view-transition-old(xr-ring) {
     animation: none !important;
   }
   .xr-live {
+    animation: none;
+  }
+  html[data-xr-invite] .lens-ring.is-on .lens-readout::after,
+  html[data-xr-invite] .hero-lens.is-on .hero-lens-read::after {
     animation: none;
   }
 }

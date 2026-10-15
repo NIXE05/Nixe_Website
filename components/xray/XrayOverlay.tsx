@@ -25,7 +25,13 @@ import { drawImageAsLines } from "@/components/xray/lineart";
  * not change is skipped.
  */
 
-export type SheetInfo = { name: string; n: number; total: number };
+/**
+ * The title block's reading. `page` prefixes the name on wide screens
+ * ("PICO · 02 CAPTURE"); `chName`/`chPage` are the longest name on this page
+ * and the prefix, in characters, so the cell is sized once per page and
+ * never jumps or truncates as the names change.
+ */
+export type SheetInfo = { name: string; n: number; total: number; page: string; chName: number; chPage: number };
 export type Boot = { x: number; y: number; t: number; pointer: { x: number; y: number } | null };
 
 type Kind = "section" | "heading" | "field" | "button" | "image" | "figure" | "card";
@@ -45,8 +51,11 @@ type Plate = {
   dark: boolean;
   chip: string;
   name: string;
+  /** The name came from the plate itself (its rail, id or hook), not a heading. */
+  named: boolean;
   /** Position in the page's drawing set (plates inside <main>), or null. */
   sheet: number | null;
+  /** A long sheet's own sections (a policy's h2s, a pinned plate's panels). */
   heads: HTMLElement[];
 };
 
@@ -78,8 +87,6 @@ const DARK: Pal = {
   hot: "#EEF2FF",
   glow: "rgba(120, 146, 255, 0.85)",
 };
-
-const NAMES: Record<string, string> = { hero: "Origin" };
 
 const MIN: Record<Kind, [number, number]> = {
   section: [1, 1],
@@ -120,6 +127,34 @@ const HOLD_MS = 180;
 const FADE_MS = 520;
 const LIFE_MS = TRACE_MS + HOLD_MS + FADE_MS;
 
+/**
+ * The second beat. The wipe has visibly landed about LANDED ms after the
+ * class flips (its out-quint covers 90% of the radius ~170ms into a 650ms
+ * wipe that starts ~50ms after the flip). Then the sheet is constructed in
+ * order: the plates' frames, the headline and its dimension, the rest of the
+ * type, the controls, the pictures; within a phase, nearest the wipe's origin
+ * first. Hidden drawings revealed by X-ray are plotted in by a carriage.
+ */
+const LANDED = 230;
+const PHASE: Record<Kind, number> = {
+  section: 0,
+  heading: 220,
+  field: 440,
+  button: 440,
+  card: 620,
+  image: 620,
+  figure: 720,
+};
+const H1_AT = 90;
+const RIPPLE = 260;
+const BOOT_MS = LANDED + 720 + RIPPLE + 60;
+/** The carriage that plots a revealed drawing in. */
+const DEVELOP_AT = LANDED + 160;
+const DEVELOP_MS = 1150;
+const DEVELOP_HOVER_MS = 520;
+/** When the 650ms wipe (which starts ~50ms after the class flips) is over. */
+const WIPE_DONE_MS = 720;
+
 /** A heading's words once, not once per drafting layer. */
 function headText(h: Element): string {
   const ink = h.querySelectorAll(".draft-ink");
@@ -127,24 +162,71 @@ function headText(h: Element): string {
   return t.replace(/\s+/g, " ").trim();
 }
 
-function plateName(p: HTMLElement, first: boolean): string {
-  if (p.tagName === "FOOTER") return "Title block";
-  if (p.tagName === "HEADER") return "Cover";
-  if (p.id && NAMES[p.id]) return NAMES[p.id];
-  // Every page opens on its origin sheet, whatever the section is called.
-  if (first || p.id === "top") return "Origin";
-  if (p.id) return p.id.replace(/[-_]+/g, " ");
-  // A long reading sheet (a policy) is named for the document, not for
-  // whichever of its sections happens to come first.
-  const h1 = document.querySelector("h1");
-  if (h1 && !p.contains(h1) && p.offsetHeight > window.innerHeight * 3) {
-    const t = headText(h1);
-    if (t) return t;
+/** The page, for the title block's prefix: "/" is NIXE, "/pico/privacy" PICO PRIVACY. */
+function pageName(path: string): string {
+  const parts = path.split("/").filter(Boolean);
+  return parts.length ? parts.map((s) => s.replace(/[-_]+/g, " ")).join(" ") : "NIXE";
+}
+
+/** The plate's number and name as its SectionHead letters them ("02 / Services"). */
+function railName(p: HTMLElement): string | null {
+  for (const el of Array.from(p.querySelectorAll(".mono-label"))) {
+    if (el.closest(".plate") !== p) continue;
+    const m = (el.textContent ?? "").match(/^\s*(\d{1,2})\s*\/\s*(.+?)\s*$/);
+    if (m) return `${m[1].padStart(2, "0")} ${m[2]}`;
   }
+  return null;
+}
+
+/**
+ * A plate's name in the drawing set, stable for as long as you are on it:
+ * a `data-xray-name` hook, then the plate's own rail ("02 Services"), then its
+ * id with the chapter numeral it carries ("05 Showcase"). Every page opens on
+ * its cover sheet and closes on the title block.
+ */
+function plateName(p: HTMLElement, first: boolean): { name: string; named: boolean } {
+  const own = p.dataset.xrayName;
+  if (own) return { name: own, named: true };
+  if (p.tagName === "FOOTER") return { name: "Title block", named: true };
+  if (first || p.tagName === "HEADER") return { name: "Cover", named: true };
+  const rail = railName(p);
+  if (rail) return { name: rail, named: true };
+  if (p.id) {
+    const mark = p.querySelector(":scope > .pointer-events-none span.select-none")?.textContent?.trim() ?? "";
+    const n = /^\d{1,2}$/.test(mark) ? `${mark.padStart(2, "0")} ` : "";
+    const id = p.id.replace(/[-_]+/g, " ");
+    return { name: `${n}${id.charAt(0).toUpperCase()}${id.slice(1)}`, named: true };
+  }
+  if (p.offsetHeight < 160) return { name: "Product row", named: true };
   const h = p.querySelector("h1, h2");
   const t = h ? headText(h) : "";
-  if (t) return t;
-  return p.offsetHeight < 160 ? "Product row" : "Plate";
+  return { name: t ? fit(t) : "Plate", named: false };
+}
+
+/**
+ * The sections of a long sheet, when it has them: a reading sheet's h2s (a
+ * policy), or the panels of a pinned plate (h3s). A long content plate's
+ * h3s are items in a list, not sheets, and are left alone.
+ */
+function sheetHeads(p: HTMLElement): HTMLElement[] {
+  const h2 = Array.from(p.querySelectorAll<HTMLElement>("h2")).filter((h) => headText(h));
+  if (h2.length >= 3) return h2;
+  if (!p.hasAttribute("data-pinned")) return [];
+  const h3 = Array.from(p.querySelectorAll<HTMLElement>("h3")).filter((h) => headText(h));
+  return h3.length >= 2 ? h3 : [];
+}
+
+/** Long headings are cut at a word, never through one. */
+function fit(t: string, max = 30): string {
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max + 1).replace(/[\s,;:·(]+\S*$/, "");
+  return `${(cut.length > max * 0.5 ? cut : t.slice(0, max)).replace(/[\s,;:·(]+$/, "")}…`;
+}
+
+/** The name the title block shows while a long sheet's section is in view. */
+function subName(p: Plate, i: number): string {
+  const t = fit(headText(p.heads[i]), p.named ? 22 : 30);
+  return p.named ? `${p.name} · ${t}` : `${String(i + 1).padStart(2, "0")} ${t}`;
 }
 
 function fontName(family: string): string {
@@ -275,6 +357,16 @@ export function XrayOverlay({
     let navFill = false;
     let navPill: HTMLElement | null = null;
     let sheetKey = "";
+    let sheetMeta = { page: "", chName: 12, chPage: 0 };
+    /** Revealed drawings being plotted in, and the animation doing it. */
+    let devs: { el: HTMLElement; anim: Animation }[] = [];
+    /**
+     * False once this effect is torn down. Nothing may schedule a frame after
+     * that: a cancelled animation's promise settles later, and a frame loop
+     * revived by it would draw forever on a dead canvas (and, in dev, over
+     * the live one: React mounts effects twice).
+     */
+    let alive = true;
     /** The box model of the element under the pointer. */
     let hoverBox: Box | null = null;
     /**
@@ -302,20 +394,34 @@ export function XrayOverlay({
       const inMain = plateEls.filter((p) => main?.contains(p));
       const set = inMain.length ? inMain : plateEls;
       total = set.length;
+      let longest = 0;
       plateEls.forEach((p) => {
         const dark = p.dataset.tone === "ink" || p.dataset.tone === "night";
         const bg = getComputedStyle(p).backgroundColor;
         const chip = bg && bg !== "rgba(0, 0, 0, 0)" ? bg : dark ? "#050A1C" : "#EDF1FC";
         const i = set.indexOf(p);
-        plates.push({
+        const { name, named } = plateName(p, i === 0);
+        const pl: Plate = {
           el: p,
           dark,
           chip,
-          name: plateName(p, i === 0),
+          name,
+          named,
           sheet: i >= 0 ? i + 1 : null,
-          heads: Array.from(p.querySelectorAll<HTMLElement>("h2, h3")),
-        });
+          heads: p.offsetHeight > window.innerHeight * 2.2 ? sheetHeads(p) : [],
+        };
+        // A reading sheet named for its first heading reads as its first
+        // section from the top, so the name does not change as that heading
+        // crosses the middle.
+        if (!named && pl.heads.length) pl.name = subName(pl, 0);
+        plates.push(pl);
+        longest = Math.max(longest, pl.name.length, ...pl.heads.map((_, k) => subName(pl, k).length));
       });
+      const page = pageName(path);
+      // Two characters of slack: the printing cursor, and sub-pixel rounding
+      // that would otherwise wrap a name that fits exactly.
+      sheetMeta = { page, chName: Math.max(8, longest) + 2, chPage: page.length + 3 };
+      sheetKey = "";
       const plateOf = (el: Element) => {
         const p = el.closest<HTMLElement>(".plate[data-tone]");
         return plates.find((q) => q.el === p) ?? null;
@@ -351,6 +457,14 @@ export function XrayOverlay({
         add(el, "figure", "FIG");
       });
       targets = Array.from(found.values()).sort((a, b) => RANK[a.kind] - RANK[b.kind]);
+
+      // Lenses that turn on while X-ray is on (a Work card under the
+      // pointer) have their drawing plotted in.
+      lensObs.disconnect();
+      document.querySelectorAll(".lens").forEach((l) => {
+        if (l.classList.contains("is-on")) lensLit.add(l);
+        lensObs.observe(l, { attributes: true, attributeFilter: ["class"] });
+      });
 
       io?.disconnect();
       near.clear();
@@ -440,22 +554,34 @@ export function XrayOverlay({
       else ctx.stroke();
     };
 
-    /** A plotter head: a hot point with a soft bloom. */
+    /**
+     * A plotter head: a white-hot point in a blue bloom, big enough to follow
+     * across the sheet (a 3.5px core in a 14px bloom on desktop).
+     */
     const head = (x: number, y: number, pal: Pal, alpha = 1) => {
-      ctx.fillStyle = pal.glow;
-      ctx.globalAlpha = 0.28 * alpha;
-      ctx.beginPath();
-      ctx.arc(x, y, 9, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = 0.55 * alpha;
-      ctx.beginPath();
-      ctx.arc(x, y, 4.5, 0, Math.PI * 2);
-      ctx.fill();
+      const big = !small();
+      const rb = big ? 14 : 10;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, rb);
+      const dark = pal === DARK;
+      g.addColorStop(0, dark ? "rgba(150, 172, 255, 0.75)" : "rgba(43, 75, 242, 0.42)");
+      g.addColorStop(0.35, dark ? "rgba(120, 146, 255, 0.32)" : "rgba(43, 75, 242, 0.16)");
+      g.addColorStop(1, "rgba(77, 107, 255, 0)");
       ctx.globalAlpha = alpha;
-      ctx.fillStyle = pal === DARK ? "#FFFFFF" : pal.hot;
+      ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.arc(x, y, 2.2, 0, Math.PI * 2);
+      ctx.arc(x, y, rb, 0, Math.PI * 2);
       ctx.fill();
+      ctx.fillStyle = dark ? "#FFFFFF" : pal.hot;
+      ctx.beginPath();
+      ctx.arc(x, y, big ? 3.5 : 2.6, 0, Math.PI * 2);
+      ctx.fill();
+      if (!dark) {
+        // A white heart, so the head reads as light on the pale sheet too.
+        ctx.fillStyle = "#FFFFFF";
+        ctx.beginPath();
+        ctx.arc(x, y, big ? 1.4 : 1, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.globalAlpha = 1;
     };
 
@@ -610,6 +736,7 @@ export function XrayOverlay({
      * once per heading (and again when its width changes), from the text's
      * own line boxes rather than the block's, which spans the column.
      */
+    const specs = new Map<Element, string>();
     const ends = new Map<Element, { dx: number; dy: number; w: number }>();
     const lineEnd = (el: Element, r: DOMRect) => {
       const hit = ends.get(el);
@@ -637,6 +764,7 @@ export function XrayOverlay({
     let lastRecheck = 0;
     const frame = () => {
       raf = 0;
+      if (!alive) return;
       const now = performance.now();
       const sy = window.scrollY;
       // Fills that were mid-animation when classified settle here.
@@ -675,7 +803,7 @@ export function XrayOverlay({
       }
 
       // First sight: when each target's measuring starts.
-      const booting = !reduced && now - bootT < 700;
+      const booting = !reduced && now - bootT < BOOT_MS;
       const Rb = Math.hypot(Math.max(b0.x, W - b0.x), Math.max(b0.y, H - b0.y)) || 1;
       let arrivals = 0;
       for (const { t, r } of live) {
@@ -684,7 +812,8 @@ export function XrayOverlay({
           if (reduced) start = -1e9;
           else if (booting) {
             const d = Math.hypot(r.left + r.width / 2 - b0.x, r.top + r.height / 2 - b0.y);
-            start = bootT + 60 + (Math.min(d, Rb) / Rb) * 460 + (t.kind === "section" ? 160 : 0);
+            const phase = t.tag === "H1" ? H1_AT : PHASE[t.kind];
+            start = bootT + LANDED + phase + (Math.min(d, Rb) / Rb) * RIPPLE;
           } else {
             // Arrived by scrolling: measured now, a batch staggered slightly.
             start = now + Math.min(arrivals++, 6) * 45;
@@ -731,20 +860,20 @@ export function XrayOverlay({
       const at = pr.find(({ r }) => r.top <= mid && r.bottom > mid);
       if (at) {
         let name = at.p.name;
-        if (at.r.height > H * 2.2 && at.p.heads.length) {
-          for (const h of at.p.heads) {
+        if (at.p.heads.length) {
+          at.p.heads.forEach((h, k) => {
             const hr = h.getBoundingClientRect();
-            if (hr.top >= mid) continue;
+            if (hr.top >= mid) return;
             const vis = h as HTMLElement & { checkVisibility?: (o?: object) => boolean };
-            if (vis.checkVisibility && !vis.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
-            name = headText(h) || name;
-          }
+            if (vis.checkVisibility && !vis.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return;
+            name = subName(at.p, k);
+          });
         }
         const n = at.p.sheet ?? total;
-        const key = `${name}|${n}|${total}`;
+        const key = `${name}|${n}|${total}|${sheetMeta.chName}`;
         if (key !== sheetKey) {
           sheetKey = key;
-          onSheetRef.current({ name, n, total });
+          onSheetRef.current({ name, n, total, ...sheetMeta });
         }
       }
 
@@ -768,7 +897,7 @@ export function XrayOverlay({
       }
 
       // Skip the paint when nothing moved and nothing is animating.
-      const animating = now - bootT < 1500 || now - hoverT0 < 400 || now < busyUntil;
+      const animating = now - bootT < BOOT_MS + 400 || now - hoverT0 < 400 || now < busyUntil || devs.length > 0;
       let sig = `${W}|${H}|${sy}|${px}|${py}|${tapUntil > now ? 1 : 0}`;
       for (const { r } of live) sig += `|${r.left | 0},${r.top | 0},${r.width | 0},${r.height | 0}`;
       if (sig !== lastSig || animating) {
@@ -1009,11 +1138,47 @@ export function XrayOverlay({
         ticks(l, tp, rt, bt, Math.max(3, Math.min(tickLen, Math.min(r.width, r.height) * 0.22)) * p, pal);
         ctx.globalAlpha = 1;
 
+        // The headline is dimensioned, not just labelled: its width is drawn
+        // out from the middle by two heads while the reading counts up, with
+        // extension lines down to the type, and it stays as the sheet's key
+        // dimension. Its label then gives the type spec instead of repeating
+        // the size (a drawing never dimensions the same thing twice).
+        const isH1 = t.tag === "H1" && r.width > 160;
+        if (isH1) {
+          const dp = reduced ? 1 : easeOut(clamp01((age - 60) / 640));
+          if (dp > 0) {
+            const off = 20;
+            const above = tp - off > IN + 16;
+            const wy = above ? tp - off : bt + off;
+            const y0 = above ? tp - 3 : bt + 3;
+            const y1 = wy + (above ? -5 : 5);
+            ctx.strokeStyle = pal.ink3;
+            ctx.globalAlpha = clamp01(dp * 1.6);
+            ctx.beginPath();
+            ctx.moveTo(l, y0);
+            ctx.lineTo(l, y1);
+            ctx.moveTo(rt, y0);
+            ctx.lineTo(rt, y1);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+            ctx.strokeStyle = pal.ink;
+            dimension(l, wy, rt, wy, `${Math.round(r.width * dp)}`, pal, t.chip, dp);
+          }
+        }
+
         // Labels only for things mostly in view and not the size of the view.
         const vw = Math.max(0, Math.min(r.right, W) - Math.max(r.left, 0));
         const vh = Math.max(0, Math.min(r.bottom, H) - Math.max(r.top, 0));
         if (labels >= budget || vw * vh < 0.5 * r.width * r.height || r.width * r.height > 0.7 * viewArea) continue;
-        const text = `${t.tag} ${dims}`;
+        let text = `${t.tag} ${dims}`;
+        if (isH1) {
+          let spec = specs.get(t.el);
+          if (spec === undefined) {
+            spec = specOf(t);
+            specs.set(t.el, spec);
+          }
+          text = `H1 · ${spec}`;
+        }
         let ok: ReturnType<typeof label> = null;
         if (t.kind === "field") {
           ctx.font = font(fsz);
@@ -1042,6 +1207,47 @@ export function XrayOverlay({
             label(text, l, bt + 4, pal.ink, t.chip, fsz, false, p);
         }
         if (ok) labels++;
+      }
+
+      // ── The carriage plotting a revealed drawing in ─────────────────────
+      // It rides the edge of the drawing's own clip (read from the same
+      // animation), a hot line with a trail of just-plotted light behind it
+      // and a head where it meets each edge of the drawing.
+      for (const d of devs) {
+        const k = d.anim.effect?.getComputedTiming().progress;
+        if (typeof k !== "number" || k <= 0 || k >= 1) continue;
+        const r = d.el.getBoundingClientRect();
+        const x = Math.round(r.left + r.width * k) + 0.5;
+        if (x < -2 || x > W + 2) continue;
+        const y0 = Math.max(r.top, IN);
+        const y1 = Math.min(r.bottom, H - IN);
+        if (y1 <= y0) continue;
+        const fade = Math.min(1, k / 0.06, (1 - k) / 0.08);
+        for (const s of segs) {
+          const a = Math.max(y0, s.y0);
+          const b = Math.min(y1, s.y1);
+          if (b <= a) continue;
+          const dark = s.pal === DARK;
+          const trail = ctx.createLinearGradient(x - 90, 0, x, 0);
+          trail.addColorStop(0, "rgba(77, 107, 255, 0)");
+          trail.addColorStop(1, dark ? "rgba(120, 146, 255, 0.16)" : "rgba(43, 75, 242, 0.1)");
+          ctx.globalAlpha = fade;
+          ctx.fillStyle = trail;
+          ctx.fillRect(x - 90, a, 90, b - a);
+          ctx.beginPath();
+          ctx.moveTo(x, a);
+          ctx.lineTo(x, b);
+          ctx.strokeStyle = dark ? "rgba(120, 146, 255, 0.5)" : "rgba(43, 75, 242, 0.28)";
+          ctx.lineWidth = 6;
+          ctx.stroke();
+          ctx.strokeStyle = dark ? "#EEF2FF" : s.pal.hot;
+          ctx.lineWidth = 1.25;
+          ctx.stroke();
+          ctx.lineWidth = 1;
+          ctx.globalAlpha = 1;
+        }
+        if (r.top >= IN && r.top <= H - IN) head(x, r.top, toneAt(r.top).pal, fade);
+        if (r.bottom >= IN && r.bottom <= H - IN) head(x, r.bottom, toneAt(r.bottom - 1).pal, fade);
       }
 
       // ── Crosshair ─────────────────────────────────────────────────────
@@ -1198,7 +1404,7 @@ export function XrayOverlay({
     };
 
     const kick = () => {
-      if (!raf) raf = requestAnimationFrame(frame);
+      if (alive && !raf) raf = requestAnimationFrame(frame);
     };
 
     // ── Inputs ──────────────────────────────────────────────────────────
@@ -1232,11 +1438,53 @@ export function XrayOverlay({
       tapUntil = performance.now() + 2600;
     };
 
+    // ── Revealed drawings, plotted in ───────────────────────────────────
+    // X-ray lays each lens's drawing over its whole stage (xray.css). It is
+    // not just there: a carriage plots it in left to right, a beat after the
+    // wipe lands (and at once when a card's lens turns on under the pointer).
+    // The clip is the drawing's own animation; the canvas reads its progress
+    // to draw the carriage on the same edge.
+    const develop = (el: HTMLElement, delay: number, duration: number) => {
+      if (reduced || !el.isConnected) return;
+      devs.find((d) => d.el === el)?.anim.cancel();
+      devs = devs.filter((d) => d.el !== el);
+      const anim = el.animate(
+        { clipPath: ["inset(-2px 100% -2px -2px)", "inset(-2px -2px -2px -2px)"] },
+        { duration, delay: Math.max(0, delay), easing: "cubic-bezier(0.45, 0, 0.2, 1)", fill: "backwards" },
+      );
+      const entry = { el, anim };
+      devs.push(entry);
+      const drop = () => {
+        devs = devs.filter((d) => d !== entry);
+        kick();
+      };
+      anim.finished.then(drop, drop);
+      kick();
+    };
+    const lensLit = new WeakSet<Element>();
+    const lensObs = new MutationObserver((records) => {
+      for (const rec of records) {
+        const l = rec.target as HTMLElement;
+        const lit = l.classList.contains("is-on");
+        if (lit && !lensLit.has(l)) {
+          lensLit.add(l);
+          const c = l.querySelector<HTMLElement>(":scope > .lens-content");
+          if (c && performance.now() - bootT > DEVELOP_AT) develop(c, 0, DEVELOP_HOVER_MS);
+        } else if (!lit) lensLit.delete(l);
+      }
+    });
+    const developAll = () => {
+      const wait = bootT + DEVELOP_AT - performance.now();
+      document.querySelectorAll<HTMLElement>(".lens.is-on > .lens-content").forEach((c) => {
+        if (!c.closest("[data-xray-skip]")) develop(c, wait, DEVELOP_MS);
+      });
+    };
+
     // ── Photographs → line work ─────────────────────────────────────────
     // One image at a time, those in view first and nearest the wipe's origin
-    // first, so the drawing develops outward with the scan. Images that have
-    // not loaded yet (lazy, below the fold) are drawn when they arrive.
-    let alive = true;
+    // first, so the drawing develops outward from where the wipe began.
+    // Images that have not loaded yet (lazy, below the fold) are drawn when
+    // they arrive. Made once per image and size, then cached for the session.
     let artRun = 0;
     const idle = (cb: () => void) => {
       const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
@@ -1292,7 +1540,13 @@ export function XrayOverlay({
     resize();
     classify();
     collect();
-    drawImages();
+    developAll();
+    // Photographs are redrawn once the wipe has landed: reading their pixels
+    // is main-thread work, and during the wipe every change under the
+    // circle re-renders the live snapshot. They show as faint ghosts until
+    // then, and develop into line work as the second beat plays.
+    const artWait = Math.max(0, bootT + WIPE_DONE_MS - performance.now());
+    const artTimer = window.setTimeout(drawImages, artWait);
     window.addEventListener("resize", resize);
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerdown", onDown, { passive: true });
@@ -1304,8 +1558,12 @@ export function XrayOverlay({
       cancelAnimationFrame(raf);
       raf = 0;
       io?.disconnect();
+      lensObs.disconnect();
+      devs.forEach((d) => d.anim.cancel());
+      devs = [];
       stopWatch();
       window.clearTimeout(recollectTimer);
+      window.clearTimeout(artTimer);
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onDown);

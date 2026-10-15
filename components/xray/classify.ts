@@ -159,9 +159,14 @@ function classifyOne(el: HTMLElement): void {
   if (hasOwnText(el)) {
     const color = parseColor(cs.color);
     if (color && color.a > 0.02 && !inFamily(color)) tags.push("c");
+    // Display type only. Headings under 40px outlined at a hairline read as
+    // busy, and the variable font's contour overlaps show inside the letters;
+    // they stay solid in blueprint ink. A page's own headline (its h1) stays
+    // display type on a phone, where it can set as small as 38px.
     const size = parseFloat(cs.fontSize);
     const weight = parseInt(cs.fontWeight, 10) || 400;
-    if (size >= 22 && weight >= 600 && !/mono/i.test(cs.fontFamily)) tags.push("type");
+    const display = size >= 40 || (size >= 30 && !!el.closest("h1"));
+    if (display && weight >= 600 && !/mono/i.test(cs.fontFamily)) tags.push("type");
   }
 
   // ── Borders ──────────────────────────────────────────────────────────────
@@ -219,9 +224,25 @@ export function recheck(): void {
   }
 }
 
+/**
+ * Lens drawings are laid over their whole stage in X-ray (xray.css), and
+ * their notes that only restate a measurement ("H1 · Jakarta 800 · 7.4rem",
+ * "Measure · 42ch", "48 px") would repeat what the measuring layer already
+ * dimensions. They are tagged `dup` and hidden while X-ray is on. A drawing's
+ * owner can opt any element in explicitly with `data-xray-dup`.
+ */
+const DUP = /^(h[1-6]\b|measure\b|\d+(?:\.\d+)?\s*px$)/i;
+function tagDuplicates(root: ParentNode): void {
+  root.querySelectorAll<HTMLElement>(".lens-content .schem-label").forEach((el) => {
+    if (el.hasAttribute("data-xr")) return;
+    if (DUP.test((el.textContent ?? "").replace(/\s+/g, " ").trim())) el.setAttribute("data-xr", "dup");
+  });
+}
+
 /** Classify every element under `root` that has not been seen yet. */
 export function classify(root: Element = document.body): number {
   if (typeof document === "undefined" || !root) return 0;
+  tagDuplicates(root);
   let count = 0;
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT, {
     acceptNode(node) {
@@ -260,6 +281,9 @@ export function watchMutations(onAdded?: () => void): () => void {
     const roots = pending;
     pending = [];
     let any = false;
+    // A lens that mounts late (a Work card's, on its first hover) is a
+    // skipped subtree below, but its notes still need tagging.
+    tagDuplicates(document);
     for (const r of roots) {
       if (!r.isConnected) continue;
       if (r.namespaceURI === SVG_NS || SKIP_TAGS.has(r.tagName)) continue;
