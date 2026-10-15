@@ -1,4 +1,12 @@
-import { APERTURE_MS, CLOCK_EVENT, DONE_MS, HANDOVER_MS, SKIP_EVENT } from "@/lib/intro";
+import {
+  APERTURE_MS,
+  CLOCK_EVENT,
+  DONE_MS,
+  HANDOVER_MS,
+  INTRO_X_MAX,
+  INTRO_X_VW,
+  SKIP_EVENT,
+} from "@/lib/intro";
 import { INK, MARK_H, MARK_W, SKELETON, X_NODE } from "@/lib/mark";
 
 import { coBoot } from "./boot";
@@ -51,7 +59,7 @@ function layoutText(l: SysLayout): string {
   ].join("");
 }
 
-/** Film timeline, seconds. The dive's start and end are the intro contract's. */
+/** Film timeline, seconds. The aperture and the handover are the intro contract's. */
 const TM = {
   h0: 0, h1: 0.26, // ignition: the horizontal streak
   v0: 0.07, v1: 0.31, // the vertical
@@ -61,12 +69,18 @@ const TM = {
   // Skeleton strokes: N, I, X, X, E stem, E bars [start, duration].
   sk: [[0.6, 0.5], [0.7, 0.3], [0.78, 0.32], [0.84, 0.32], [0.92, 0.28], [1.0, 0.24], [1.04, 0.22], [1.08, 0.24]],
   dim: 1.12, // dimensions snap in
-  ink0: 1.48, inkD: 0.3, inkS: 0.028, // ink: start, per-stroke duration, stagger
-  bloom: 1.72, // bloom at the X node
-  pull0: 1.86, pull1: 2.86, // the pull-back
-  sys0: 1.9, sysS: 0.62, // the system draws outward over this span
-  det0: 2.38, // DETAIL A is drawn round the X node
-  dive0: APERTURE_MS / 1000,
+  // Ink: start, per-stroke duration, stagger per LETTER (a letter's strokes
+  // grow together, so the E is never read as an F on the way).
+  ink0: 1.48, inkD: 0.3, inkS: 0.045,
+  bloom: 1.74, // bloom at the X node
+  pull0: 1.86, pull1: 2.56, // the pull-back
+  sys0: 1.9, sysS: 0.42, // the system draws outward over this span
+  ring0: 2.1, // the outer ring, cropped by the frame
+  sel: 2.3, // brackets snap onto the mark and measure it
+  // The push back to the mark runs pull1 → hit; the X opens at the hit; the
+  // camera punches through it from punch0 to dive1.
+  hit: APERTURE_MS / 1000,
+  punch0: APERTURE_MS / 1000 + 0.09,
   dive1: HANDOVER_MS / 1000,
   end: HANDOVER_MS / 1000 + 0.05,
   hand: HANDOVER_MS,
@@ -76,24 +90,28 @@ const TM = {
 const CFG = {
   tm: TM,
   sk: SKELETON.map((s) => polyline(s.d)),
-  ink: INK.map((s) => ({ q: polyline(s.d), w: s.w })),
+  ink: INK.map((s) => ({ q: polyline(s.d), w: s.w, l: s.letter })),
   node: [X_NODE.x, X_NODE.y],
   mw: MARK_W,
   mh: MARK_H,
   ang: Math.round(X_ANGLE * 100) / 100,
+  /** The aperture's framing (lib/intro.ts introXFrame): [fraction of vw, max px]. */
+  xf: [INTRO_X_VW, INTRO_X_MAX],
   land: LANDSCAPE,
   port: PORTRAIT,
   hud: HUD,
   ev: SKIP_EVENT,
   cev: CLOCK_EVENT,
+  /** Review aids (?intro=T freeze, &film=main, &costats) work in development only. */
+  dev: process.env.NODE_ENV !== "production",
   /** Every character the glyph atlas has to rasterise. */
-  text: [HUD.tl, HUD.tr, HUD.bl, ...HUD.br, "345CAP 100STEM 21DETAIL A · 25:1", "00 · CORE", layoutText(LANDSCAPE), layoutText(PORTRAIT)].join(""),
+  text: [HUD.tl, HUD.tr, HUD.bl, ...HUD.br, "345CAP 100STEM 21×", "00 · CORE", layoutText(LANDSCAPE), layoutText(PORTRAIT)].join(""),
 };
 
 /** JSON that is also safe inside a <script> element (and pure ASCII). */
 function scriptJson(v: unknown): string {
   return JSON.stringify(v).replace(
-    /[<>&\u007f-\uffff]/g,
+    /[<>&\u007f-￿]/g,
     (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"),
   );
 }

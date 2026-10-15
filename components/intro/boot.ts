@@ -16,14 +16,21 @@
  * - Type: rasterises the glyphs the film needs from the page's own JetBrains
  *   Mono, once it has loaded, into an atlas the engine draws from (a worker
  *   cannot see the document's fonts).
- * - Exit: fades the overlay from the handover and releases the page at the
- *   end. Any key, click, wheel or touch skips: a 0.3 s fade and an immediate
- *   handover. If the engine fails, the film skips. Nothing can hold the page.
+ * - The aperture: just before the film opens its X onto the page, the
+ *   overlay's own backstop colour is dropped, so the canvas's cut-out shows
+ *   the page and not the overlay.
+ * - Input: any key, click, wheel or touch skips (a 0.3 s fade and an
+ *   immediate handover). Until the page is released nothing scrolls it:
+ *   scroll keys, wheel and touch moves are cancelled, and the wheel never
+ *   reaches lenis. The click a tap synthesises after its touchstart is
+ *   swallowed, so the tap that skips never also presses whatever was under
+ *   it. If the engine fails, the film skips. Nothing can hold the page.
  *
- * Review aids (query params; the film still only plays where the head gate
- * lets it): `?intro` replays it, `?intro=2.4` freezes it at 2.4 s,
- * `&film=main` forces the main-thread engine, `&costats` leaves the film's
- * frame times on `window.__nixeFilmStats`.
+ * Review aids, development only (or with sessionStorage nixe-review=1):
+ * `?intro=2.4` freezes the film at 2.4 s, `&film=main` forces the
+ * main-thread engine, `&costats` leaves the film's frame times on
+ * `window.__nixeFilmStats`. A bare `?intro` replays it anywhere (the head
+ * gate in lib/introScript.ts).
  */
 export function coBoot(engine: any, cfg: any) {
   var d = document.documentElement;
@@ -34,7 +41,44 @@ export function coBoot(engine: any, cfg: any) {
   var state = "play";
   var timers: number[] = [];
   var wk: any = null, E: any = null, url = "";
-  var EVS = ["keydown", "pointerdown", "wheel", "touchstart"];
+  var guardUntil = 0;
+
+  var review = !!cfg.dev;
+  try { if (sessionStorage.getItem("nixe-review") === "1") review = true; } catch (e) { /* storage blocked */ }
+  var qs = review ? location.search : "";
+
+  // ── input ─────────────────────────────────────────────────────────────────
+  var SCROLL_KEY = /^( |Spacebar|PageUp|PageDown|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Home|End)$/;
+  var onKey = function (e: any) {
+    if (SCROLL_KEY.test(e.key)) e.preventDefault();
+    skip(false);
+  };
+  var onWheel = function (e: any) {
+    if (e.cancelable) e.preventDefault();
+    // Capture on window runs first of all, so lenis never sees it.
+    e.stopPropagation();
+    skip(false);
+  };
+  var onTouchMove = function (e: any) { if (e.cancelable) e.preventDefault(); };
+  var onDown = function () {
+    guardUntil = performance.now() + 700;
+    skip(false);
+  };
+  var onClick = function (e: any) {
+    if (performance.now() < guardUntil) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
+  var LIVE = { capture: true, passive: false };
+  var QUIET = { capture: true, passive: true };
+  var INPUTS: any[] = [
+    ["keydown", onKey, LIVE],
+    ["wheel", onWheel, LIVE],
+    ["touchmove", onTouchMove, LIVE],
+    ["pointerdown", onDown, QUIET],
+    ["touchstart", onDown, QUIET],
+  ];
 
   function release() {
     if (state === "done") return;
@@ -47,11 +91,13 @@ export function coBoot(engine: any, cfg: any) {
   }
   function cleanup() {
     timers.forEach(function (t) { clearTimeout(t); });
-    EVS.forEach(function (e) { removeEventListener(e, onInput); });
+    INPUTS.forEach(function (l) { removeEventListener(l[0], l[1], l[2]); });
+    // The click guard outlives the overlay by as long as it has left to run.
+    setTimeout(function () { removeEventListener("click", onClick, LIVE as any); }, Math.max(0, guardUntil - performance.now()) + 50);
     removeEventListener(cfg.ev, onExternalSkip);
     removeEventListener("resize", onResize);
     removeEventListener("pointermove", onMove);
-    if (wk) { wk.terminate(); wk = null; }
+    if (wk) { wk.onerror = null; wk.onmessage = null; wk.terminate(); wk = null; }
     if (E) { E.stop(); E = null; }
     if (url) URL.revokeObjectURL(url);
   }
@@ -61,10 +107,12 @@ export function coBoot(engine: any, cfg: any) {
     state = "skip";
     if (d.getAttribute("data-intro") === "play") d.setAttribute("data-intro", "skip");
     if (!external) dispatchEvent(new Event(cfg.ev));
-    timers.push(setTimeout(function () { state = "skip"; release(); }, 320) as any);
+    timers.push(setTimeout(release, 320) as any);
   }
-  function onInput() { skip(false); }
   function onExternalSkip() { skip(true); }
+  // Declared before the try, so cleanup() can always name them.
+  var onResize = function () {};
+  var onMove = function (e: any) { void e; };
 
   try {
     if (!root || !cv) throw 0;
@@ -77,7 +125,7 @@ export function coBoot(engine: any, cfg: any) {
     w.__nixeFilm = 1;
     var T0 = performance.now();
     w.__nixeIntroT0 = T0;
-    var fzm = /[?&]intro=([\d.]+)/.exec(location.search);
+    var fzm = /[?&]intro=([\d.]+)/.exec(qs);
     var FZ = fzm ? parseFloat(fzm[1]) : -1;
 
     // The luminous blueprint palette, read from .plate-night on the overlay.
@@ -97,17 +145,23 @@ export function coBoot(engine: any, cfg: any) {
       hot: col("--tone-fg", [238, 242, 255]),
       box: col("--tone-raise", [11, 18, 48]),
     };
-    var dpr = Math.min(2, w.devicePixelRatio || 1);
+    // Device pixels, up to 2x and within a budget of ~8.3 M pixels (a
+    // 1920 × 1080 screen at 2x): a 5K display at 2x would otherwise ask for a
+    // canvas past Safari's area limit, and every full-screen pass costs fill
+    // rate. Fixed for the film: the glyph atlas is rasterised at this scale.
+    var dpr = Math.min(2, w.devicePixelRatio || 1,
+      Math.sqrt(8.3e6 / Math.max(1, (root.clientWidth || innerWidth) * (root.clientHeight || innerHeight))));
     var size = function () {
-      return { w: root.clientWidth || innerWidth, h: root.clientHeight || innerHeight, dpr: dpr };
+      return { w: root.clientWidth || innerWidth, h: root.clientHeight || innerHeight, dpr: dpr, vw: innerWidth };
     };
     var abs0 = performance.timeOrigin + T0;
-    var stats = /[?&]costats/.test(location.search);
+    var stats = /[?&]costats/.test(qs);
     var alive = false, clocked = false;
+    var open = function () { root.style.background = "transparent"; };
     // The film's clock starts on its first drawn frame (a worker takes a
     // moment to spin up). Until then lib/intro.ts reads the stamp above;
     // this re-stamps it, tells any waiter to re-time itself, and times the
-    // exit from the real start.
+    // aperture and the exit from the real start.
     var clock = function (abs: number) {
       if (clocked || FZ >= 0) return;
       clocked = true;
@@ -116,11 +170,13 @@ export function coBoot(engine: any, cfg: any) {
       w.__nixeIntroT0 = T0;
       dispatchEvent(new Event(cfg.cev));
       var at = function (ms: number) { return Math.max(0, ms - (performance.now() - T0)); };
+      timers.push(setTimeout(open, at(cfg.tm.hit * 1000 - 120)) as any);
       timers.push(setTimeout(function () {
         if (state === "play") root.classList.add("is-out");
       }, at(cfg.tm.hand)) as any);
       timers.push(setTimeout(release, at(cfg.tm.done)) as any);
     };
+    if (FZ >= cfg.tm.hit - 0.05) open();
     var onMsg = function (m: any) {
       if (m.k === "alive") { alive = true; clock(m.t0); }
       else if (m.k === "fail") fallback();
@@ -132,7 +188,7 @@ export function coBoot(engine: any, cfg: any) {
       post = function (m: any) { if (E && E[m.k]) E[m.k](m); };
       var s = size();
       // After a fallback the film carries on from where it is.
-      E.init({ canvas: canvas, w: s.w, h: s.h, dpr: s.dpr, t0: abs0, keep: clocked, freeze: FZ, cfg: cfg, pal: pal, send: onMsg, stats: stats });
+      E.init({ canvas: canvas, w: s.w, h: s.h, dpr: s.dpr, vw: s.vw, t0: abs0, keep: clocked, freeze: FZ, cfg: cfg, pal: pal, send: onMsg, stats: stats });
     };
     // A canvas that has been handed to a worker cannot come back: the main
     // thread draws on a fresh one.
@@ -147,8 +203,14 @@ export function coBoot(engine: any, cfg: any) {
     var fellBack = false;
     var fallback = function () {
       if (state !== "play") return;
+      // A failure reported by the main-thread engine (or with no worker to
+      // fall back from) ends the film.
       if (fellBack || !wk) { skip(false); return; }
       fellBack = true;
+      // Silence the worker first: errors it has already queued must not
+      // reach the engine that replaces it.
+      wk.onerror = null;
+      wk.onmessage = null;
       wk.terminate();
       wk = null;
       alive = false;
@@ -159,7 +221,7 @@ export function coBoot(engine: any, cfg: any) {
     var canWorker = false;
     try {
       canWorker = !!(cv.transferControlToOffscreen && w.Worker && w.OffscreenCanvas &&
-        new w.OffscreenCanvas(1, 1).getContext("2d")) && !/[?&]film=main/.test(location.search);
+        new w.OffscreenCanvas(1, 1).getContext("2d")) && !/[?&]film=main/.test(qs);
     } catch (e) { canWorker = false; }
     if (canWorker) {
       var off: any = null;
@@ -173,10 +235,10 @@ export function coBoot(engine: any, cfg: any) {
         wk.onmessage = function (e: any) { onMsg(e.data); };
         wk.onerror = function () { fallback(); };
         var s0 = size();
-        wk.postMessage({ k: "init", canvas: off, w: s0.w, h: s0.h, dpr: s0.dpr, t0: abs0, freeze: FZ, cfg: cfg, pal: pal, stats: stats }, [off]);
+        wk.postMessage({ k: "init", canvas: off, w: s0.w, h: s0.h, dpr: s0.dpr, vw: s0.vw, t0: abs0, freeze: FZ, cfg: cfg, pal: pal, stats: stats }, [off]);
         post = function (m: any, tr?: any[]) { if (wk) wk.postMessage(m, tr || []); };
       } catch (e) {
-        if (wk) { wk.terminate(); wk = null; }
+        if (wk) { wk.onerror = null; wk.onmessage = null; wk.terminate(); wk = null; }
         if (off) freshCanvas();
         canWorker = false;
       }
@@ -202,9 +264,13 @@ export function coBoot(engine: any, cfg: any) {
       var c = document.createElement("canvas");
       var x: any = c.getContext("2d");
       var MAXW = 2048, meta: any = {}, cx = 0, cy = 0, rowH = 0, plan: any[] = [];
+      // The system's type shrinks with its layout only on a screen too small
+      // for it (film.ts setup() computes the same layout scale).
+      var lay = innerWidth / innerHeight < 0.8 ? cfg.port : cfg.land;
+      var ls = Math.max(Math.min(innerWidth / lay.ref[0], innerHeight / lay.ref[1]),
+        Math.min(1, innerWidth / 2 / (lay.fit[0] * lay.endK), innerHeight / 2 / (lay.fit[1] * lay.endK)));
       keys.forEach(function (k) {
-        var lay = innerWidth / innerHeight < 0.8 ? cfg.port : cfg.land;
-        var fs = lay.fs[k] * dpr;
+        var fs = lay.fs[k] * (k === "hud" ? 1 : Math.max(0.62, Math.min(1, ls / 0.88))) * dpr;
         x.font = "500 " + fs + "px " + fam;
         var gw = x.measureText("0").width;
         var pad = Math.ceil(fs * 0.45) + 1;
@@ -258,14 +324,18 @@ export function coBoot(engine: any, cfg: any) {
 
     // Hard stop, however the film is doing.
     if (FZ < 0) timers.push(setTimeout(release, cfg.tm.done + 2500) as any);
-    EVS.forEach(function (e) { addEventListener(e, onInput, { passive: true }); });
+    INPUTS.forEach(function (l) { addEventListener(l[0], l[1], l[2]); });
+    addEventListener("click", onClick, LIVE as any);
     addEventListener(cfg.ev, onExternalSkip);
-    var onResize = function () { post({ k: "size", ...size() }); };
+    onResize = function () {
+      var s = size();
+      post({ k: "size", w: s.w, h: s.h, dpr: s.dpr, vw: s.vw });
+    };
     addEventListener("resize", onResize);
-    // The drawing leans away from a mouse as it moves: it is alive, and it
-    // is looking at you. Moving the mouse does not skip.
-    var onMove = function (e: any) {
-      if (e.pointerType === "mouse") post({ k: "ptr", x: (e.clientX / innerWidth) * 2 - 1, y: (e.clientY / innerHeight) * 2 - 1 });
+    // The drawing leans away from a mouse as it moves, lights the sheet
+    // under it and measures what it points at. Moving the mouse does not skip.
+    onMove = function (e: any) {
+      if (e.pointerType === "mouse") post({ k: "ptr", x: e.clientX, y: e.clientY });
     };
     addEventListener("pointermove", onMove, { passive: true });
   } catch (e) {

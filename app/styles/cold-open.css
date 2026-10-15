@@ -7,11 +7,13 @@
 
    The inline <head> script sets html[data-intro="play"] once per
    session; without it the overlay is display:none and the film
-   script returns at once. While it plays the page cannot scroll
-   (scrollbar-gutter is stable, so nothing shifts when it ends).
+   script returns at once. While it plays (and while a skip fades)
+   the page cannot scroll; scrollbar-gutter is stable, so nothing
+   shifts when it ends.
 
    0.00 ignition  0.20 sheet  0.60 mark  1.48 ink  1.86 pull-back
-   2.90 dive into the X node  3.45 handover (navy)  3.62 released
+   2.56 push  2.94 the X opens onto the page  3.03 punch through
+   3.28 handover (the canvas is transparent)  3.40 released
    ───────────────────────────────────────────────────────────── */
 .cold-open {
   position: fixed;
@@ -19,35 +21,53 @@
   z-index: 2000;
   display: none;
   pointer-events: none;
-  /* The film's first frame, before the script has drawn one. */
+  /* The film's first frame, before the script has drawn one. The script
+     drops it just before the X opens onto the page. */
   background: #02050D;
   contain: strict;
+  /* A finger on the film skips it; it never pans or zooms the page. */
+  touch-action: none;
 }
 html[data-intro="play"] .cold-open {
   display: block;
   pointer-events: auto;
-  /* Backstop only: the script releases the page at ~3.6 s, and the head
+  /* Backstop only: the script releases the page at ~3.4 s, and the head
      script at 12 s if this script never ran. */
   animation: coGone 0.01s linear 8s both;
 }
-html[data-intro="play"] { overflow: hidden; }
+/* The page stays put until it is released, and the root paints the film's
+   ground, so a classic scrollbar's reserved gutter is not a paper strip
+   down the side of the film. */
+html[data-intro="play"],
+html[data-intro="skip"] {
+  overflow: hidden;
+  background-color: #02050D;
+}
 @keyframes coGone { to { visibility: hidden; pointer-events: none; } }
 
-/* From the handover the screen is solid navy, the same ground as the hero:
-   the overlay fades out over whatever the hero has started drawing. */
+/* From the handover the canvas is already transparent: this only matters
+   if the film fell behind. */
 .cold-open.is-out {
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.17s linear;
+  transition: opacity 0.12s linear;
 }
 
-/* Skipped by a key, click, wheel or touch: a fast fade, the hero already going. */
+/* Skipped by a key, click, wheel or touch: a fast fade, the hero already
+   going. The overlay keeps catching pointer events while it fades, so the
+   click a tap synthesises lands on it rather than on the page; the script
+   releases the page at 0.32 s, and coSkipGone is the backstop if it cannot.
+   The backstop must not reuse coGone's name: an animation that keeps its
+   name across the state change keeps its start time too, so with the new
+   0.7 s delay it would already be over, and the overlay would vanish (and
+   stop catching the tap) the instant it was skipped. */
 html[data-intro="skip"] .cold-open {
   display: block;
-  pointer-events: none;
-  animation: coSkip 0.3s var(--ease-io) both;
+  pointer-events: auto;
+  animation: coSkip 0.3s var(--ease-io) both, coSkipGone 0.01s linear 0.7s both;
 }
-@keyframes coSkip { to { opacity: 0; visibility: hidden; } }
+@keyframes coSkip { to { opacity: 0; } }
+@keyframes coSkipGone { to { visibility: hidden; pointer-events: none; } }
 
 .co-canvas {
   position: absolute;

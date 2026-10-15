@@ -1,3 +1,5 @@
+import { MARK_H, MARK_W, X_NODE } from "@/lib/mark";
+
 /**
  * Timing for the homepage cold open (components/intro/ColdOpen.tsx).
  *
@@ -9,19 +11,26 @@
  *
  *   0.0  ignition        1.5  ink + bloom at the X node
  *   0.2  the sheet       1.9  pull-back: the mark is the core of a system
- *   0.6  mark traced     2.9  dive into the X node, the screen floods navy
+ *   0.6  mark traced     2.6  push back in to the mark
+ *                        2.9  APERTURE: the X opens onto the live page
+ *                        3.3  HANDOVER: the camera has punched through it
  */
 
-/** When the dive starts and the aperture at the X node begins to open. */
-export const APERTURE_MS = 2900;
 /**
- * When the hero's own choreography starts: the dive has completed and the
- * screen is solid navy, so the hero's camera can start close on its core and
- * pull back out of the same darkness the film dove into.
+ * The aperture: the camera has brought the mark to `introXFrame` and the X's
+ * ink turns into a window onto the page underneath. From here the hero is
+ * visible through the X, so its first frame (its core, at `introXFrame`)
+ * should be drawn by now. It holds still until HANDOVER_MS.
  */
-export const HANDOVER_MS = 3450;
+export const APERTURE_MS = 2940;
+/**
+ * When the hero's own choreography starts: the camera has punched through
+ * the X node and the window covers the screen, so the film is fully
+ * transparent and the hero's camera can pull back from its core.
+ */
+export const HANDOVER_MS = 3280;
 /** When the overlay is gone (it fades from the handover) and scroll unlocks. */
-export const DONE_MS = 3620;
+export const DONE_MS = 3400;
 
 /** Fired on window when the cold open is skipped. */
 export const SKIP_EVENT = "nixe:intro-skip";
@@ -31,6 +40,23 @@ export const SKIP_EVENT = "nixe:intro-skip";
  * when it is seen, not when it was asked for).
  */
 export const CLOCK_EVENT = "nixe:intro-clock";
+
+/** The aperture's framing: the mark centred at min(64vw, 900px) wide. */
+export const INTRO_X_VW = 0.64;
+export const INTRO_X_MAX = 900;
+
+/**
+ * Where the film's X is at the aperture, in the coordinates of a full-viewport
+ * stage `w` × `h` (`vw` is the window's width, scrollbar included, which is
+ * what 64vw measures). The X node is at (x, y) and the X's cap height is `ch`
+ * px. A hero that puts its own X here, square on, at this cap height, is seen
+ * exactly through the film's X when it opens: a match cut from the drawing to
+ * the system.
+ */
+export function introXFrame(w: number, h: number, vw: number = w): { x: number; y: number; ch: number; cw: number } {
+  const cw = Math.min(INTRO_X_VW * vw, INTRO_X_MAX);
+  return { x: w / 2 - cw / 2 + (cw * X_NODE.x) / MARK_W, y: h / 2, ch: (cw * MARK_H) / MARK_W, cw };
+}
 
 export function introPlaying(): boolean {
   if (typeof document === "undefined") return false;
