@@ -32,6 +32,7 @@
   /* No pin, so nothing recedes: the copy is whole from first paint, whatever
      the scroll-linked inline styles computed for a one-screen track. */
   .hero-copy,
+  .hero-copy-out,
   .hero-rail,
   .hero-veil {
     opacity: 1 !important;
@@ -110,16 +111,6 @@
       transparent 60%),
     linear-gradient(0deg, color-mix(in srgb, var(--tone-bg) 70%, transparent) 0%, transparent 24%);
 }
-@media (max-width: 767px) {
-  .hero-veil {
-    background:
-      linear-gradient(0deg,
-        color-mix(in srgb, var(--tone-bg) 94%, transparent) 0%,
-        color-mix(in srgb, var(--tone-bg) 84%, transparent) 40%,
-        transparent 64%),
-      linear-gradient(180deg, color-mix(in srgb, var(--tone-bg) 60%, transparent) 0%, transparent 15%);
-  }
-}
 
 /* ─── Copy ─── */
 .hero-copy {
@@ -136,23 +127,42 @@
   max-width: 1440px;
   margin: 0 auto;
 }
-.hero-copy-inner > * { pointer-events: auto; }
+.hero-copy-inner > *,
+.hero-copy-out > * { pointer-events: auto; }
 /* Receded: nothing in it can be clicked, and its buttons leave the tab
    order (an invisible focused button helps no one). The h1 stays in the
    accessibility tree: it is still the page's heading. */
-.hero-copy.is-gone .hero-copy-inner > * { pointer-events: none; }
+.hero-copy.is-gone .hero-copy-inner > *,
+.hero-copy.is-gone .hero-copy-out > * { pointer-events: none; }
 .hero-copy.is-gone .hero-actions { visibility: hidden; }
 .hero-h1 { text-shadow: 0 0 42px rgba(142, 162, 255, 0.22); }
 .hero-lede { font-size: 1.05rem; }
 @media (min-width: 768px) {
   .hero-copy { padding: 0 2.5rem; }
 }
-@media (max-width: 767px) {
+
+/* Phones, and tablets held upright: the system stands in the upper part of
+   the frame and the copy reads at the foot, on its own ground. (The scene's
+   camera frames the same way: camera.ts, isPortrait.) */
+@media (max-width: 767px), (max-width: 1023px) and (max-aspect-ratio: 9 / 10) {
   .hero-copy {
     align-items: flex-end;
     padding-bottom: 104px;
   }
+  .hero-veil {
+    background:
+      linear-gradient(0deg,
+        color-mix(in srgb, var(--tone-bg) 94%, transparent) 0%,
+        color-mix(in srgb, var(--tone-bg) 84%, transparent) 40%,
+        transparent 64%),
+      linear-gradient(180deg, color-mix(in srgb, var(--tone-bg) 60%, transparent) 0%, transparent 15%);
+  }
+}
+@media (max-width: 767px) {
   .hero-lede { font-size: 0.98rem; }
+}
+@media (min-width: 768px) and (max-width: 1023px) and (max-aspect-ratio: 9 / 10) {
+  .hero-copy { padding-bottom: 120px; }
 }
 
 .hero-rail {
@@ -285,26 +295,30 @@
   text-shadow: 0 0 10px rgba(142, 162, 255, 0.6);
 }
 
-/* A note: a dot, a 45° leader, and the name. */
-.hl-note::after {
-  content: "";
+/* A note: a dot, a leader, and the name on its own ground (notes sit over
+   the busiest part of the drawing). The scene sets the text's offset so no
+   two overlap, and draws the leader from the dot to the text's underline:
+   1px tall, rotated and stretched to length. */
+.hl-leg {
   position: absolute;
   left: 0;
-  top: 0;
-  width: 20px;
+  top: -0.5px;
+  width: 1px;
   height: 1px;
   background: var(--schem-2);
-  transform: rotate(-45deg);
   transform-origin: 0 50%;
+  transform: rotate(-0.785rad) scaleX(22.6);
 }
-.hl-note .hl-text {
-  left: 16px;
-  top: -22px;
+.hl-note .hl-text,
+.hl-call .hl-text {
+  left: 0;
+  top: 0;
   padding: 3px 6px 4px;
   border-bottom: 1px solid var(--schem-2);
-  /* Its own ground: notes sit over the busiest part of the drawing. */
-  background: color-mix(in srgb, var(--tone-bg) 72%, transparent);
+  background: color-mix(in srgb, var(--tone-bg) 74%, transparent);
+  transform: translate3d(16px, -32px, 0);
 }
+.hl-note.is-left .hl-text { transform: translate3d(-140px, -32px, 0); }
 .hl-note-strong .hl-text { color: var(--tone-fg); }
 
 /* Dimension readouts sit on their line, like a drawing's. */
@@ -317,61 +331,58 @@
   color: var(--schem);
 }
 
-/* A threat stopped at the boundary. Opacity is animated by the scene. */
-.hl-impact {
-  visibility: visible;
-  transition: none;
+/* A callout at the trust boundary: a threat stopped, or the visitor's input
+   inspected. Its opacity is animated by the scene, which also puts the text
+   clear of the dome's silhouette. */
+.hl-call {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  will-change: transform, opacity;
 }
+.hl-call .hl-text { color: var(--tone-fg); }
 .hl-impact .hl-dot {
   background: #FF5A36;
   box-shadow: 0 0 6px 1px rgba(255, 90, 54, 0.9), 0 0 16px 3px rgba(255, 90, 54, 0.4);
 }
-.hl-impact .hl-text {
-  left: 14px;
-  top: 10px;
+.hl-impact .hl-leg { background: rgba(255, 90, 54, 0.7); }
+.hl-impact .hl-text { border-bottom-color: rgba(255, 90, 54, 0.75); }
+.hl-inspect .hl-dot { background: #EEF2FF; }
+
+/* The finale's readouts: the mark's own dimensions, beside its drawing. */
+.hl-fin .hl-text {
+  left: 0;
+  top: 0;
+  padding: 3px 6px;
+  font-size: 0.66rem;
+  letter-spacing: 0.18em;
+  color: var(--schem);
+  text-shadow: 0 0 12px rgba(142, 162, 255, 0.7);
+  /* Its own ground: the guides run behind the readouts. */
+  background: color-mix(in srgb, var(--tone-bg) 70%, transparent);
+}
+.hl-fin-cap .hl-text { transform: translate(calc(-100% - 6px), -50%); }
+.hl-fin-stem .hl-text { transform: translate(4px, -100%); }
+.hl-fin-angle .hl-text { transform: translate(-50%, 0); }
+.hl-fin-title .hl-text {
+  transform: translate(0, -100%);
   color: var(--tone-fg);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.24em;
 }
 
-/* A note whose anchor is on the left of the system reads out to the left. */
-.hl-note.is-left::after {
-  left: auto;
-  right: 0;
-  transform: rotate(45deg);
-  transform-origin: 100% 50%;
-}
-.hl-note.is-left .hl-text {
-  left: auto;
-  right: 16px;
-  padding-left: 0;
-  padding-right: 4px;
-}
-/* Phones: the system fills the width, so notes read inward and the
-   drawing's dimensions and scale bar stand down. */
+/* Phones: the drawing's dimensions and scale bar stand down. */
 @media (max-width: 767px) {
-  .hl-note.is-left::after {
-    left: 0;
-    right: auto;
-    transform: rotate(-45deg);
-    transform-origin: 0 50%;
-  }
-  .hl-note.is-left .hl-text {
-    left: 16px;
-    right: auto;
-    padding-left: 4px;
-    padding-right: 0;
-  }
   .hl-dim,
   .hero-gauge { display: none; }
-}
-/* A threat stopped near the right edge reads leftwards. */
-.hl-impact.is-left .hl-text {
-  left: auto;
-  right: 14px;
+  .hl-fin-cap .hl-text { transform: translate(-50%, -50%) rotate(-90deg); }
 }
 
 /* The layers name themselves: a bill of materials in the copy's column
-   (the copy has receded by then). Each name is set in the display face on
-   its leader's line, and the leader is drawn out to its platform by a
+   (the copy has un-drafted by then). Each name is set in the display face
+   on its leader's line, and the leader is drawn out to its platform by a
    plotter head. All the leads leave the column at one x, --bom-lead, which
    the scene measures off the widest name. */
 .hl-bom {
@@ -427,7 +438,8 @@
 /* Sub and items hang under the name, aligned with it: past the index, two
    mono glyphs (0.6em each) plus their tracking, and the gap. */
 .hl-sub,
-.hl-bom ul {
+.hl-bom ul,
+.hl-tag-item {
   margin-left: calc(0.62rem * 1.56 + 14px);
 }
 .hl-sub {
@@ -461,6 +473,7 @@
 .hl-bom.is-on li:nth-child(1) { transition-delay: 0.12s; }
 .hl-bom.is-on li:nth-child(2) { transition-delay: 0.2s; }
 .hl-bom.is-on li:nth-child(3) { transition-delay: 0.28s; }
+.hl-tag-item { display: none; }
 /* 1px wide and scaled: a vertical gradient fakes the glow, because a
    box-shadow would be stretched along with it. */
 .hl-lead {
@@ -497,30 +510,37 @@
   transition: opacity 0.25s var(--ease-io);
   will-change: transform;
 }
-@media (max-width: 767px) {
-  .hl-lead,
-  .hl-tick,
-  .hl-head,
-  .hl-sub,
-  .hl-bom ul { display: none; }
-  /* A tag beside its platform: it needs its own ground to read. */
-  .hl-bom .hl-card { top: -11px; transform: none; }
-  .hl-bom .hl-kicker {
-    gap: 0;
-    padding: 4px 7px;
-    background: color-mix(in srgb, var(--tone-bg) 82%, transparent);
-    border: 1px solid var(--schem-3);
-  }
-  .hl-idx::after { content: "\00a0/\00a0"; }
-  .hl-name {
-    font-family: var(--font-jetbrains), monospace;
-    font-size: 0.6rem;
-    font-weight: 500;
-    line-height: 1;
-    letter-spacing: 0.18em;
-    color: var(--tone-fg);
-    text-shadow: 0 0 12px rgba(142, 162, 255, 0.6);
-  }
+/* Where the copy's column has no room beside the assembly (phones, a
+   tablet held upright: the scene measures it), each layer is a tag beside
+   its platform, on its own ground: its name in the display face and its
+   first capability under it. */
+.hero-overlay.is-tags .hl-lead,
+.hero-overlay.is-tags .hl-tick,
+.hero-overlay.is-tags .hl-head,
+.hero-overlay.is-tags .hl-sub,
+.hero-overlay.is-tags .hl-bom ul { display: none; }
+.hero-overlay.is-tags .hl-bom { --name-size: 1.2rem; }
+.hero-overlay.is-tags .hl-bom .hl-card {
+  top: -14px;
+  padding: 7px 10px 8px;
+  background: color-mix(in srgb, var(--tone-bg) 82%, transparent);
+  border-left: 1px solid var(--schem-2);
+  transform: translate3d(-6px, 0, 0);
+}
+.hero-overlay.is-tags .hl-bom.is-on .hl-card { transform: none; }
+.hero-overlay.is-tags .hl-kicker { gap: 9px; }
+.hero-overlay.is-tags .hl-name { text-shadow: 0 0 18px rgba(142, 162, 255, 0.45); }
+.hero-overlay.is-tags .hl-tag-item {
+  display: block;
+  margin-top: 6px;
+  margin-left: calc(0.62rem * 1.56 + 9px);
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 0.56rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--tone-fg-2);
 }
 
 /* ─── The lens, inside the 3D ─── */
@@ -560,7 +580,9 @@
 .hero-lens-tick.b { left: 50%; bottom: -12px; width: 1px; height: 9px; }
 .hero-lens-tick.l { top: 50%; left: -12px; width: 9px; height: 1px; }
 .hero-lens-tick.r { top: 50%; right: -12px; width: 9px; height: 1px; }
-/* Under the ring, centred, on its own ground: it reads over the system. */
+/* Under the ring, centred, on its own ground: it reads over the system.
+   Only while the visitor holds the lens (not in its demonstration), and
+   over the ring when under it would land on the copy or the rail. */
 .hero-lens-read {
   position: absolute;
   left: 50%;
@@ -577,4 +599,11 @@
   letter-spacing: 0.16em;
   text-transform: uppercase;
   text-shadow: 0 0 10px rgba(142, 162, 255, 0.55);
+  opacity: 0;
+  transition: opacity 0.3s var(--ease-io);
+}
+.hero-lens.is-reading .hero-lens-read { opacity: 1; }
+.hero-lens.is-above .hero-lens-read {
+  top: auto;
+  bottom: calc(100% + 16px);
 }

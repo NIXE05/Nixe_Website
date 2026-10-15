@@ -40,7 +40,13 @@ export const KIND = {
   SCAN: 6,
   /** Dimension lines. Construction, but solid. */
   DIM: 7,
+  /** The mark's own construction, drafted round the X as the dive arrives:
+   *  guides, the cap and stem dimensions, the angle. Drawn in by `order`. */
+  MARK: 8,
 } as const;
+
+/** What a solid face is, which decides its material. */
+export const FACE = { PLATFORM: 0, TILE: 1, PLINTH: 2, BASTION: 3, CORE: 4 } as const;
 
 export const SPIN = { NONE: 0, RING_A: 1, RING_B: 2, RING_C: 3, CORE: 4, GRAPH: 5 } as const;
 
@@ -66,6 +72,11 @@ const RING_A = 2.62;
 /** Half-size of the fill front's frame (a little bigger than a platform). */
 export const SCAN_HALF = SLAB + 0.3;
 
+/** The fill plane's run, from just under the base to just over the tallest
+ *  product tile (each relative to its own layer's height). */
+export const FILL_FROM = -THICK * 0.7 - 0.08;
+export const FILL_TO = TOP + 0.62 + 0.08;
+
 /** Vertical offset of each layer for an explode amount in [0, 1]. */
 export function layerOffsets(explode: number): [number, number, number, number] {
   const g = GAP_TIGHT + (GAP_OPEN - GAP_TIGHT) * explode;
@@ -87,9 +98,11 @@ export type Seg = {
   duty: number;
   /** Distance along the polyline at `a`, so dashes run continuously. */
   along: number;
+  /** MARK only: when in the finale this line is drawn (0 → 1). */
+  order: number;
 };
 
-export type Box = { l: number; c: V3; s: V3; tone: number };
+export type Box = { l: number; c: V3; s: V3; tone: number; kind: number };
 export type Waypoint = { l: number; p: V3; spin?: number };
 /** A point the DOM labels hang from. With `l2`/`p2` it is the midpoint of two
  *  points on different layers (a dimension that stretches with the explode). */
@@ -113,6 +126,7 @@ class Builder {
       dash: o.dash ?? 0,
       duty: o.duty ?? 0.5,
       along: o.along ?? along,
+      order: o.order ?? 0,
     });
   }
 
@@ -210,6 +224,10 @@ export const X_OUTLINE_MARK = xOutlineMarkUnits();
 /** Mark units → u, centred on the X's node, y up. */
 const XS = CORE_H / 100;
 export const X_DEPTH = STEM * XS;
+/** A point in mark units (y down, cap band 0–100) on the X's plane at depth `z`. */
+export function markPt(xm: number, ym: number, z: number): V3 {
+  return [(xm - X_NODE.x) * XS, (X_NODE.y - ym) * XS + CORE_Y, z];
+}
 export const X_OUTLINE: [number, number][] = X_OUTLINE_MARK.map(([x, y]) => [
   (x - X_NODE.x) * XS,
   (X_NODE.y - y) * XS,
@@ -297,8 +315,8 @@ export const LAYER_ITEMS: readonly (readonly string[])[] = [
 ];
 
 /** Product tiles: a 3 × 3 board of modules of different heights. */
-const TILE = 1.34;
-const PITCH = 1.68;
+export const TILE = 1.34;
+export const PITCH = 1.68;
 const TILE_H = [0.2, 0.46, 0.3, 0.62, 0.34, 0.24, 0.52, 0.28, 0.4];
 
 /** Intelligence graph nodes, inside the dome. [radius, angle°, height above TOP] */
@@ -325,7 +343,7 @@ export function buildSystem(lite: boolean): SystemModel {
      on every platform, which is also where its centre is). */
   for (const l of [LAYER.SEC, LAYER.INT, LAYER.PRO]) {
     const thick = l === LAYER.SEC ? THICK * 1.4 : THICK;
-    boxes.push({ l, c: [0, 0, 0], s: [S * 2, thick, S * 2], tone: 1 });
+    boxes.push({ l, c: [0, 0, 0], s: [S * 2, thick, S * 2], tone: 1, kind: FACE.PLATFORM });
     B.box([0, 0, 0], [S * 2, thick, S * 2], { l, w: 1.15 });
     const y = thick / 2 + 0.004;
     const k = S - 0.2;
@@ -357,7 +375,7 @@ export function buildSystem(lite: boolean): SystemModel {
   B.circle(yS, 1.2, lite ? 36 : 54, { l: 0, spin: SPIN.RING_C, w: 1.1, dash: (2 * Math.PI * 1.2) / 6, duty: 0.8 });
   // Keyed core: a plinth with a keyhole on top.
   const ph = 0.42;
-  boxes.push({ l: 0, c: [0, yS + ph / 2, 0], s: [0.92, ph, 0.92], tone: 1.2 });
+  boxes.push({ l: 0, c: [0, yS + ph / 2, 0], s: [0.92, ph, 0.92], tone: 1.2, kind: FACE.PLINTH });
   B.box([0, yS + ph / 2, 0], [0.92, ph, 0.92], { l: 0, w: 1.1 });
   const yk = yS + ph + 0.004;
   B.circle(yk, 0.13, 20, { l: 0, w: 1.2 });
@@ -365,7 +383,7 @@ export function buildSystem(lite: boolean): SystemModel {
   // Bastions at the corners: the risers' feet.
   for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
     const c: V3 = [sx * RISER, yS + 0.25, sz * RISER];
-    boxes.push({ l: 0, c, s: [0.42, 0.5, 0.42], tone: 1.1 });
+    boxes.push({ l: 0, c, s: [0.42, 0.5, 0.42], tone: 1.1, kind: FACE.BASTION });
     B.box(c, [0.42, 0.5, 0.42], { l: 0, w: 0.95 });
   }
 
@@ -447,6 +465,80 @@ export function buildSystem(lite: boolean): SystemModel {
     });
   }
 
+  /* ── The finale: the X drafted again, round itself, in the cold open's
+     vocabulary. When the dive arrives square on to the X, its construction
+     from lib/mark.ts runs out in this order: cap line, baseline, waist, the
+     node's vertical, the skeleton, the cap height, the stem, the angle. All
+     in mark units, so it is the mark's own geometry. Guides sit just behind
+     the X (it stands in front of its drawing); dimensions just in front. ── */
+  const zb = -X_DEPTH / 2 - 0.03;
+  const zt = X_DEPTH / 2 + 0.03;
+  const fin = { l: 1, spin: SPIN.CORE, kind: KIND.MARK };
+  const NX = X_NODE.x;
+  const NY = X_NODE.y;
+  // Guides run out from the node's vertical, both ways, well past the frame.
+  const REACH = 260;
+  ([[0, 0, 1], [100, 0.07, 1], [50, 0.14, 0.55]] as const).forEach(([ym, order, w]) => {
+    for (const dir of [-1, 1]) {
+      B.seg(markPt(NX, ym, zb), markPt(NX + dir * REACH, ym, zb), { ...fin, order, w, dash: ym === NY ? 0.06 : 0, duty: 0.5 });
+    }
+  });
+  for (const yEnd of [-52, 152]) B.seg(markPt(NX, NY, zb), markPt(NX, yEnd, zb), { ...fin, order: 0.2, w: 0.6 });
+  // The skeleton: centre-lines that overshoot the cap band, as drafted.
+  INK.filter((s) => s.letter === 2).forEach((s, i) => {
+    const [x0, y0, x1, y1] = s.d.match(/[\d.-]+/g)!.map(Number);
+    B.seg(markPt(x0, y0, 0), markPt(x1, y1, 0), { ...fin, order: 0.27 + i * 0.05, w: 0.85 });
+  });
+  // Cap height, on the left: the dimension line, its extension lines out
+  // from the X's own extent, and oblique ticks.
+  const capX = 140;
+  const xLeft = X_OUTLINE_MARK.reduce((m, [x]) => Math.min(m, x), Infinity);
+  // (Dimensions hang in front of everything: duty > 1 flags them, see
+  // LINE_VERT.)
+  const dim = { ...fin, duty: 2 };
+  for (const ym of [0, 100]) {
+    B.seg(markPt(xLeft - 5, ym, zt), markPt(capX - 7, ym, zt), { ...dim, order: 0.38, w: 0.6 });
+    B.seg(markPt(capX - 3.5, ym + 3.5, zt), markPt(capX + 3.5, ym - 3.5, zt), { ...dim, order: 0.47, w: 1.1 });
+  }
+  B.seg(markPt(capX, 0, zt), markPt(capX, 100, zt), { ...dim, order: 0.42, w: 0.95 });
+  // The stem: bar 2's width, dimensioned square to the bar beyond its upper
+  // terminal. Extension lines run up its two edges from the cap line.
+  const [s0x, s0y, s1x, s1y] = INK.filter((s) => s.letter === 2)[1].d.match(/[\d.-]+/g)!.map(Number);
+  const bl = Math.hypot(s1x - s0x, s1y - s0y);
+  const bd = [(s1x - s0x) / bl, (s1y - s0y) / bl] as const; // down the bar
+  const bn = [-bd[1], bd[0]] as const; // across it
+  const along = (s: number, k: number): [number, number] => [s0x + bd[0] * s + bn[0] * k, s0y + bd[1] * s + bn[1] * k];
+  const half = STEM / 2;
+  const DIM_S = -11;
+  for (const k of [half, -half]) {
+    const sCap = (0 - s0y - bn[1] * k) / bd[1]; // where this edge crosses the cap line
+    const [ax, ay] = along(sCap - 3, k);
+    const [bx, by] = along(DIM_S - 4, k);
+    B.seg(markPt(ax, ay, zt), markPt(bx, by, zt), { ...dim, order: 0.5, w: 0.6 });
+    const [tx, ty] = along(DIM_S, k);
+    const tk = [(bd[0] + bn[0]) * 2.6, (bd[1] + bn[1]) * 2.6];
+    B.seg(markPt(tx - tk[0], ty - tk[1], zt), markPt(tx + tk[0], ty + tk[1], zt), { ...dim, order: 0.58, w: 1.1 });
+  }
+  {
+    const [ax, ay] = along(DIM_S, half);
+    const [bx, by] = along(DIM_S, -half);
+    B.seg(markPt(ax, ay, zt), markPt(bx, by, zt), { ...dim, order: 0.54, w: 0.95 });
+  }
+  // The angle: 32.6° between the node's vertical and bar 2's lower arm,
+  // on an arc below the baseline (where the cold open put it).
+  const ARC_R = 74;
+  const ang = Math.atan2(-bd[0], bd[1]);
+  B.seg(markPt(NX + bd[0] * 56, NY + bd[1] * 56, zt), markPt(NX + bd[0] * 90, NY + bd[1] * 90, zt), { ...dim, order: 0.62, w: 0.6 });
+  B.seg(markPt(NX, NY + 56, zt), markPt(NX, NY + 90, zt), { ...dim, order: 0.62, w: 0.6 });
+  {
+    const pts: V3[] = [];
+    for (let i = 0; i <= 14; i++) {
+      const a = (ang * i) / 14;
+      pts.push(markPt(NX - Math.sin(a) * ARC_R, NY + Math.cos(a) * ARC_R, zt));
+    }
+    B.poly(pts, false, { ...dim, order: 0.66, w: 0.95 });
+  }
+
   /* ── 03 PRODUCT: a board of tiles ── */
   const yP = TOP;
   const tiles: { c: V3; h: number }[] = [];
@@ -455,7 +547,7 @@ export function buildSystem(lite: boolean): SystemModel {
     for (const gx of [-1, 0, 1]) {
       const h = TILE_H[ti++];
       const c: V3 = [gx * PITCH, yP + h / 2, gz * PITCH];
-      boxes.push({ l: 2, c, s: [TILE, h, TILE], tone: 1.15 });
+      boxes.push({ l: 2, c, s: [TILE, h, TILE], tone: 1.15, kind: FACE.TILE });
       B.box(c, [TILE, h, TILE], { l: 2, w: 1 });
       tiles.push({ c, h });
     }
@@ -618,6 +710,12 @@ export function buildSystem(lite: boolean): SystemModel {
     tls: at(0, [RISER, yS + 1.2, RISER]),
     mtls: at(1, [-RISER, TOP + 0.9, RISER]),
     trace: { l: 0, p: [0, THICK * 0.7, 0], l2: 1, p2: [0, -TOP, 0] },
+    // The finale's dimension readouts, on the X's own plane.
+    finCap: at(1, markPt(capX - 10, 50, zt), SPIN.CORE),
+    finStem: at(1, markPt(...along(DIM_S - 2, half + 7), zt), SPIN.CORE),
+    finAngle: at(1, markPt(NX - Math.sin(ang / 2) * (ARC_R + 14), NY + Math.cos(ang / 2) * (ARC_R + 14), zt), SPIN.CORE),
+    finTitle: at(1, markPt(capX - 7, -14, zt), SPIN.CORE),
+    finNode: at(1, markPt(NX, NY, zt), SPIN.CORE),
   };
 
   return { segs: B.segs, boxes, routes, nodes, anchors };

@@ -48,23 +48,25 @@ export const HERO_H1_STYLE: CSSProperties = {
 /**
  * What the lens finds when it passes over a module: the architecture the
  * headline is talking about. The same vocabulary the v2 hero lens carried.
+ * `xr` marks the ten that X-ray names all at once (fifteen at once stack up
+ * into an unreadable column).
  */
-export const HERO_NOTES: { anchor: string; text: string }[] = [
-  { anchor: "waf", text: "Edge · WAF" },
-  { anchor: "authz", text: "Identity · AuthZ" },
+export const HERO_NOTES: { anchor: string; text: string; xr?: boolean }[] = [
+  { anchor: "waf", text: "Edge · WAF", xr: true },
+  { anchor: "authz", text: "Identity · AuthZ", xr: true },
   { anchor: "priv", text: "Least privilege" },
-  { anchor: "audit", text: "Audit log · append-only" },
-  { anchor: "aes", text: "AES-256 · encrypted at rest" },
-  { anchor: "guard", text: "Guardrails" },
-  { anchor: "model", text: "Model" },
+  { anchor: "audit", text: "Audit log · append-only", xr: true },
+  { anchor: "aes", text: "AES-256 · encrypted at rest", xr: true },
+  { anchor: "guard", text: "Guardrails", xr: true },
+  { anchor: "model", text: "Model", xr: true },
   { anchor: "retrieval", text: "Retrieval" },
-  { anchor: "vector", text: "Vector store" },
-  { anchor: "eval", text: "Eval harness" },
-  { anchor: "app", text: "App service" },
+  { anchor: "vector", text: "Vector store", xr: true },
+  { anchor: "eval", text: "Eval harness", xr: true },
+  { anchor: "app", text: "App service", xr: true },
   { anchor: "user", text: "User" },
   { anchor: "tls", text: "TLS 1.3" },
   { anchor: "mtls", text: "mTLS" },
-  { anchor: "trace", text: "Every decision · traceable" },
+  { anchor: "trace", text: "Every decision · traceable", xr: true },
 ];
 
 /* ─── The X, where the cold open left it ─────────────────────── */

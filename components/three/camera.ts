@@ -114,12 +114,20 @@ export function posesFor(w: number, h: number, vw = w): Poses {
   const portrait = isPortrait(w, h);
   const core: V3 = [0, CORE_Y, 0];
 
+  // Upright, the system stands above the copy: a tablet has the height for
+  // a bigger one than a phone.
+  const tall = portrait && w >= 600;
+  // A narrow landscape screen (a small laptop, a tablet on its side) keeps
+  // the system a little smaller and further right, clear of the copy.
+  const narrow = clamp01((1280 - w) / 320);
   const restBase = portrait
-    ? { t: [0, 0.35, 0] as V3, theta: 38 * D, phi: 19 * D, fov: 34, ppx: 0.5, ppy: 0.27 }
-    : { t: [0, 0.3, 0] as V3, theta: 38 * D, phi: 16.5 * D, fov: 30, ppx: 0.715, ppy: 0.56 };
+    ? { t: [0, 0.35, 0] as V3, theta: 38 * D, phi: 19 * D, fov: 34, ppx: 0.5, ppy: tall ? 0.29 : 0.27 }
+    : { t: [0, 0.3, 0] as V3, theta: 38 * D, phi: 16.5 * D, fov: 30, ppx: 0.715 + 0.03 * narrow, ppy: 0.56 };
   const rest: Pose = {
     ...restBase,
-    dist: portrait ? fit(restBase, w, h, 0, w * 0.86, h * 0.33) : fit(restBase, w, h, 0, w * 0.54, h * 0.68),
+    dist: portrait
+      ? fit(restBase, w, h, 0, w * 0.86, h * (tall ? 0.42 : 0.33))
+      : fit(restBase, w, h, 0, w * (0.54 - 0.05 * narrow), h * 0.68),
   };
 
   const openBase = portrait
@@ -132,12 +140,16 @@ export function posesFor(w: number, h: number, vw = w): Poses {
 
   // The dive ends square on to the X, centred and filling most of the
   // frame: the mark the cold open started from, now at the system's core.
+  // The X takes under half the frame's height: its construction is drafted
+  // round it, guides to dimensions, so it needs the room. Upright, the
+  // width decides: the drawing spans about twice the X's cap height.
   const diveFov = 38;
+  const capFrac = portrait ? Math.min(0.3, (w * 0.46) / h) : 0.44;
   const dive: Pose = {
     t: core,
     theta: open.theta + 28 * D,
-    phi: 2 * D,
-    dist: CORE_H / ((portrait ? 0.4 : 0.62) * 2 * Math.tan((diveFov * D) / 2)) + X_DEPTH / 2,
+    phi: 3 * D,
+    dist: CORE_H / (capFrac * 2 * Math.tan((diveFov * D) / 2)) + X_DEPTH / 2,
     fov: diveFov,
     ppx: 0.5,
     ppy: 0.5,
