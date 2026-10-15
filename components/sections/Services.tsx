@@ -10,38 +10,46 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Plate } from "@/components/Plate";
-import { DraftHeadline } from "@/components/schematic/DraftHeadline";
+import { Motif, MotifStage } from "@/components/ServiceMotif";
+import { GiantTitle } from "@/components/services/GiantTitle";
 import { scrollToY } from "@/lib/scroll";
-import {
-  MotifAI,
-  MotifApps,
-  MotifSecurity,
-} from "@/components/ServiceMotif";
 
+/**
+ * 02 · Services, the pinned set piece, on the night plate.
+ *
+ * Each practice takes the whole plate: its name drafted edge to edge at
+ * 12-14vw, and a luminous assembly behind it that the visitor's scroll
+ * builds (components/ServiceMotif.tsx). A scan line sweeps the plate at each
+ * handover.
+ *
+ * `em` is each title's advance width in ems at -0.04em tracking (Plus
+ * Jakarta Sans 800, measured in the browser), which is what lets GiantTitle
+ * fit it to the plate's width in CSS alone. Re-measure if a title changes.
+ */
 const SERVICES = [
   {
     num: "01",
     title: "Cybersecurity",
+    em: 7.77,
     lede: "Security designed from the ground up, not bolted on after.",
     body: "We architect, audit, and harden systems for teams who ship without compromise. Threat models that reflect how your product actually works, and reviews that end in fixes rather than findings.",
     tags: ["Architecture Review", "Threat Modeling", "Cloud Audits"],
-    Motif: MotifSecurity,
   },
   {
     num: "02",
     title: "AI Consulting",
+    em: 7.314,
     lede: "Intelligent systems built with intent.",
     body: "From strategy to hands-on LLM engineering: evaluation harnesses, retrieval that holds up, and guardrails that survive contact with real users. AI that works in production, responsibly.",
     tags: ["AI Strategy", "LLM Integration", "Responsible Deployment"],
-    Motif: MotifAI,
   },
   {
     num: "03",
     title: "Applications",
+    em: 6.944,
     lede: "Native iOS apps built with precision.",
     body: "SwiftUI-first, performance-conscious, designed to feel inevitable. We take products from concept through App Store review, and stay for the version that matters.",
     tags: ["iOS / Swift", "SwiftUI", "Product Engineering"],
-    Motif: MotifApps,
   },
 ] as const;
 
@@ -50,18 +58,18 @@ const COUNT = SERVICES.length;
  * Panel visibility as a function of distance (in panel units) from its centre:
  * fully opaque within HOLD, gone by FADE_END. The two windows are complementary
  * rather than overlapping — both panels share the same left column, so any
- * simultaneous visibility renders two headlines on top of each other. Keeping
- * the ramp short (0.1 of a panel ≈ 90px of scroll) makes the handover read as a
- * cut rather than a gap.
+ * simultaneous visibility renders two headlines on top of each other. That now
+ * holds for the giant titles too, which share the full width. Keeping the ramp
+ * short (0.1 of a panel ≈ 70px of scroll) makes the handover read as a cut
+ * rather than a gap.
  */
 const HOLD = 0.4;
 const FADE_END = 0.5;
 /**
- * The motif column has no such constraint: the diagrams sit in their own column
- * and are line art at low alpha, so two can overlap for a moment without a
- * mess. They dissolve over a longer ramp than the copy, which makes the
- * handover read as a turn of the page rather than a hard cut of everything at
- * once. The copy still cuts.
+ * The motifs have no such constraint: they are luminous line art on one
+ * canvas, so two can overlap for a moment without a mess. They dissolve over
+ * a longer ramp than the copy, which makes the handover read as a turn of the
+ * page rather than a hard cut of everything at once. The copy still cuts.
  */
 const MOTIF_HOLD = 0.25;
 const MOTIF_FADE_END = 0.75;
@@ -71,11 +79,15 @@ const PANEL_VH = 80;
 
 type Service = (typeof SERVICES)[number];
 
+/** Annotation on the dimension line above each giant title. */
+const titleLabel = (s: Service) => `${s.num} · ${s.title.toUpperCase()} · JAKARTA 800 · −40`;
+
 /**
  * One pinned panel. Each computes its own scroll-driven opacity/offset from the
- * shared track progress, so the panels cut through the ink plate rather than
+ * shared track progress, so the panels cut through the plate rather than
  * cross-dissolving into a muddy overlap: at the midpoint between two panels
- * both are at zero and the plate reads as empty for an instant.
+ * both are at zero and the plate reads as empty for an instant, which is the
+ * moment the scan line crosses it.
  */
 function Panel({
   service,
@@ -99,111 +111,62 @@ function Panel({
     ],
     [0, 1, 1, 0],
   );
-  const motifOpacity = useTransform(
-    progress,
-    [
-      (index - MOTIF_FADE_END) / span,
-      (index - MOTIF_HOLD) / span,
-      (index + MOTIF_HOLD) / span,
-      (index + MOTIF_FADE_END) / span,
-    ],
-    [0, 1, 1, 0],
-  );
   const y = useTransform(
     progress,
     [(index - 1) / span, (index + 1) / span],
     [64, -64],
   );
-  // The diagram drifts at half the copy's rate, so the two columns separate in
-  // depth instead of moving as one slab.
-  const motifY = useTransform(
+  // The giant title trucks sideways a little against the copy's vertical
+  // drift, so the plate has a camera move rather than a slab sliding by.
+  const x = useTransform(
     progress,
     [(index - 1) / span, (index + 1) / span],
-    [28, -28],
+    [56, -56],
   );
-
-  const { Motif } = service;
 
   return (
     <motion.div
-      className="absolute inset-0 flex items-center"
+      className="absolute inset-0"
       style={{ pointerEvents: isActive ? "auto" : "none" }}
       aria-hidden={!isActive}
     >
-      <div className="w-full grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-12 xl:gap-20 items-center">
-        {/* Copy */}
-        <motion.div style={{ opacity, y }}>
-          <div
-            className="mono-label mb-6"
-            style={{ color: "var(--tone-fg-3)" }}
-          >
-            {service.num} / Practice
-          </div>
-
-          {/* Re-plotted every time this panel takes over the plate. */}
-          <DraftHeadline
-            as="h3"
-            lines={[service.title]}
-            lh={0.94}
+      {/* The title first in the DOM (it is the heading); it sits at the foot
+          of the stage, in front of the assembly. */}
+      <div data-svc-titlewrap className="absolute inset-x-0 bottom-0 z-[2] px-6 md:px-10 pb-[1.6vh]">
+        {/* Own layer: Framer moves and fades it on every scroll frame, and as
+            a plain child of the sticky stage it would re-rasterise the giant
+            glowing word each time. */}
+        <motion.div style={{ opacity, x, willChange: "transform, opacity" }}>
+          <GiantTitle
+            text={service.title}
+            em={service.em}
+            label={titleLabel(service)}
             active={isActive}
             replay
-            amount={0.1}
-            className="uppercase mb-7"
-            style={{
-              fontFamily: "var(--font-jakarta), system-ui, sans-serif",
-              fontSize: "clamp(2.4rem, 5.2vw, 5.4rem)",
-              fontWeight: 800,
-              letterSpacing: "-0.035em",
-              color: "var(--tone-fg)",
-            }}
+            cap="23vh"
           />
-
-          <p
-            className="mb-5 max-w-[34ch]"
-            style={{
-              fontSize: "clamp(1.05rem, 1.5vw, 1.35rem)",
-              lineHeight: 1.45,
-              color: "var(--tone-fg)",
-            }}
-          >
-            {service.lede}
-          </p>
-
-          <p
-            className="mb-10 max-w-[46ch] leading-relaxed"
-            style={{ fontSize: "0.98rem", color: "var(--tone-fg-2)" }}
-          >
-            {service.body}
-          </p>
-
-          <ul className="flex flex-wrap gap-2 list-none p-0 m-0">
-            {service.tags.map((tag) => (
-              <li
-                key={tag}
-                className="mono-label px-3 py-2"
-                style={{
-                  color: "var(--tone-fg-2)",
-                  border: "1px solid var(--tone-line)",
-                }}
-              >
-                {tag}
-              </li>
-            ))}
-          </ul>
         </motion.div>
+      </div>
 
-        {/* Motif */}
-        <motion.div
-          className="hidden lg:flex items-center justify-center"
-          style={{ opacity: motifOpacity, y: motifY }}
-        >
-          <div
-            className="relative w-full"
-            style={{ maxWidth: 440, aspectRatio: "1 / 1" }}
+      <div data-svc-copywrap className="absolute inset-x-0 top-0 z-[3] px-6 md:px-10 pt-[4.5vh]">
+        <div className="max-w-[1440px] mx-auto">
+          <motion.div
+            data-svc-copy
+            className="svc-copy"
+            style={{ opacity, y, willChange: "transform, opacity" }}
           >
-            <Motif />
-          </div>
-        </motion.div>
+            <div className="mono-label svc-num mb-6">{service.num} / Practice</div>
+            <p className="svc-lede mb-5">{service.lede}</p>
+            <p className="svc-body mb-8">{service.body}</p>
+            <ul className="flex flex-wrap gap-2 list-none p-0 m-0">
+              {service.tags.map((tag) => (
+                <li key={tag} className="mono-label svc-tag px-3 py-2">
+                  {tag}
+                </li>
+              ))}
+            </ul>
+          </motion.div>
+        </div>
       </div>
     </motion.div>
   );
@@ -249,7 +212,10 @@ export function Services() {
       const t = e.target as HTMLElement | null;
       if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
       const r = el.getBoundingClientRect();
-      if (r.top > 0 || r.bottom < window.innerHeight) return;
+      // A couple of pixels of slack: a jump lands on the track's last panel
+      // with its bottom a fraction of a pixel above the fold, and without it
+      // the keys would give up exactly where they had just arrived.
+      if (r.top > 2 || r.bottom < window.innerHeight - 2) return;
       if (e.key === "ArrowRight" || e.key === "ArrowDown") {
         if (active >= COUNT - 1) return; // let the page scroll on
         e.preventDefault();
@@ -265,27 +231,39 @@ export function Services() {
   }, [active, jumpTo]);
 
   return (
-    <Plate id="services" tone="ink" bare pinned>
-      <div className="blueprint-dot absolute inset-0 pointer-events-none opacity-70" />
+    <Plate id="services" tone="night" bare pinned>
+      {/* Without JS the titles would stay behind their wipes. */}
+      <noscript
+        dangerouslySetInnerHTML={{
+          __html:
+            "<style>.gt-wipe,.gt-wipe-in,.gt-g,.gt-dim-rule{transform:none!important}.gt-wipe-outline,.gt-headtrack{display:none!important}.gt-dim-label{opacity:1!important}</style>",
+        }}
+      />
 
       {/* ── Desktop: the plate pins and the panels advance ── */}
       <div
         ref={trackRef}
+        data-svc-track
         className="hidden md:block relative"
         style={{ height: `${COUNT * PANEL_VH}vh` }}
       >
-        <div className="sticky top-0 h-dvh overflow-hidden flex flex-col">
+        <div className="svc-stage sticky top-0 h-dvh flex flex-col">
+          <div className="svc-atmos" aria-hidden />
+          <MotifStage
+            trackRef={trackRef}
+            count={COUNT}
+            hold={MOTIF_HOLD}
+            fadeEnd={MOTIF_FADE_END}
+          />
+
           {/* Header rail — persists across every panel */}
-          <div className="px-6 md:px-10 pt-28 shrink-0">
-            <div className="max-w-[1440px] mx-auto">
+          <div className="relative z-[4] px-6 md:px-10 pt-28 shrink-0">
+            <div data-svc-head className="max-w-[1440px] mx-auto">
               <div
                 className="flex items-baseline justify-between gap-6 pb-4"
                 style={{ borderBottom: "1px solid var(--tone-line)" }}
               >
-                <span
-                  className="mono-label"
-                  style={{ color: "var(--tone-fg-3)" }}
-                >
+                <span className="mono-label" style={{ color: "var(--schem)" }}>
                   02 / Services
                 </span>
                 <span
@@ -303,17 +281,11 @@ export function Services() {
                       aria-selected={i === active}
                       aria-label={`${s.num} ${s.title}`}
                       onClick={() => jumpTo(i)}
-                      className="group/dash flex h-6 items-center px-1"
+                      className="svc-tab flex h-6 items-center px-1"
                     >
                       <span
-                        className="block h-[2px]"
-                        style={{
-                          width: i === active ? 28 : 12,
-                          background:
-                            i === active ? "var(--tone-fg)" : "var(--tone-fg-4)",
-                          transition:
-                            "width 0.5s var(--ease-out), background-color 0.4s",
-                        }}
+                        className="svc-tab-dash block h-[2px]"
+                        style={{ width: i === active ? 28 : 12 }}
                       />
                     </button>
                   ))}
@@ -323,63 +295,43 @@ export function Services() {
           </div>
 
           {/* Panel stage */}
-          <div className="relative flex-1 px-6 md:px-10">
-            <div className="relative h-full max-w-[1440px] mx-auto">
-              {/* Ghost numeral behind the stage */}
-              <div
-                aria-hidden
-                className="absolute pointer-events-none select-none"
-                style={{
-                  right: "-1.5%",
-                  bottom: "-8%",
-                  fontFamily: "var(--font-jakarta), system-ui, sans-serif",
-                  fontSize: "clamp(12rem, 26vw, 28rem)",
-                  fontWeight: 800,
-                  lineHeight: 0.8,
-                  letterSpacing: "-0.06em",
-                  color: "var(--tone-fg)",
-                  opacity: 0.035,
-                }}
-              >
-                {SERVICES[active].num}
-              </div>
-
-              {SERVICES.map((s, i) => (
-                <Panel
-                  key={s.num}
-                  service={s}
-                  index={i}
-                  progress={scrollYProgress}
-                  isActive={active === i}
-                />
-              ))}
-            </div>
+          <div className="relative z-[3] flex-1">
+            {SERVICES.map((s, i) => (
+              <Panel
+                key={s.num}
+                service={s}
+                index={i}
+                progress={scrollYProgress}
+                isActive={active === i}
+              />
+            ))}
           </div>
 
-          {/* Footer rail */}
-          <div className="px-6 md:px-10 pb-10 shrink-0">
-            <div className="max-w-[1440px] mx-auto">
+          {/* Footer rail. The bottom-left corner belongs to the ScrollHUD, so
+              the progress rule sits with the "Next" control on the right. */}
+          <div className="relative z-[4] px-6 md:px-10 pb-10 shrink-0">
+            <div data-svc-foot className="max-w-[1440px] mx-auto">
               <div
-                className="flex items-center justify-between gap-6 pt-5"
+                className="flex items-center justify-end gap-6 pt-5"
                 style={{ borderTop: "1px solid var(--tone-line)" }}
               >
+                <span className="mono-label hidden lg:block" style={{ color: "var(--tone-fg-4)" }}>
+                  {SERVICES[active].num} / 0{COUNT}
+                </span>
                 <div
-                  className="relative h-[2px] flex-1 max-w-[240px]"
+                  className="relative h-[2px] w-[160px] lg:w-[220px] shrink-0"
                   style={{ background: "var(--tone-line)" }}
                 >
                   <motion.span
-                    className="absolute inset-y-0 left-0 w-full origin-left block"
-                    style={{ background: "var(--tone-fg)", scaleX: railScale }}
+                    className="svc-rail-fill absolute inset-y-0 left-0 w-full origin-left block"
+                    style={{ scaleX: railScale }}
                   />
                 </div>
                 {active < COUNT - 1 ? (
                   <button
                     type="button"
                     onClick={() => jumpTo(active + 1)}
-                    className="group/next mono-label flex items-center gap-2"
-                    style={{ color: "var(--tone-fg-3)", transition: "color 0.3s" }}
-                    onMouseEnter={(e) => (e.currentTarget.style.color = "var(--tone-fg)")}
-                    onMouseLeave={(e) => (e.currentTarget.style.color = "var(--tone-fg-3)")}
+                    className="svc-next group/next mono-label flex items-center gap-2"
                   >
                     Next: {SERVICES[active + 1].title}
                     <span aria-hidden className="inline-block transition-transform duration-300 group-hover/next:translate-x-1">→</span>
@@ -396,12 +348,12 @@ export function Services() {
       </div>
 
       {/* ── Mobile: no pinning; the panels simply stack ── */}
-      <div className="md:hidden px-6 py-24">
+      <div className="md:hidden svc-mobile px-6 py-24">
         <div
           className="flex items-baseline justify-between gap-6 pb-4"
           style={{ borderBottom: "1px solid var(--tone-line)" }}
         >
-          <span className="mono-label" style={{ color: "var(--tone-fg-3)" }}>
+          <span className="mono-label" style={{ color: "var(--schem)" }}>
             02 / Services
           </span>
           <span className="mono-label" style={{ color: "var(--tone-fg-4)" }}>
@@ -416,63 +368,31 @@ export function Services() {
           A small number of engagements per quarter. Depth over volume.
         </p>
 
-        <div className="flex flex-col gap-16">
-          {SERVICES.map((s) => (
-            <motion.div
-              key={s.num}
-              initial={{ opacity: 0, y: 28 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-60px" }}
-              transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-              style={{ borderTop: "1px solid var(--tone-line)" }}
-              className="pt-8"
-            >
-              <div
-                className="mono-label mb-5"
-                style={{ color: "var(--tone-fg-3)" }}
-              >
-                {s.num} / Practice
+        <div className="flex flex-col gap-20">
+          {SERVICES.map((s, i) => (
+            <div key={s.num} style={{ borderTop: "1px solid var(--tone-line)" }} className="pt-8">
+              <div className="mono-label svc-num mb-6">{s.num} / Practice</div>
+              <GiantTitle text={s.title} em={s.em} label={`${s.num} · ${s.title.toUpperCase()}`} />
+              <div className="svc-motif-bleed -mx-6 my-6">
+                <Motif index={i} />
               </div>
-              <DraftHeadline
-                as="h3"
-                lines={[s.title]}
-                lh={0.95}
-                className="uppercase mb-5"
-                style={{
-                  fontFamily: "var(--font-jakarta), system-ui, sans-serif",
-                  fontSize: "clamp(2rem, 11vw, 3rem)",
-                  fontWeight: 800,
-                  letterSpacing: "-0.03em",
-                  color: "var(--tone-fg)",
-                }}
-              />
-              <p
-                className="mb-4"
-                style={{ fontSize: "1.05rem", color: "var(--tone-fg)" }}
+              <motion.div
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-60px" }}
+                transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
               >
-                {s.lede}
-              </p>
-              <p
-                className="mb-7 leading-relaxed"
-                style={{ fontSize: "0.95rem", color: "var(--tone-fg-2)" }}
-              >
-                {s.body}
-              </p>
-              <ul className="flex flex-wrap gap-2 list-none p-0 m-0">
-                {s.tags.map((tag) => (
-                  <li
-                    key={tag}
-                    className="mono-label px-3 py-2"
-                    style={{
-                      color: "var(--tone-fg-2)",
-                      border: "1px solid var(--tone-line)",
-                    }}
-                  >
-                    {tag}
-                  </li>
-                ))}
-              </ul>
-            </motion.div>
+                <p className="svc-lede mb-4">{s.lede}</p>
+                <p className="svc-body mb-7">{s.body}</p>
+                <ul className="flex flex-wrap gap-2 list-none p-0 m-0">
+                  {s.tags.map((tag) => (
+                    <li key={tag} className="mono-label svc-tag px-3 py-2">
+                      {tag}
+                    </li>
+                  ))}
+                </ul>
+              </motion.div>
+            </div>
           ))}
         </div>
       </div>
