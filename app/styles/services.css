@@ -8,8 +8,13 @@
 
 /* ─── Stage ─────────────────────────────────────────────────── */
 
-/* `clip`, not `hidden`: no scroll container, nothing for sticky to trip on. */
-.svc-stage { overflow: clip; }
+/* `clip`, not `hidden`: no scroll container, nothing for sticky to trip on.
+   A sideways touch drag sways the scene's camera; vertical drags (and
+   pinch) stay the page's. */
+.svc-stage {
+  overflow: clip;
+  touch-action: pan-y pinch-zoom;
+}
 
 /* Atmosphere: a light source behind the assembly, a floor glow under the
    title, a vignette, and the construction grid fading out from the centre.
@@ -61,6 +66,7 @@
   position: relative;
   width: 100%;
   aspect-ratio: 1 / 1.02;
+  touch-action: pan-y pinch-zoom;
 }
 .svc-motif-bleed {
   background: radial-gradient(ellipse 60% 55% at 50% 50%, rgba(72, 100, 255, 0.16), transparent 72%);
@@ -184,9 +190,10 @@
    GIANT DRAFTED TITLES (components/services/GiantTitle.tsx)
 
    0.00  guides run out; the dimension line opens from the centre
-   0.12  the plotter head sweeps the measure, leaving the glowing outline
-   0.60  the ink follows
-   1.90  the outline lifts off; the baseline stays, faint
+   0.05  the plotter head sweeps the measure, leaving the glowing outline
+         (at a cut it meets the scan line at the title band)
+   0.50  the ink follows
+   1.80  the outline lifts off; the baseline stays, faint
    Every reveal is a slider: a clipped box moving one way, its content
    the other, so the compositor runs it without repainting the type.
    ═════════════════════════════════════════════════════════════ */
@@ -197,7 +204,9 @@
 .gt {
   --gt-lh: 0.9;
   --gt-pad: 0.45em;
-  --gt-plot: cubic-bezier(0.55, 0.05, 0.25, 1);
+  /* Moves off the mark promptly: a slow-in curve left the head crawling
+     for its first 300ms, well behind the scan line it should arrive with. */
+  --gt-plot: cubic-bezier(0.4, 0.1, 0.2, 1);
   --g-cap: calc((var(--gt-lh) / 2 - 0.335) * 1em);
   --g-base: calc((var(--gt-lh) / 2 + 0.41) * 1em);
   position: relative;
@@ -238,11 +247,11 @@
 }
 .gt-wipe-outline,
 .gt-wipe-outline > .gt-wipe-in {
-  transition: transform 1.2s var(--gt-plot) 0.12s;
+  transition: transform 1.1s var(--gt-plot) 0.05s;
 }
 .gt-wipe-ink,
 .gt-wipe-ink > .gt-wipe-in {
-  transition: transform 1.05s cubic-bezier(0.6, 0, 0.2, 1) 0.6s;
+  transition: transform 1.05s cubic-bezier(0.6, 0, 0.2, 1) 0.5s;
 }
 /* At rest the wipes hold no transform at all, so once a title has landed
    its layers fold back into the wrapper's: three resting titles must not
@@ -254,19 +263,23 @@
   transform: none;
 }
 
+/* At rest the word is crisp near-white with a rim and a close glow; the
+   outline and the plotter head carry the light while it is being drafted.
+   The glow is in em so it scales with the type and stays inside the wipe's
+   0.45em pad: a fixed 72px bloom read as a neon sign on a 175px word and was
+   clipped into a hard box around a 44px one. */
 .gt-ink {
   display: block;
   text-shadow:
     0 0 1px rgba(238, 242, 255, 0.4),
-    0 0 24px rgba(110, 140, 255, 0.42),
-    0 0 72px rgba(80, 110, 255, 0.28);
+    0 0 0.12em rgba(110, 140, 255, 0.3);
 }
 .gt-outline {
   display: block;
   color: transparent;
   -webkit-text-stroke: 1.5px #A9B8FF;
   filter: drop-shadow(0 0 5px rgba(130, 152, 255, 0.95)) drop-shadow(0 0 18px rgba(90, 120, 255, 0.55));
-  transition: opacity 0.8s var(--ease-io) 1.9s, visibility 0s linear 2.7s;
+  transition: opacity 0.8s var(--ease-io) 1.8s, visibility 0s linear 2.6s;
 }
 .gt.is-drafted .gt-outline {
   opacity: 0;
@@ -281,7 +294,7 @@
   padding: 0 var(--gt-pad);
   pointer-events: none;
   transform: translateX(-100%);
-  transition: transform 1.2s var(--gt-plot) 0.12s;
+  transition: transform 1.1s var(--gt-plot) 0.05s;
 }
 .gt-head {
   position: absolute;
@@ -306,7 +319,7 @@
 }
 .gt-nib-cap { top: calc(0.16em - 4.5px); }
 .gt-nib-base { bottom: calc(0.16em - 4.5px); }
-.gt.is-drafted .gt-head { animation: gtHead 1.2s linear 0.12s both; }
+.gt.is-drafted .gt-head { animation: gtHead 1.1s linear 0.05s both; }
 @keyframes gtHead {
   0% { opacity: 0; }
   6% { opacity: 1; }

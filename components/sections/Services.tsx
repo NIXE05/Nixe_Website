@@ -212,10 +212,12 @@ export function Services() {
       const t = e.target as HTMLElement | null;
       if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
       const r = el.getBoundingClientRect();
-      // A couple of pixels of slack: a jump lands on the track's last panel
-      // with its bottom a fraction of a pixel above the fold, and without it
-      // the keys would give up exactly where they had just arrived.
-      if (r.top > 2 || r.bottom < window.innerHeight - 2) return;
+      // Some slack either way: a jump lands on the last panel with the
+      // track's bottom a fraction of a pixel above the fold, and the nav's
+      // Services link stops a few pixels short of pinning. Without it the
+      // keys give up exactly where the visitor has just arrived, and the
+      // first ArrowDown scrolls the page instead of stepping a panel.
+      if (r.top > 24 || r.bottom < window.innerHeight - 24) return;
       if (e.key === "ArrowRight" || e.key === "ArrowDown") {
         if (active >= COUNT - 1) return; // let the page scroll on
         e.preventDefault();
@@ -254,6 +256,8 @@ export function Services() {
             count={COUNT}
             hold={MOTIF_HOLD}
             fadeEnd={MOTIF_FADE_END}
+            titleHold={HOLD}
+            titleFadeEnd={FADE_END}
           />
 
           {/* Header rail — persists across every panel */}

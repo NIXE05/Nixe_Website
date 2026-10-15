@@ -1,4 +1,17 @@
-import { drawXrayBox, easeOut, figure, hash, lerp, seg, smooth, tmp3, View, type Frame } from "./engine";
+import {
+  drawXrayBox,
+  easeOut,
+  figure,
+  hash,
+  lerp,
+  restExtents,
+  seg,
+  smooth,
+  tmp3,
+  type Frame,
+  type Painter,
+  type View,
+} from "./engine";
 
 /**
  * 02 · AI consulting. A layered network, lit node by node as you scroll, with
@@ -12,6 +25,10 @@ import { drawXrayBox, easeOut, figure, hash, lerp, seg, smooth, tmp3, View, type
  *   0.70  the gate: its frame, then its bars drop in
  *   0.84  the gate arms: a charge runs across its bars and the frame flares
  *   0.86  the output, and data starts to flow
+ *
+ * A tap drops a query on the nearest input node: you watch it hop through
+ * retrieval, the model and evaluation, then pass the guardrail or be held.
+ * Leaving, the layers draw apart along the flow and the gate comes forward.
  */
 
 const SP = 0.34;
@@ -26,47 +43,36 @@ const GATE_H = 0.74;
 const OUT_X = 1.74;
 /** Floor line and the tray under the gate. */
 const FLOOR = -0.94;
-/** Compact layouts: the fitted range, in units of the scale at the origin. */
-const Y_TOP = 0.92;
-const Y_BOT = -1.16;
 const BARS = 7;
 const FIG_NUM = "FIG. 02";
 const FIG_NAME = "BUILT WITH INTENT";
 
-/** The camera at rest: fully built, pointer centred. */
+/** The camera at rest: fully built, pointer centred. The hold orbits ±0.2
+ *  rad about REST_YAW. */
 const REST_YAW = -0.5;
 const REST_PITCH = 0.2;
 const REST_DIST = 6.6;
+const ORBIT = 0.4;
 
 /**
- * The assembly's extents at rest, projected once with a scale of 1 at the
- * origin. The frame is fitted from these, so it never rescales while it
- * builds or while the pointer steers the camera, and it holds at any
- * viewport: the gate (the tallest, nearest thing, standing at the right)
- * stays clear of the figure block in the top-right corner, and the input
- * layer clear of the canvas's feathered left edge.
+ * The assembly's extents over the whole hold orbit, projected once with a
+ * scale of 1 at the origin. The frame is fitted from these, so it never
+ * rescales while it builds, orbits or follows the pointer.
  */
 const REST = (() => {
-  const v = new View();
-  v.set(REST_YAW, REST_PITCH, REST_DIST, REST_DIST, 0, 0);
-  const q = new Float32Array(3);
-  const L0 = LAYERS[0];
-  const h0 = ((L0.n - 1) / 2) * SP + 0.16;
-  let left = Infinity;
-  for (const y of [h0, -h0]) for (const z of [h0, -h0]) left = Math.min(left, v.pt(L0.x, y, z, q)[0]);
-  // The L0 label hangs centred over the input layer's top-front corner.
-  left = Math.min(left, v.pt(L0.x, h0, h0, q)[0]);
-  let top = Infinity;
+  const pts: number[] = [];
   for (const L of LAYERS) {
     const h = ((L.n - 1) / 2) * SP + 0.16;
-    top = Math.min(top, v.pt(L.x, h, h, q)[1], v.pt(L.x, h, -h, q)[1]);
+    for (const y of [h, -h]) for (const z of [h, -h]) pts.push(L.x, y, z);
   }
-  const gate = v.pt(GATE_X, GATE_H, -GATE_H, q);
-  const gateX = gate[0];
-  top = Math.min(top, gate[1]);
-  const bottom = v.pt(GATE_X, -GATE_H, GATE_H, q)[1];
-  const out = v.pt(OUT_X, 0, 0, q)[0];
-  return { left, top, bottom, gateX, out };
+  for (const y of [GATE_H, -GATE_H]) for (const z of [GATE_H, -GATE_H]) pts.push(GATE_X, y, z);
+  pts.push(OUT_X, 0, 0);
+  const yaws = [REST_YAW - ORBIT / 2, REST_YAW, REST_YAW + ORBIT / 2];
+  const all = restExtents(yaws, REST_PITCH, REST_DIST, pts);
+  // The gate's top-right corner: the one thing that can run into the
+  // figure block in the plate's top-right corner.
+  const gate = restExtents(yaws, REST_PITCH, REST_DIST, [GATE_X, GATE_H, GATE_H, GATE_X, GATE_H, -GATE_H]);
+  return { all, gateR: gate.r, gateT: gate.t };
 })();
 
 /* Nodes, flattened. */
@@ -101,6 +107,8 @@ const N = NX.length;
     }
   });
 }
+/** Each node's scatter direction when the panel leaves. */
+const SCAT = Array.from({ length: N }, (_, i) => 0.5 + hash(i * 4.7));
 
 /** Each node feeds its three nearest nodes in the next layer. */
 const OUT_EDGES: number[][] = [];
@@ -134,6 +142,14 @@ const P = tmp3();
 const Q = tmp3();
 const TIP = tmp3();
 const TRACE = new Float32Array(32);
+/** Placed layer labels: x0, y, x1 per label. */
+const BOXES = new Float32Array(16);
+
+/* Per-frame layout of the assembly as it comes apart on leaving. */
+let SX = 1; // along the flow
+let SPR = 1; // nodes away from the flow axis
+let GZ = 0; // the gate's advance toward the viewer
+const gx = () => GATE_X * SX;
 
 /** The gate's outline as a closed loop of (y, z) signs. */
 const GATE_LOOP = [1, -1, 1, 1, -1, 1, -1, -1, 1, -1];
@@ -141,10 +157,31 @@ const GATE_LOOP = [1, -1, 1, 1, -1, 1, -1, -1, 1, -1];
 function gateFrame(s: number): void {
   const h = GATE_H * s;
   for (let i = 0; i < 5; i++) {
-    W[i * 3] = GATE_X;
+    W[i * 3] = gx();
     W[i * 3 + 1] = GATE_LOOP[i * 2] * h;
-    W[i * 3 + 2] = GATE_LOOP[i * 2 + 1] * h;
+    W[i * 3 + 2] = GATE_LOOP[i * 2 + 1] * h + GZ;
   }
+}
+
+/** The guardrail arming: a charge runs across its bars, one after another,
+ *  and the frame flares. `arm` runs 0 → 1. */
+function armGate(p: Painter, view: View, arm: number): void {
+  if (arm <= 0 || arm >= 1) return;
+  const a = Math.sin(arm * Math.PI);
+  const sp = arm * 1.5 - 0.25;
+  for (let i = 0; i < BARS; i++) {
+    const k = 1 - Math.abs(sp - i / (BARS - 1)) / 0.24;
+    if (k <= 0) continue;
+    const z = lerp(-GATE_H, GATE_H, (i + 1) / (BARS + 1)) + GZ;
+    view.pt(gx(), GATE_H * 0.94, z, P);
+    view.pt(gx(), -GATE_H * 0.94, z, Q);
+    p.line(P[0], P[1], Q[0], Q[1], 0.95 * k, 1.5, true, 1.3);
+  }
+  gateFrame(1);
+  view.project(W, 5, S);
+  p.poly(S, 5, 1, 0.65 * a, 2, true, 1.4);
+  view.pt(gx(), 0, GZ, P);
+  p.bloom(P[0], P[1], view.scale() * 0.7, 0.32 * a);
 }
 
 /* ─── Pulses: stateless functions of time ─── */
@@ -153,9 +190,9 @@ const PULSE_EVERY = 0.19;
 const HOP = 0.3;
 const PULSE_HOPS = 4; // input → retrieval → model → evaluation → gate
 
-function pulsePath(k: number, path: number[]): boolean {
+function pulsePath(k: number, path: number[], start = -1): boolean {
   path.length = 0;
-  let node = FIRST[0] + Math.floor(hash(k * 1.31) * 9);
+  let node = start >= 0 ? start : FIRST[0] + Math.floor(hash(k * 1.31) * 9);
   path.push(node);
   for (let h = 1; h < LAYERS.length; h++) {
     const e = OUT_EDGES[node];
@@ -165,54 +202,93 @@ function pulsePath(k: number, path: number[]): boolean {
   return hash(k * 5.77) < 0.74; // passes the gate
 }
 const PATH: number[] = [];
+const QPATH: number[] = [];
+
+/** A tapped query: one hop per QHOP, then the gate, then out or held. */
+const QHOP = 0.34;
+const Q_GATE = QHOP * PULSE_HOPS;
+const Q_LIFE = Q_GATE + 1.0;
+
+/** World position of node i, as laid out this frame. */
+function nodeX(i: number) {
+  return NX[i] * SX;
+}
+function nodeY(i: number) {
+  return NY[i] * (1 + (SPR - 1) * SCAT[i]);
+}
+function nodeZ(i: number) {
+  return NZ[i] * (1 + (SPR - 1) * SCAT[(i * 7) % N]);
+}
 
 export function drawAI(f: Frame): void {
   const { p, view, t, b, leave } = f;
+  const lv = smooth(leave);
+  SX = 1 + 1.1 * lv;
+  SPR = 1 + 0.9 * lv;
+  GZ = 1.1 * lv;
 
-  let k0: number;
-  let vx: number;
-  let vy: number;
-  if (!f.side) {
-    k0 = Math.min((f.bottom - f.top) / (Y_TOP - Y_BOT), f.wide / 3.7);
-    vx = f.cx - 0.14 * k0;
-    vy = (f.top + f.bottom) / 2 + ((Y_TOP + Y_BOT) / 2) * k0;
-  } else {
-    // Solved from the rest extents. The nodes and labels must stay legible,
-    // so they fit above the title's rule; only the gate's foot dips past it.
-    const xMin = f.cx - f.wide / 2 + 22 + (f.compact ? 0 : p.measure("L0 · INPUT") / 2);
-    const figLeft = f.edge - Math.max(p.measure(FIG_NAME), p.measure(FIG_NUM), 112) - 20;
-    const xMax = f.edge - (f.compact ? 26 : p.measure("OUTPUT") / 2 + 6);
-    const yMin = f.top + 40;
-    const yMax = f.bottom + 24;
-    k0 = Math.min(
-      (figLeft - xMin) / (REST.gateX - REST.left),
-      (xMax - xMin) / (REST.out - REST.left),
-      (yMax - yMin) / (REST.bottom - REST.top),
-    );
-    const lo = xMin - REST.left * k0;
-    const hi = Math.min(figLeft - REST.gateX * k0, xMax - REST.out * k0);
-    vx = (lo + hi) / 2;
-    vy = (yMin - REST.top * k0 + yMax - REST.bottom * k0) / 2;
+  /* ── Framing: solved from the extents over the whole orbit. The nodes and
+        their labels sit above the giant title's rule; the planes' feet and
+        the gate's foot run on behind the word. ── */
+  const E = REST.all;
+  const xMin = f.x0 + (f.compact ? 4 : p.measure("L0 · INPUT") / 2 + 4);
+  const xMax = f.edge - (f.compact ? 14 : p.measure("OUTPUT") / 2 + 8);
+  const yMin = f.y0 + (f.compact ? 8 : 30);
+  const yMax = f.y1;
+  let k0 = Math.min((xMax - xMin) / (E.r - E.l), (yMax - yMin) / (E.b - E.t));
+  let yTop = yMin;
+  let gateCap = Infinity;
+  if (f.side && !f.compact) {
+    // Keep the gate out of the figure block in the top-right corner: either
+    // below it or to its left, whichever leaves the assembly bigger.
+    const figLeft = f.edge - Math.max(p.measure(FIG_NAME), p.measure(FIG_NUM), 112) - 18;
+    const figBot = f.top + 70;
+    const vx0 = (xMin - E.l * k0 + xMax - E.r * k0) / 2;
+    const vy0 = (yMin - E.t * k0 + yMax - E.b * k0) / 2;
+    if (vx0 + REST.gateR * k0 > figLeft && vy0 + REST.gateT * k0 < figBot) {
+      const kBelow = Math.min((xMax - xMin) / (E.r - E.l), (yMax - figBot) / (E.b - REST.gateT));
+      const kLeft = Math.min(k0, (figLeft - xMin) / (REST.gateR - E.l));
+      if (kBelow >= kLeft) {
+        k0 = kBelow;
+        yTop = figBot - (REST.gateT - E.t) * k0;
+      } else {
+        k0 = kLeft;
+        gateCap = figLeft;
+      }
+    }
   }
-  // A long lens: the layers read as parallel plates, not a corridor.
-  const dist = lerp(7.8, REST_DIST, smooth(b)) - 1.8 * smooth(leave);
+  const xLo = xMin - E.l * k0;
+  const xHi = Math.min(xMax - E.r * k0, gateCap - REST.gateR * k0);
+  const vx = xHi > xLo ? (xLo + xHi) / 2 : xLo;
+  const yLo = yTop - E.t * k0;
+  const yHi = yMax - E.b * k0;
+  const vy = yHi > yLo ? (yLo + yHi) / 2 : yLo;
+
+  // A long lens: the layers read as parallel plates, not a corridor. It
+  // starts close, so the build arrives big and pulls back into frame.
+  const dist = lerp(REST_DIST * 0.5, REST_DIST, smooth(seg(b, 0.02, 0.92))) - 2.4 * lv;
   // Negative yaw brings the flow toward the viewer: the input recedes on the
   // left, the guardrail stands nearest.
-  const yaw = REST_YAW - 0.06 * Math.sin(t * 0.19) - 0.2 * (1 - smooth(seg(b, 0.1, 0.9))) + f.px * 0.18;
-  const pitch = REST_PITCH + 0.03 * Math.sin(t * 0.23) + f.py * 0.08;
+  const yaw =
+    REST_YAW +
+    ORBIT * (f.hold - 0.5) -
+    0.06 * Math.sin(t * 0.19) -
+    0.3 * (1 - smooth(seg(b, 0.1, 0.9))) +
+    f.px * 0.2;
+  const pitch = REST_PITCH - 0.1 * (f.hold - 0.5) + 0.03 * Math.sin(t * 0.23) + f.py * 0.08;
   view.set(yaw, pitch, dist, k0 * REST_DIST, vx, vy);
   view.radius = 1.4;
 
   /* ── Flow axis along the floor ── */
   const axT = easeOut(seg(b, 0.0, 0.16));
   if (axT > 0) {
-    const x0 = LAYERS[0].x - 0.2;
-    const x1 = lerp(x0, GATE_X + 0.1, axT);
+    const x0 = (LAYERS[0].x - 0.2) * SX;
+    const x1 = lerp(x0, gx() + 0.1, axT);
     view.pt(x0, FLOOR, 0, P);
     view.pt(x1, FLOOR, 0, Q);
-    p.line(P[0], P[1], Q[0], Q[1], 0.5, 1, false, 0.5);
+    p.line(P[0], P[1], Q[0], Q[1], 0.5 * (1 - lv), 1, false, 0.5);
     if (axT < 1) p.head(Q[0], Q[1], 0.9);
-    else {
+    else if (lv < 1) {
       // Arrowhead, then a tick under each layer and the gate.
       view.pt(x1 - 0.08, FLOOR, -0.07, P);
       p.line(P[0], P[1], Q[0], Q[1], 0.6, 1, false, 0);
@@ -220,11 +296,11 @@ export function drawAI(f: Frame): void {
       p.line(P[0], P[1], Q[0], Q[1], 0.6, 1, false, 0);
       p.open(false);
       for (const x of [LAYERS[0].x, LAYERS[1].x, LAYERS[2].x, LAYERS[3].x, GATE_X]) {
-        view.pt(x, FLOOR, 0, P);
+        view.pt(x * SX, FLOOR, 0, P);
         p.mv(P[0], P[1] - 4);
         p.ln(P[0], P[1] + 4);
       }
-      p.stroke(0.6, 1, false, 0);
+      p.stroke(0.6 * (1 - lv), 1, false, 0);
     }
     if (!f.compact) {
       view.pt(x0, FLOOR, 0, P);
@@ -237,7 +313,7 @@ export function drawAI(f: Frame): void {
     const L = LAYERS[li];
     const ft = seg(b, 0.02 + li * 0.03, 0.12 + li * 0.03);
     if (ft <= 0) continue;
-    const h = ((L.n - 1) / 2) * SP + 0.16;
+    const h = (((L.n - 1) / 2) * SP + 0.16) * SPR;
     const corners = [
       [h, h],
       [-h, h],
@@ -246,7 +322,7 @@ export function drawAI(f: Frame): void {
       [h, h],
     ];
     corners.forEach(([y, z], i) => {
-      W[i * 3] = L.x;
+      W[i * 3] = L.x * SX;
       W[i * 3 + 1] = y;
       W[i * 3 + 2] = z;
     });
@@ -256,9 +332,9 @@ export function drawAI(f: Frame): void {
 
   /* ── Nodes and edges ── */
   for (let i = 0; i < N; i++) {
-    WN[i * 3] = NX[i];
-    WN[i * 3 + 1] = NY[i];
-    WN[i * 3 + 2] = NZ[i];
+    WN[i * 3] = nodeX(i);
+    WN[i * 3 + 1] = nodeY(i);
+    WN[i * 3 + 2] = nodeZ(i);
   }
   view.project(WN, N, SN);
 
@@ -273,7 +349,7 @@ export function drawAI(f: Frame): void {
       }
     }
   }
-  p.stroke(0.15, 1, false, 0.35);
+  p.stroke(0.15 * (1 - lv * 0.6), 1, false, 0.35);
   for (let a = 0; a < N; a++) {
     for (const c of OUT_EDGES[a]) {
       const et = seg(b, LIGHT[c] - 0.045, LIGHT[c]);
@@ -284,12 +360,13 @@ export function drawAI(f: Frame): void {
       p.head(x, y, 0.7);
     }
   }
+  const focal0 = view.focal / view.dist;
   for (let i = 0; i < N; i++) {
     const frameDone = seg(b, 0.06 + NL[i] * 0.03, 0.14 + NL[i] * 0.03);
     if (frameDone <= 0) continue;
     const x = SN[i * 3];
     const y = SN[i * 3 + 1];
-    const ds = view.focal / (view.dist - SN[i * 3 + 2]) / (view.focal / view.dist);
+    const ds = Math.min(3, view.focal / Math.max(0.3, view.dist - SN[i * 3 + 2]) / focal0);
     const cue = view.cue(SN[i * 3 + 2]);
     const lit = seg(b, LIGHT[i], LIGHT[i] + 0.05);
     if (lit <= 0) {
@@ -301,20 +378,8 @@ export function drawAI(f: Frame): void {
     }
   }
 
-  // Layer names go on after the nodes, so no node sits on top of one.
-  if (!f.compact) {
-    for (let li = 0; li < LAYERS.length; li++) {
-      const la = smooth(seg(b, LIGHT[FIRST[li]] - 0.02, LIGHT[FIRST[li]] + 0.08));
-      if (la <= 0) continue;
-      const L = LAYERS[li];
-      const h = ((L.n - 1) / 2) * SP + 0.16;
-      view.pt(L.x, h, h, P);
-      p.label(`L${li} · ${L.label}`, P[0], P[1] - 14, la * 0.9, { align: "c" });
-    }
-  }
-
   /* ── Hover: the node under the pointer traces its path to the output ── */
-  if (b >= 0.92 && f.mx === f.mx) {
+  if (b >= 0.92 && lv < 0.05 && f.mx === f.mx) {
     let best = -1;
     let bd = 36 * 36;
     for (let i = 0; i < N; i++) {
@@ -336,10 +401,10 @@ export function drawAI(f: Frame): void {
         TRACE[m++] = SN[node * 3];
         TRACE[m++] = SN[node * 3 + 1];
       }
-      view.pt(GATE_X, NY[node], NZ[node], P);
+      view.pt(gx(), NY[node], NZ[node] + GZ, P);
       TRACE[m++] = P[0];
       TRACE[m++] = P[1];
-      view.pt(OUT_X, 0, 0, P);
+      view.pt(OUT_X * SX, 0, 0, P);
       TRACE[m++] = P[0];
       TRACE[m++] = P[1];
       p.open();
@@ -373,36 +438,18 @@ export function drawAI(f: Frame): void {
     view.project(W, 5, S);
     p.poly(S, 5, gf, 0.35, 1, false, 0.4);
   }
-  // Completion: the guardrail arms. A charge runs across its bars, one after
-  // another, and the frame flares: the beat the shield's shockwave plays at
+  // Completion: the guardrail arms, the beat the shield's shockwave plays at
   // the end of its build, kept inside the gate.
-  const arm = seg(b, 0.84, 0.99);
-  if (arm > 0 && arm < 1) {
-    const a = Math.sin(arm * Math.PI);
-    const sp = arm * 1.5 - 0.25;
-    for (let i = 0; i < BARS; i++) {
-      const k = 1 - Math.abs(sp - i / (BARS - 1)) / 0.24;
-      if (k <= 0) continue;
-      const z = lerp(-GATE_H, GATE_H, (i + 1) / (BARS + 1));
-      view.pt(GATE_X, GATE_H * 0.94, z, P);
-      view.pt(GATE_X, -GATE_H * 0.94, z, Q);
-      p.line(P[0], P[1], Q[0], Q[1], 0.95 * k, 1.5, true, 1.3);
-    }
-    gateFrame(1);
-    view.project(W, 5, S);
-    p.poly(S, 5, 1, 0.65 * a, 2, true, 1.4);
-    view.pt(GATE_X, 0, 0, P);
-    p.bloom(P[0], P[1], view.scale() * 0.7, 0.32 * a);
-  }
+  armGate(p, view, seg(b, 0.84, 0.99) * (b < 0.99 ? 1 : 0));
   const bars = seg(b, 0.78, 0.92);
   if (bars > 0) {
     p.open(true);
     for (let i = 0; i < BARS; i++) {
-      const z = lerp(-GATE_H, GATE_H, (i + 1) / (BARS + 1));
+      const z = lerp(-GATE_H, GATE_H, (i + 1) / (BARS + 1)) + GZ;
       const bt = easeOut(seg(bars, i * 0.07, 0.55 + i * 0.07));
       if (bt <= 0) continue;
-      view.pt(GATE_X, GATE_H * 0.94, z, P);
-      view.pt(GATE_X, lerp(GATE_H * 0.94, -GATE_H * 0.94, bt), z, Q);
+      view.pt(gx(), GATE_H * 0.94, z, P);
+      view.pt(gx(), lerp(GATE_H * 0.94, -GATE_H * 0.94, bt), z, Q);
       p.mv(P[0], P[1]);
       p.ln(Q[0], Q[1]);
     }
@@ -410,12 +457,12 @@ export function drawAI(f: Frame): void {
   }
   const gl = smooth(seg(b, 0.8, 0.92)) * (f.compact ? 0 : 1);
   if (gl > 0) {
-    view.pt(GATE_X, GATE_H, 0, P);
+    view.pt(gx(), GATE_H, GZ, P);
     p.line(P[0], P[1] - 4, P[0], P[1] - 22, 0.5 * gl, 1, false, 0);
     p.label("GUARDRAIL", P[0], P[1] - 32, gl, { hot: true, align: "c" });
     // The tray that filtered data falls into.
-    view.pt(GATE_X - 0.2, FLOOR + 0.06, 0, P);
-    view.pt(GATE_X + 0.2, FLOOR + 0.06, 0, Q);
+    view.pt(gx() - 0.2, FLOOR + 0.06, GZ, P);
+    view.pt(gx() + 0.2, FLOOR + 0.06, GZ, Q);
     p.line(P[0], P[1], Q[0], Q[1], 0.5 * gl, 1, false, 0.4);
     p.label("HELD", Q[0] + 8, Q[1] - 12, gl * 0.8);
   }
@@ -423,8 +470,8 @@ export function drawAI(f: Frame): void {
   /* ── Output ── */
   const ot = seg(b, 0.86, 0.95);
   if (ot > 0) {
-    view.pt(GATE_X, 0, 0, P);
-    view.pt(lerp(GATE_X, OUT_X, ot), 0, 0, Q);
+    view.pt(gx(), 0, GZ, P);
+    view.pt(lerp(gx(), OUT_X * SX, ot), 0, GZ * 0.5, Q);
     p.line(P[0], P[1], Q[0], Q[1], 0.6, 1.2, true, 0.8);
     if (ot < 1) p.head(Q[0], Q[1]);
     else {
@@ -436,7 +483,7 @@ export function drawAI(f: Frame): void {
   }
 
   /* ── Data flow ── */
-  const flowA = smooth(seg(b, 0.86, 1)) * (1 - smooth(leave) * 0.5);
+  const flowA = smooth(seg(b, 0.86, 1)) * (1 - lv);
   if (flowA > 0.01) {
     const life = PULSE_HOPS * HOP + 0.75;
     const kNow = Math.floor(t / PULSE_EVERY);
@@ -525,6 +572,112 @@ export function drawAI(f: Frame): void {
     p.line(P[0], P[1], Q[0], Q[1], 0.5 * flowA, 1, true, 0.9);
   }
 
+  /* ── A tapped query: dropped on the input node nearest the tap ── */
+  if (f.poke < Q_LIFE && b >= 0.9 && lv < 0.05) {
+    const age = f.poke;
+    let start = FIRST[0];
+    if (f.pokeX === f.pokeX) {
+      let bd = Infinity;
+      for (let i = FIRST[0]; i < FIRST[1]; i++) {
+        const dx = SN[i * 3] - f.pokeX;
+        const dy = SN[i * 3 + 1] - f.pokeY;
+        const dd = dx * dx + dy * dy;
+        if (dd < bd) {
+          bd = dd;
+          start = i;
+        }
+      }
+    }
+    const seed = Math.round((f.pokeX || 0) * 7 + (f.pokeY || 0) * 13);
+    const passes = pulsePath(seed, QPATH, start);
+    const last = QPATH[QPATH.length - 1];
+    // Each node it reaches flares as it arrives.
+    for (let h = 0; h < QPATH.length; h++) {
+      const at = h * QHOP;
+      const q = (age - at) / 0.5;
+      if (q < 0 || q > 1) continue;
+      const n = QPATH[h];
+      p.circle(SN[n * 3], SN[n * 3 + 1], 6 + 26 * easeOut(q), (1 - q) * 0.95, 1.3, true, 1.1);
+    }
+    let x: number, y: number, z: number;
+    if (age < Q_GATE - QHOP) {
+      const hop = Math.floor(age / QHOP);
+      const u = smooth(age / QHOP - hop);
+      const a = QPATH[hop];
+      const c = QPATH[hop + 1];
+      x = lerp(NX[a], NX[c], u);
+      y = lerp(NY[a], NY[c], u);
+      z = lerp(NZ[a], NZ[c], u);
+    } else if (age < Q_GATE) {
+      const u = smooth((age - (Q_GATE - QHOP)) / QHOP);
+      x = lerp(NX[last], GATE_X, u);
+      y = NY[last];
+      z = NZ[last];
+    } else {
+      const q = (age - Q_GATE) / (Q_LIFE - Q_GATE);
+      if (passes) {
+        x = lerp(GATE_X, OUT_X, easeOut(Math.min(1, q * 1.4)));
+        y = lerp(NY[last], 0, Math.min(1, q * 1.4));
+        z = lerp(NZ[last], 0, Math.min(1, q * 1.4));
+      } else {
+        x = GATE_X - 0.03;
+        y = lerp(NY[last], FLOOR + 0.1, easeOut(q));
+        z = lerp(NZ[last], 0, q);
+      }
+    }
+    const fade = age > Q_LIFE - 0.3 ? (Q_LIFE - age) / 0.3 : 1;
+    view.pt(x, y, z, Q);
+    p.dot(Q[0], Q[1], 4.2, fade, true);
+    p.bloom(Q[0], Q[1], 34, 0.85 * fade);
+    p.circle(Q[0], Q[1], 9, 0.7 * fade, 1.2, true, 0.8);
+    if (!f.compact && age < 0.9) p.label("QUERY", Q[0] + 14, Q[1] - 14, (1 - age / 0.9) * 0.95, { hot: true, size: 9 });
+    // At the gate: it arms, and the verdict is posted on it.
+    armGate(p, view, seg(age, Q_GATE - 0.1, Q_GATE + 0.6));
+    if (age > Q_GATE && !f.compact) {
+      const va = Math.min(1, (age - Q_GATE) / 0.15) * fade;
+      view.pt(GATE_X, GATE_H, 0, P);
+      p.label(passes ? "PASSED" : "HELD", P[0], P[1] - 50, va, { hot: true, align: "c", size: 9 });
+    }
+  }
+
+  // Layer names go on last, so nothing is drawn across one. Each hangs over
+  // its plane's top edge; where two would collide (the orbit swings the
+  // planes past each other) the later one steps up a line.
+  if (!f.compact) {
+    let n = 0;
+    for (let li = 0; li < LAYERS.length; li++) {
+      const la = smooth(seg(b, LIGHT[FIRST[li]] - 0.02, LIGHT[FIRST[li]] + 0.08));
+      if (la <= 0) continue;
+      const L = LAYERS[li];
+      const h = (((L.n - 1) / 2) * SP + 0.16) * SPR;
+      view.pt(L.x * SX, h, 0, P);
+      const text = `L${li} · ${L.label}`;
+      const w = p.measure(text);
+      let x = P[0] - w / 2;
+      let y = P[1] - 14;
+      for (let guard = 0; guard < 4; guard++) {
+        let hit = false;
+        for (let j = 0; j < n; j++) {
+          const o = j * 4;
+          if (x < BOXES[o + 2] + 8 && x + w > BOXES[o] - 8 && Math.abs(y - BOXES[o + 1]) < 15) {
+            y = BOXES[o + 1] - 16;
+            hit = true;
+          }
+        }
+        if (!hit) break;
+      }
+      BOXES[n * 4] = x;
+      BOXES[n * 4 + 1] = y;
+      BOXES[n * 4 + 2] = x + w;
+      n++;
+      if (y < P[1] - 20) {
+        // A short leader down to the plane it names.
+        p.line(P[0], P[1] - 3, P[0], y + 6, 0.35 * la, 1, false, 0);
+      }
+      p.label(text, x, y, la * 0.9);
+    }
+  }
+
   if (f.xray) drawXrayBox(f, 1.55, 0.8, 0.8, 0.22);
-  figure(f, FIG_NUM, FIG_NAME, seg(b, 0, 0.1));
+  figure(f, FIG_NUM, FIG_NAME, seg(b, 0, 0.1) * (1 - lv));
 }

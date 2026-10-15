@@ -57,7 +57,12 @@ export function GiantTitle({
     const el = ref.current;
     if (!el) return;
     const io = new IntersectionObserver(
-      ([e]) => {
+      (entries) => {
+        // One observed element, so the newest entry is its state now. A batch
+        // can carry a stale "out" ahead of the "in" that replaced it; acting
+        // on the first left the word blank for the rest of the visit, since
+        // nothing crosses a threshold again while it sits in view.
+        const e = entries[entries.length - 1];
         if (e.intersectionRatio >= 0.55) setSeen(true);
         else if (!e.isIntersecting && replay) setSeen(false);
       },
@@ -66,6 +71,17 @@ export function GiantTitle({
     io.observe(el);
     return () => io.disconnect();
   }, [replay]);
+  // A pinned title never moves while its plate is pinned, so the observer
+  // only reports arrivals and departures. When a panel takes over, ask the
+  // layout directly as well: one read per handover.
+  useEffect(() => {
+    if (!active) return;
+    const el = ref.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const shown = Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0);
+    if (r.height > 0 && shown / r.height >= 0.55) setSeen(true);
+  }, [active]);
   const drafted = seen && active;
 
   const onMove = (e: PointerEvent<HTMLElement>) => {

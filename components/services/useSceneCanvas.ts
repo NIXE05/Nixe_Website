@@ -15,15 +15,24 @@ export type HostFrame = {
   t: number;
   /** The frame's timestamp, in ms. */
   now: number;
-  /** Smoothed pointer, -1..1 across the viewport (0 without a fine pointer). */
+  /** Smoothed pointer, -1..1 across the viewport (0 without a fine pointer),
+   *  plus the sway of a sideways touch drag. */
   px: number;
   py: number;
   /** Raw pointer in client px; NaN without a fine pointer over the page. */
   mx: number;
   my: number;
+  /** The latest tap or click on the scene, in client px, with its time in
+   *  ms (performance.now()); null before the first. */
+  poke: { x: number; y: number; at: number } | null;
+  /** True while any pointer is down anywhere: nothing moves the page then. */
+  pressed: boolean;
   xray: boolean;
   reduced: boolean;
 };
+
+/** Taps on these are theirs, not the scene's. */
+const NOT_A_POKE = "a,button,input,select,textarea,label,summary,[role=tab],[data-svc-copy]";
 
 /**
  * Hosts a scene on a crisp + glow canvas pair and runs its frame loop.
@@ -33,6 +42,10 @@ export type HostFrame = {
  * is no loop: the scene is drawn as one complete still, and redrawn only when
  * the page scrolls (the stage still changes panels), resizes, or flips X-ray.
  *
+ * Pointer input, all passive: a fine pointer's position (hover reactions), a
+ * tap or click inside `pokeRoot` (each scene's beat), and a sideways touch
+ * drag, which sways the camera and springs back on release.
+ *
  * `draw` is read through a ref, so it can close over fresh props without
  * restarting the loop. `measure` runs on every resize, before the redraw.
  */
@@ -41,6 +54,8 @@ export function useSceneCanvas(opts: {
   crisp: RefObject<HTMLCanvasElement | null>;
   glow: RefObject<HTMLCanvasElement | null>;
   gate: RefObject<HTMLElement | null>;
+  /** The element whose taps the scene answers; the wrap by default. */
+  pokeRoot?: () => HTMLElement | null;
   draw: (f: HostFrame) => void;
   measure?: (w: number, h: number) => void;
 }): void {
@@ -48,6 +63,8 @@ export function useSceneCanvas(opts: {
   drawRef.current = opts.draw;
   const measureRef = useRef(opts.measure);
   measureRef.current = opts.measure;
+  const pokeRootRef = useRef(opts.pokeRoot);
+  pokeRootRef.current = opts.pokeRoot;
   const { wrap: wrapRef, crisp: crispRef, glow: glowRef, gate: gateRef } = opts;
 
   useEffect(() => {
@@ -81,6 +98,11 @@ export function useSceneCanvas(opts: {
     let sy = 0;
     let mx = NaN;
     let my = NaN;
+    let poke: HostFrame["poke"] = null;
+    const down = new Set<number>();
+    let drag: { id: number; x: number; y: number; lx: number; at: number; moved: number; touch: boolean } | null = null;
+    let swayT = 0;
+    let sway = 0;
     const t0 = performance.now();
     let last = t0;
     let alive = true;
@@ -99,6 +121,9 @@ export function useSceneCanvas(opts: {
       const k = 1 - Math.exp(-dt * 2.6);
       sx += (tx - sx) * k;
       sy += (ty - sy) * k;
+      // A released sway springs back to centre.
+      if (!drag) swayT *= Math.exp(-dt * 2.4);
+      sway += (swayT - sway) * (1 - Math.exp(-dt * 7));
       painter.begin();
       drawRef.current({
         p: painter,
@@ -107,10 +132,12 @@ export function useSceneCanvas(opts: {
         h,
         t: reduced ? 2.4 : (now - t0) / 1000,
         now,
-        px: sx,
+        px: sx + sway,
         py: sy,
         mx,
         my,
+        poke,
+        pressed: down.size > 0,
         xray,
         reduced,
       });
@@ -153,8 +180,12 @@ export function useSceneCanvas(opts: {
     });
     ro.observe(wrap);
 
+    // One observed element, so the newest entry is its current state. A
+    // batch can carry a stale "out" ahead of the "in" that superseded it;
+    // acting on the first one left the loop parked over a visible canvas.
     const io = new IntersectionObserver(
-      ([e]) => {
+      (entries) => {
+        const e = entries[entries.length - 1];
         onscreen = e.isIntersecting;
         update();
         if (onscreen) redraw();
@@ -187,6 +218,51 @@ export function useSceneCanvas(opts: {
       document.documentElement.addEventListener("pointerleave", onLeave);
     }
 
+    // Taps and drags. Window listeners, all passive: the scene never takes
+    // an event from the page.
+    const onDown = (e: PointerEvent) => {
+      down.add(e.pointerId);
+      if (reduced || e.button !== 0 || drag) return;
+      const target = e.target as Element | null;
+      const root = pokeRootRef.current?.() ?? wrap;
+      if (!target || !root.contains(target) || target.closest(NOT_A_POKE)) return;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, at: performance.now(), moved: 0, touch: e.pointerType !== "mouse" };
+    };
+    const onDrag = (e: PointerEvent) => {
+      // A mouse released outside the window never sends its pointerup.
+      if (e.pointerType === "mouse" && e.buttons === 0) down.delete(e.pointerId);
+      if (!drag || e.pointerId !== drag.id) return;
+      drag.moved = Math.max(drag.moved, Math.hypot(e.clientX - drag.x, e.clientY - drag.y));
+      if (drag.touch) {
+        swayT = Math.max(-1, Math.min(1, swayT + (e.clientX - drag.lx) / (window.innerWidth * 0.45)));
+        drag.lx = e.clientX;
+      }
+    };
+    const onUp = (e: PointerEvent) => {
+      down.delete(e.pointerId);
+      if (!drag || e.pointerId !== drag.id) return;
+      if (drag.moved < 10 && performance.now() - drag.at < 450) {
+        poke = { x: e.clientX, y: e.clientY, at: performance.now() };
+        // A tap on a still scene (off screen moments ago) still deserves a
+        // frame.
+        redraw();
+      }
+      drag = null;
+    };
+    const onCancel = (e: PointerEvent) => {
+      down.delete(e.pointerId);
+      if (drag && e.pointerId === drag.id) drag = null;
+    };
+    window.addEventListener("pointerdown", onDown, { passive: true });
+    window.addEventListener("pointermove", onDrag, { passive: true });
+    window.addEventListener("pointerup", onUp, { passive: true });
+    window.addEventListener("pointercancel", onCancel, { passive: true });
+    const onBlur = () => {
+      down.clear();
+      drag = null;
+    };
+    window.addEventListener("blur", onBlur);
+
     // A still scene still has to follow the scroll (the stage changes panel)
     // and the X-ray switch.
     const onScroll = () => {
@@ -214,6 +290,11 @@ export function useSceneCanvas(opts: {
       document.removeEventListener("visibilitychange", onVis);
       window.removeEventListener("pointermove", onPointer);
       document.documentElement.removeEventListener("pointerleave", onLeave);
+      window.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("pointermove", onDrag);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("blur", onBlur);
       window.removeEventListener("scroll", onScroll);
       offXray();
       painter.dispose();

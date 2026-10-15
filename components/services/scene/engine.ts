@@ -37,6 +37,15 @@ export const smooth = (t: number) => t * t * (3 - 2 * t);
 export const easeOut = (t: number) => 1 - (1 - t) * (1 - t) * (1 - t);
 export const easeInOut = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+/** A bump over [0, 1]: up fast, down slow. For beats replayed by a tap. */
+export const pulse = (t: number) => (t <= 0 || t >= 1 ? 0 : Math.sin(Math.PI * Math.pow(t, 0.6)));
+/** Shortest-way interpolation between two angles. */
+export function lerpAngle(a: number, b: number, t: number): number {
+  let d = (b - a) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  else if (d < -Math.PI) d += Math.PI * 2;
+  return a + d * t;
+}
 /** Deterministic hash in [0, 1). Threats and pulses are stateless functions
  *  of time, so they survive pauses, skipped frames and scrubbing. */
 export function hash(n: number): number {
@@ -50,6 +59,33 @@ export type Mat3 = Float32Array;
 
 export function mat3(): Mat3 {
   return new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+}
+
+/** out = a · b. `out` may alias neither input. */
+export function mul3(out: Mat3, a: Mat3, b: Mat3): Mat3 {
+  for (let r = 0; r < 3; r++) {
+    const a0 = a[r * 3], a1 = a[r * 3 + 1], a2 = a[r * 3 + 2];
+    out[r * 3] = a0 * b[0] + a1 * b[3] + a2 * b[6];
+    out[r * 3 + 1] = a0 * b[1] + a1 * b[4] + a2 * b[7];
+    out[r * 3 + 2] = a0 * b[2] + a1 * b[5] + a2 * b[8];
+  }
+  return out;
+}
+
+export function rotX(out: Mat3, a: number): Mat3 {
+  const c = Math.cos(a), s = Math.sin(a);
+  out[0] = 1; out[1] = 0; out[2] = 0;
+  out[3] = 0; out[4] = c; out[5] = -s;
+  out[6] = 0; out[7] = s; out[8] = c;
+  return out;
+}
+
+export function rotY(out: Mat3, a: number): Mat3 {
+  const c = Math.cos(a), s = Math.sin(a);
+  out[0] = c; out[1] = 0; out[2] = s;
+  out[3] = 0; out[4] = 1; out[5] = 0;
+  out[6] = -s; out[7] = 0; out[8] = c;
+  return out;
 }
 
 /** out = Ry(y) · Rx(x) · Rz(z). Written out, because this runs per ring per frame. */
@@ -217,11 +253,61 @@ export class View {
     return this.focal / this.dist;
   }
 
+  /** A view-space direction (x right, y up, z toward the viewer) in world
+   *  space: the inverse of the camera's rotation. */
+  unrotate(x1: number, y2: number, z2: number, out: Float32Array): Float32Array {
+    const y = y2 * this.cp + z2 * this.sp;
+    const z1 = -y2 * this.sp + z2 * this.cp;
+    out[0] = x1 * this.cyw - z1 * this.syw;
+    out[1] = y;
+    out[2] = x1 * this.syw + z1 * this.cyw;
+    return out;
+  }
+
   /** Depth cue: far lines fade, near lines read at full strength. */
   cue(depth: number): number {
     const v = 0.62 + 0.38 * (depth / this.radius);
     return v < 0.22 ? 0.22 : v > 1.08 ? 1.08 : v;
   }
+}
+
+/* ─── Framing ─── */
+
+export type Extents = { l: number; r: number; t: number; b: number };
+
+/**
+ * Screen extents of a set of world points (x, y, z triples) under a camera
+ * with a scale of 1 at the origin, unioned over every yaw in `yaws`: the
+ * scenes keep orbiting through their hold, and the fit must hold for all of
+ * it, not just the rest pose.
+ */
+export function restExtents(yaws: number[], pitch: number, dist: number, pts: number[]): Extents {
+  const v = new View();
+  const q = new Float32Array(3);
+  const e = { l: Infinity, r: -Infinity, t: Infinity, b: -Infinity };
+  for (const yaw of yaws) {
+    v.set(yaw, pitch, dist, dist, 0, 0);
+    for (let i = 0; i < pts.length; i += 3) {
+      v.pt(pts[i], pts[i + 1], pts[i + 2], q);
+      if (q[0] < e.l) e.l = q[0];
+      if (q[0] > e.r) e.r = q[0];
+      if (q[1] < e.t) e.t = q[1];
+      if (q[1] > e.b) e.b = q[1];
+    }
+  }
+  return e;
+}
+
+export type Fit = { k: number; x: number; y: number };
+
+/** The scale, and the screen position of the world origin, that centre
+ *  extents `e` (measured at scale 1) in the box [x0, x1] × [y0, y1]. */
+export function fitBox(e: Extents, x0: number, x1: number, y0: number, y1: number, out: Fit): Fit {
+  const k = Math.max(1, Math.min((x1 - x0) / (e.r - e.l), (y1 - y0) / (e.b - e.t)));
+  out.k = k;
+  out.x = (x0 + x1) / 2 - ((e.l + e.r) / 2) * k;
+  out.y = (y0 + y1) / 2 - ((e.t + e.b) / 2) * k;
+  return out;
 }
 
 /* ─── Painter ─── */
@@ -238,6 +324,10 @@ export class Painter {
   alpha = 1;
   /** Extra multiplier for labels, so two scenes' callouts never overlap. */
   labelK = 1;
+  /** Rows where labels are not drawn: the giant title's band. Line art runs
+   *  on behind the word (dimmed); lettering behind it would only be noise. */
+  noLabel0 = NaN;
+  noLabel1 = NaN;
   /** Where the canvas's top-left sits in drawing space, in CSS px. The
    *  desktop canvas covers only the part of the stage the assemblies use,
    *  but scenes keep drawing in stage coordinates. */
@@ -352,6 +442,47 @@ export class Painter {
       ctx.fillRect(this.ox - 4, y1 - h, this.w + 8, h + 4);
       ctx.globalCompositeOperation = "lighter";
     }
+  }
+
+  /**
+   * Knock the linework back to `keep` of its strength across a horizontal
+   * band, feathered at both edges. The giant title sits in front of the
+   * assemblies; dimming what runs behind its cap height keeps the word crisp
+   * while the machine still reads as passing behind it.
+   */
+  dimBand(y0: number, y1: number, keep: number, feather = 22): void {
+    if (!(y1 > y0) || keep >= 1) return;
+    const H = y1 - y0 + feather * 2;
+    const f = feather / H;
+    for (const ctx of [this.c, this.g]) {
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.globalAlpha = 1 - keep;
+      const gr = ctx.createLinearGradient(0, y0 - feather, 0, y1 + feather);
+      gr.addColorStop(0, "rgba(0,0,0,0)");
+      gr.addColorStop(f, "rgba(0,0,0,1)");
+      gr.addColorStop(1 - f, "rgba(0,0,0,1)");
+      gr.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = gr;
+      ctx.fillRect(this.ox - 4, y0 - feather, this.w + 8, H);
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  /** Restrict drawing to the rows [y0, y1] until `unclip`: the scan line
+   *  hands the canvas from one assembly to the next at its own height. */
+  clipY(y0: number, y1: number): void {
+    for (const ctx of [this.c, this.g]) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(this.ox - 4, y0, this.w + 8, y1 - y0);
+      ctx.clip();
+    }
+  }
+
+  unclip(): void {
+    this.c.restore();
+    this.g.restore();
   }
 
   /* ── paths ── */
@@ -583,6 +714,7 @@ export class Painter {
     const dx = opts.align === "r" ? -s.w : opts.align === "c" ? -s.w / 2 : 0;
     const lx = Math.round(x + dx);
     const ly = Math.round(y - s.h / 2);
+    if (ly + s.h > this.noLabel0 && ly < this.noLabel1) return s.w;
     const c = this.c;
     // A drafting label interrupts whatever runs under it: knock a gap out of
     // the lines and their glow first, so a node or a ring never sits inside
@@ -662,16 +794,22 @@ export interface Frame {
   view: View;
   /** Seconds, for idle motion. Frozen under reduced motion. */
   t: number;
-  /** Build progress, 0..1, scrubbed by scroll. */
+  /** Build progress, 0..1, scrubbed by scroll (and completed by the host's
+   *  settle once the visitor stops scrolling). */
   b: number;
-  /** Leave progress, 0..1: the panel handing over. */
+  /** Leave progress, 0..1: the panel handing over. Scenes disperse with it. */
   leave: number;
-  /** Scene centre and size in CSS px. `size` is the assembly's height. */
-  cx: number;
-  cy: number;
-  size: number;
-  /** Width available to the assembly, in CSS px. */
-  wide: number;
+  /** The camera's travel through the panel's hold: 0 where the build ends,
+   *  1 at the cut out (a little past 1 for the last panel as the plate
+   *  leaves). Scenes orbit with it, so the scroll keeps moving the camera
+   *  after the assembly is built, and scrolling back reverses it. */
+  hold: number;
+  /** The box the assembly is fitted into at rest, in drawing px. Its lower
+   *  edge runs on behind the giant title. */
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
   /** Top of the free region, for the figure block. */
   top: number;
   /** Lowest y that content which must stay legible may reach: the giant
@@ -687,6 +825,12 @@ export interface Frame {
    *  node traces its path, the glare follows it across the glass. */
   mx: number;
   my: number;
+  /** The latest click or tap on this scene: seconds since it happened
+   *  (Infinity for none), and where, in drawing coordinates. Each scene
+   *  plays its end-of-build beat from it. */
+  poke: number;
+  pokeX: number;
+  pokeY: number;
   xray: boolean;
   /** Compact layout: fewer labels. */
   compact: boolean;
@@ -694,6 +838,16 @@ export interface Frame {
    *  block in its top-right corner. Otherwise it has a band (tablet) or a
    *  box (phone) to itself. */
   side: boolean;
+}
+
+/** A blank frame, reused by the hosts so a frame allocates nothing. */
+export function newFrame(p: Painter, view: View): Frame {
+  return {
+    p, view, t: 0, b: 1, leave: 0, hold: 0.4,
+    x0: 0, x1: 1, y0: 0, y1: 1, top: 0, bottom: 1, edge: 1,
+    px: 0, py: 0, mx: NaN, my: NaN, poke: Infinity, pokeX: NaN, pokeY: NaN,
+    xray: false, compact: false, side: false,
+  };
 }
 
 export type Scene = (f: Frame) => void;
