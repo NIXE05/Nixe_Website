@@ -2,3 +2,7 @@
 # placeholder about two real, named people, so the route must not be publicly
 # reachable. See lib/flags.ts for the full checklist to ship it.
 app/team
+
+# Local-only: Claude Code settings and the local build (Vercel builds remotely).
+.claude
+.next
