@@ -177,31 +177,6 @@
   .hero-rail { padding: 0 2.5rem 2rem; }
 }
 
-/* The X-ray hint. The key itself is handled site-wide by the X-ray layer. */
-.hero-hint {
-  display: none;
-  align-items: center;
-  gap: 0.6rem;
-  color: var(--schem);
-}
-@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
-  .hero-hint { display: inline-flex; }
-}
-.hero-key {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border: 1px solid var(--schem-2);
-  border-radius: 3px;
-  font-family: var(--font-jetbrains), monospace;
-  font-size: 0.62rem;
-  font-weight: 600;
-  color: var(--tone-fg);
-  box-shadow: 0 0 12px rgba(142, 162, 255, 0.35), inset 0 -2px 0 var(--schem-3);
-}
-
 /* The pinned run's scale bar, on the right edge. */
 .hero-gauge {
   position: absolute;

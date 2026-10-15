@@ -49,9 +49,9 @@ The homepage is a stack of **plates**: opaque slabs of colour with hard edges be
 
 | Plate | id | Tone | Shape |
 |---|---|---|---|
-| Hero | `hero` | paper | 2D line field + headline |
+| Hero | `hero` | **night** | pinned WebGL scene (see "The wow pass") |
 | 01 Work | `work` | bone | 4-card carousel, two-and-a-peek |
-| 02 Services | `services` | **ink** | scroll-pinned panels (240vh track) |
+| 02 Services | `services` | **night** | scroll-pinned panels (240vh track), canvas assemblies |
 | 03 Shipped | `shipped` | paper | 3-slide carousel + spec datasheet |
 | 04 About | `about` | bone | statement + capability index |
 | 05 Contact | `contact` | **ink** | form + direct lines |
@@ -252,14 +252,14 @@ NIXE has no logo file, so v2 **constructed** one. Each letter is a centre-line s
 - `app/icon.svg`: ink tile, pearl X, blue node. Until v2, `app/icon.png` was the **Courtsy** wordmark and served as the favicon for all of nixe.in. It now lives at `app/courtsy/icon.png`, so it is scoped to `/courtsy`.
 - `app/opengraph-image.png` is a static 1200×630 render: Jakarta + JetBrains Mono, the drafted mark, the headline. It was made by screenshotting a one-off HTML file with Playwright. Regenerate it the same way if the mark or headline changes.
 
-### Cold open (`components/intro/ColdOpen.tsx`, "Cold open" in `globals.css`, `lib/intro.ts`)
-In about 3 seconds the mark is drafted on a blueprint sheet and inked. The sheet then opens like an aperture from the X's crossing point, the hero de-blurs underneath, and the mark flies into the nav.
+### The wow pass (2026-10-15/16): dark set pieces
+After v2 the user said "I like the approach but I need the wow factor" and chose: a real WebGL centerpiece, dark luminous set pieces on the navy **`plate-night`** tone (cold open, hero, Services) with paper elsewhere, site-wide X-ray, a bigger cold open, scroll-built scenes, no sound. Each set piece was built in its own worktree, critiqued, polished and merged; each owns its own stylesheet in `app/styles/` (imported by `globals.css`). Threat red `#FF5A36` is allowed only inside the 3D hero.
 
-- **The choreography is pure CSS from first paint, so it never waits for hydration.** An inline script in `app/layout.tsx` `<head>` sets `html[data-intro="play"]`. It plays on the homepage only, once per session (`sessionStorage["nixe-intro"]`), never under reduced motion, and **never on a deep link** (`/#contact`, the `/?intent=…#contact` CTAs). Without the attribute the overlay is `display: none`.
-- JS does three things. It measures the nav mark so the flight lands exactly on it (`--nav-x/y/w`). It skips on any key, pointer, wheel or touch. It sets `data-intro="done"` at the end. Every keyframe ends at rest, so the page opens even if JS never arrives.
-- `lib/intro.ts` reads the overlay's own animation clock (`getAnimations()[0].startTime`), so hero JS stays in sync even when hydration is late. `HANDOVER_MS = 2300` is *later* than the aperture (1850) on purpose: a headline plotting under the still-flying mark read as a collision.
-- `html` gets `overflow: hidden` while it plays, and `scrollbar-gutter: stable` so classic scrollbars don't shift the page when it ends.
-- The jyxdi lessons applied here: keep it short, and the cursor must stay visible over the intro (it does: z-index 10100).
+- **Cold open** (`components/intro/*`, `app/styles/cold-open.css`, `lib/intro.ts`, gate in `lib/introScript.ts`): a ~3.4s canvas film on navy. The canvas and an inline script are server-rendered, so it starts during HTML parse; it draws in a Web Worker on an OffscreenCanvas where available. Beats: ignition, construction sheet, the mark traced huge, ink, a pull-back revealing the mark as the core of the system drawing, then the X opens as a window and the camera dives through it into the live hero. Same rules as before: homepage only, once per session, never on a deep link or under reduced motion, any input skips. Timing: `APERTURE_MS`/`HANDOVER_MS`/`DONE_MS`, measured from the film's first frame (`__nixeIntroT0`, re-stamped once; `CLOCK_EVENT`). `introXFrame()` is where the X sits at the aperture; the 3D hero frames its own X there for the match cut. Review params (`?intro`, `?intro=T`, `&film=main`, `&costats`) work only in dev or with `sessionStorage nixe-review=1`.
+- **3D hero** (`components/sections/Hero.tsx`, `components/three/*`, `app/styles/hero.css`): vanilla three.js, dynamically imported. "The System": security, intelligence and product platforms, a trust-boundary dome that stops red threat packets, the NIXE X at the core. Pinned scroll track: fill (schematic → system), un-draft of the headline, explode with labelled bills of materials, dive to the X. In-shader X-ray lens follows the pointer; whole-scene wireframe under site X-ray. Static luminous fallback without WebGL or under reduced motion. **Shaders must stay NaN-safe** (no `pow` of possibly-negative bases, clamped fresnel, floored `fwidth` divisors): a NaN once flashed the whole frame black through the bloom. `LAYER_ITEMS` in `components/three/model.ts` duplicates About's capabilities; keep them in step.
+- **Services** (`components/sections/Services.tsx`, `components/services/*`, `app/styles/services.css`): night tone, giant drafted titles (`GiantTitle.tsx`), canvas assemblies scrubbed by scroll (`services/scene/*`: rings and a pin-tumbler cylinder; a guarded network; an exploded iPhone showing Pico's home screen), a scan line that hands each panel over. All the pinned-plate rules above still hold (copy cut, rail tabs, keys, stacked below md).
+- **X-ray** (`components/xray/*`, `lib/xray.ts`, `app/styles/xray.css`): hold X, or tap the bottom-right dock (it carries the "Hold X" invitation; don't add another). A View Transition wipes out from the pointer; every page becomes its blueprint, with lens drawings laid over their stages, line-art images, a measured overlay and a sheet HUD. `html.xray` + the `nixe:xray` event; `data-xray-skip` opts a subtree out (the 3D hero restyles itself). Work-card lenses arm and stay on while X-ray is on.
+- **Cursor over night plates** drops the difference blend and glows pearl (difference-white over navy reads pale yellow).
 
 ### Drafted headlines (`components/schematic/DraftHeadline.tsx`)
 Headlines are plotted, not faded. Guides (baseline and cap) run out, a plotter head sweeps each line leaving the outline, ink follows, and the drawing lifts off. After that, on fine pointers, the letters under the cursor turn back into outlines with guides (**x-ray**).
@@ -304,7 +304,7 @@ A loupe that shows the drawing under a surface, registered to it. The lens moves
 
 ## Pending work
 
-- **v2 is on branch `v2`, uncommitted, and not deployed** (2026-10-15). It was branched from `main` with the pre-v2 live work still uncommitted, at the user's choice ("branch only, no commit"), so `git diff main` shows v2 and the earlier live work together.
+- **v2 + the wow pass are committed on branch `v2` and not deployed.** The first v2 commit also carries the pre-v2 live work that had been deployed from an uncommitted tree.
 - **Provision Resend.** The project currently has *no* environment variables at all, so `/api/contact` answers 503 in production and the form shows "email us directly". Either `vercel integration add resend` on the linked `nixe-website` project (injects `RESEND_API_KEY`) or paste a key, then set `CONTACT_TO` and move `CONTACT_FROM` to an address on a verified `nixe.in` domain. See `.env.example`.
 - **Deploys are CLI-only.** `vercel deploy --prod --yes` from the repo root; it aliases `nixe.in` on success. The GitHub → Vercel integration has been stale since ~June 2026, so pushing to `main` does not build.
 - Add real App Store URL for Courtsy (currently shows "Coming Soon")

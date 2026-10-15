@@ -572,13 +572,12 @@ export function Hero() {
                     {clock}
                   </span>
 
-                  <div className="flex items-center gap-6">
+                  {/* md:pr clears the X-ray dock, which is fixed in this
+                      corner on every page. Its "Hold X" invitation lives on
+                      the dock; a second copy here collided with it. */}
+                  <div className="flex items-center gap-6 md:pr-[104px]">
                     <span className="mono-label hidden sm:inline" style={{ color: "var(--tone-fg-3)" }}>
                       Cybersecurity · AI · Applications
-                    </span>
-                    <span aria-hidden className="hero-hint">
-                      <span className="hero-key">X</span>
-                      <span className="mono-label">Hold X to see how it&apos;s built</span>
                     </span>
                   </div>
                 </div>
