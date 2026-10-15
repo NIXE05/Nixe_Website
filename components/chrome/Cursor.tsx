@@ -114,6 +114,10 @@ export function Cursor() {
     };
 
     const resolve = (el: Element | null) => {
+      // Difference-blended white inverts navy into a pale yellow, so over the
+      // night plates (and the cold-open film) the cursor drops the blend and
+      // glows pearl instead, like the rest of the luminous drawing.
+      root.classList.toggle("is-night", !!el?.closest('[data-tone="night"], .cold-open'));
       if (!el) {
         target = null;
         setMode("free");

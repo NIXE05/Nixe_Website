@@ -32,3 +32,6 @@ npm-debug.log*
 
 # kombai tool workspace
 .kombai/
+
+# TypeScript incremental state
+*.tsbuildinfo

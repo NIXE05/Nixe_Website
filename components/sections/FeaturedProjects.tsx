@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Plate, PlateInner, SectionHead } from "@/components/Plate";
 import { Lens } from "@/components/schematic/Lens";
 import { CardSchematic } from "@/components/sections/CardSchematic";
+import { isXray, onXray } from "@/lib/xray";
 
 type Project = {
   id: string;
@@ -95,6 +96,13 @@ function VisualPlaceholder({ project, hovered }: { project: Project; hovered: bo
   useEffect(() => {
     if (hovered) setArmed(true);
   }, [hovered]);
+  // X-ray shows every card's drawing at once, so it arms them all.
+  useEffect(() => {
+    if (isXray()) setArmed(true);
+    return onXray((on) => {
+      if (on) setArmed(true);
+    });
+  }, []);
   return (
     <div
       className="relative aspect-[2/1] overflow-hidden"

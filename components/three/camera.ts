@@ -12,6 +12,7 @@
  */
 
 import { CORE_H, CORE_Y, DOME_H, SLAB, THICK, TOP, X_DEPTH, layerOffsets, type V3 } from "./model";
+import { introXFrame } from "@/lib/intro";
 
 export type Pose = {
   t: V3;
@@ -93,13 +94,14 @@ export function isPortrait(w: number, h: number) {
 }
 
 /** The cold open's X node on screen, and its cap height: where the dive left off. */
+/**
+ * Where the cold open's X sits at its aperture: the hero's first frame puts
+ * its own X exactly there, so the film's X opens straight onto the system.
+ * The geometry belongs to the cold open (lib/intro.ts), not to this file.
+ */
 export function coldOpenX(w: number, h: number, vw = w) {
-  // Mirrors app/styles/cold-open.css: --cw: min(64vw, 900px), the mark is
-  // centred, and the X's node sits at 207.5 / 345 of its width. (vw is the
-  // window's width, scrollbar included, which is what 64vw measures.)
-  const cw = Math.min(0.64 * vw, 900);
-  const ch = (cw * 100) / 345;
-  return { x: w / 2 - cw / 2 + (cw * 207.5) / 345, y: h / 2, ch };
+  const { x, y, ch } = introXFrame(w, h, vw);
+  return { x, y, ch };
 }
 
 export type Poses = {

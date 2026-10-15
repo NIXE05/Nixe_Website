@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 
+import { isXray, onXray } from "@/lib/xray";
+
 /**
  * The lens: a loupe over a finished surface that shows the drawing underneath
  * it, registered to the page, so moving it reads as looking THROUGH the
@@ -71,7 +73,23 @@ export function Lens({
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    if (mode === "hover" && !fine) return;
+    if (mode === "hover" && !fine) {
+      // No pointer to follow on touch, but X-ray lays every drawing over
+      // its stage (app/styles/xray.css), so a card lens still answers it.
+      const sync = () => {
+        content.style.width = `${stage.clientWidth}px`;
+        content.style.height = `${stage.clientHeight}px`;
+        lens.classList.toggle("is-on", isXray());
+        ring.classList.toggle("is-on", isXray());
+      };
+      sync();
+      const offXray = onXray(sync);
+      return () => {
+        offXray();
+        lens.classList.remove("is-on");
+        ring.classList.remove("is-on");
+      };
+    }
 
     const r = radius;
     let w = stage.clientWidth;
@@ -107,6 +125,10 @@ export function Lens({
       ring.classList.toggle("is-on", v);
     };
     if (mode === "roam") on(true);
+    // X-ray shows every drawing at once, hovered or not.
+    if (mode === "hover" && isXray()) on(true);
+    const offXray =
+      mode === "hover" ? onXray((x) => on(x || inside)) : () => {};
 
     const write = () => {
       const lx = x - r;
@@ -198,7 +220,7 @@ export function Lens({
       // back to the wander.
       if (e.pointerType === "touch") return;
       inside = false;
-      if (mode === "hover") on(false);
+      if (mode === "hover") on(isXray());
       kick();
     };
     const onTap = (e: PointerEvent) => {
@@ -240,6 +262,7 @@ export function Lens({
     kick();
 
     return () => {
+      offXray();
       cancelAnimationFrame(raf);
       ro.disconnect();
       io.disconnect();
