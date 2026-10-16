@@ -22,12 +22,9 @@ const FIELDS = [
   { name: "company", label: "Company", type: "text", required: false },
 ] as const;
 
-const fieldStyle: React.CSSProperties = {
-  background: "transparent",
-  border: "1px solid var(--tone-line)",
-  color: "var(--tone-fg)",
-  fontSize: "0.95rem",
-};
+/* Fields are styled in app/styles/daylight.css (.cf-field): a hairline box
+   on the ink plate that takes the drawing colour while it has focus, with
+   its label lit to match (.cf-row:focus-within). */
 
 export function Contact() {
   const [form, setForm] = useState<FormData>({
@@ -87,16 +84,8 @@ export function Contact() {
     }
   };
 
-  const focusOn = (el: HTMLElement) => {
-    el.style.borderColor = "var(--tone-fg)";
-  };
-  const focusOff = (el: HTMLElement) => {
-    el.style.borderColor = "var(--tone-line)";
-  };
-
   return (
-    <Plate id="contact" tone="ink" index="05" className="overflow-hidden">
-      <div className="absolute inset-0 pointer-events-none blueprint-dot" />
+    <Plate id="contact" tone="ink" index="05" frame className="overflow-hidden ground-grid contact-plate">
 
       <PlateInner className="relative z-10">
         <SectionHead
@@ -140,19 +129,13 @@ export function Contact() {
                   {FIELDS.map((field) => (
                     <div
                       key={field.name}
-                      className={`flex flex-col gap-2 ${
+                      className={`cf-row flex flex-col gap-2 ${
                         field.name === "company" ? "sm:col-span-2" : ""
                       }`}
                     >
-                      <label
-                        htmlFor={`contact-${field.name}`}
-                        className="mono-label"
-                        style={{ color: "var(--tone-fg-3)" }}
-                      >
+                      <label htmlFor={`contact-${field.name}`} className="mono-label">
                         {field.label}
-                        {!field.required && (
-                          <span style={{ color: "var(--tone-fg-4)" }}> · optional</span>
-                        )}
+                        {!field.required && <span className="cf-opt"> · optional</span>}
                       </label>
                       <input
                         id={`contact-${field.name}`}
@@ -160,21 +143,14 @@ export function Contact() {
                         name={field.name}
                         required={field.required}
                         onChange={handleChange}
-                        className="px-4 py-4 outline-none transition-colors duration-300"
-                        style={fieldStyle}
-                        onFocus={(e) => focusOn(e.currentTarget)}
-                        onBlur={(e) => focusOff(e.currentTarget)}
+                        className="cf-field px-4 py-4"
                       />
                     </div>
                   ))}
                 </div>
 
-                <div className="flex flex-col gap-2">
-                  <label
-                    htmlFor="contact-intent"
-                    className="mono-label"
-                    style={{ color: "var(--tone-fg-3)" }}
-                  >
+                <div className="cf-row flex flex-col gap-2">
+                  <label htmlFor="contact-intent" className="mono-label">
                     Intent
                   </label>
                   {/* Controlled, unlike the other fields — it has to reflect a
@@ -185,10 +161,7 @@ export function Contact() {
                     required
                     value={form.intent}
                     onChange={handleChange}
-                    className="px-4 py-4 outline-none transition-colors duration-300"
-                    style={{ ...fieldStyle, background: "var(--tone-bg)" }}
-                    onFocus={(e) => focusOn(e.currentTarget)}
-                    onBlur={(e) => focusOff(e.currentTarget)}
+                    className="cf-field cf-select px-4 py-4"
                   >
                     <option value="">Select…</option>
                     {INTENTS.map((i) => (
@@ -199,12 +172,8 @@ export function Contact() {
                   </select>
                 </div>
 
-                <div className="flex flex-col gap-2">
-                  <label
-                    htmlFor="contact-message"
-                    className="mono-label"
-                    style={{ color: "var(--tone-fg-3)" }}
-                  >
+                <div className="cf-row flex flex-col gap-2">
+                  <label htmlFor="contact-message" className="mono-label">
                     Message
                   </label>
                   <textarea
@@ -213,10 +182,7 @@ export function Contact() {
                     required
                     rows={5}
                     onChange={handleChange}
-                    className="px-4 py-4 resize-y outline-none transition-colors duration-300"
-                    style={fieldStyle}
-                    onFocus={(e) => focusOn(e.currentTarget)}
-                    onBlur={(e) => focusOff(e.currentTarget)}
+                    className="cf-field px-4 py-4 resize-y"
                   />
                 </div>
 

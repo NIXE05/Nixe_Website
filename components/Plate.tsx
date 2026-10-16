@@ -1,13 +1,48 @@
 "use client";
 
 import { motion, useInView } from "framer-motion";
-import { useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from "react";
 
 import { ParallaxLayer } from "@/components/ParallaxLayer";
 import { DraftHeadline } from "@/components/schematic/DraftHeadline";
 
 /** `night` is the luminous blueprint used by the cinematic set pieces. */
 export type Tone = "paper" | "bone" | "ink" | "night";
+
+/** A plate's vertical rhythm. Exported for drawings that must sit exactly
+ *  over a plate's contents (an Exposure's bath). */
+export const PLATE_PAD = "clamp(88px, 13vh, 168px)";
+
+/** The drafting lattice's major pitch, px. Must equal --grid-l in
+ *  app/styles/daylight.css (the 40px minor pitch divides it). */
+const GRID_MAJOR = 200;
+
+/**
+ * Registers a plate's drafting grid to the PAGE rather than to the plate:
+ * publishes `--grid-y`, the offset that puts the lattice's lines at page y =
+ * 200k, so the grid runs on unbroken from one plate into the next (About's
+ * paper, the ink flooding into it, Contact, the footer). Measured on mount
+ * and whenever the page's height changes, never per frame.
+ */
+export function useGridPhase(ref: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let last = "";
+    const apply = () => {
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      const y = `${(((-top % GRID_MAJOR) + GRID_MAJOR) % GRID_MAJOR).toFixed(1)}px`;
+      if (y !== last) {
+        last = y;
+        el.style.setProperty("--grid-y", y);
+      }
+    };
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(document.body);
+    return () => ro.disconnect();
+  }, [ref]);
+}
 
 interface PlateProps {
   id?: string;
@@ -27,9 +62,32 @@ interface PlateProps {
    * because with nothing else on screen moving, a vanishing nav reads as a fault.
    */
   pinned?: boolean;
+  /**
+   * Draws the sheet's frame: corner brackets at the plate's top corners, the
+   * hero's own frame carried down the page, so the homepage's plates read as
+   * the sheets of one drawing set. Static and aria-hidden.
+   */
+  frame?: boolean;
   className?: string;
   style?: CSSProperties;
   children: ReactNode;
+}
+
+/** One corner of a sheet's frame (the hero's bracket, in the plate's ink).
+ *  Exported for drawings that mirror a framed plate (an Exposure's bath). */
+export function SheetCorner({ at }: { at: "tl" | "tr" }) {
+  return (
+    <svg
+      className={`sheet-corner sheet-corner--${at}`}
+      width="18"
+      height="18"
+      viewBox="0 0 13 13"
+      fill="none"
+      aria-hidden
+    >
+      <path d={at === "tl" ? "M1 11L1 1L11 1" : "M1 1L11 1L11 11"} stroke="currentColor" strokeWidth="1.2" />
+    </svg>
+  );
 }
 
 /**
@@ -52,12 +110,16 @@ export function Plate({
   index,
   bare = false,
   pinned = false,
+  frame = false,
   className,
   style,
   children,
 }: PlateProps) {
+  const ref = useRef<HTMLElement>(null);
+  useGridPhase(ref);
   return (
     <section
+      ref={ref}
       id={id}
       data-tone={tone}
       data-pinned={pinned ? "" : undefined}
@@ -66,8 +128,8 @@ export function Plate({
         bare
           ? style
           : {
-              paddingTop: "clamp(88px, 13vh, 168px)",
-              paddingBottom: "clamp(88px, 13vh, 168px)",
+              paddingTop: PLATE_PAD,
+              paddingBottom: PLATE_PAD,
               ...style,
             }
       }
@@ -105,6 +167,12 @@ export function Plate({
           </span>
         </ParallaxLayer>
       )}
+      {frame && (
+        <>
+          <SheetCorner at="tl" />
+          <SheetCorner at="tr" />
+        </>
+      )}
       {children}
     </section>
   );
@@ -140,6 +208,63 @@ interface SectionHeadProps {
   /** Short right-aligned note that sits opposite the headline. */
   kicker?: string;
   className?: string;
+}
+
+/**
+ * SectionHead as its own drawing, for an Exposure's bath (the plate before
+ * it has developed): the rule drawn, the headline as its outline on its
+ * cap and baseline guides, the kicker in the drawing's ink. Static and
+ * aria-hidden; nothing in it is a heading.
+ *
+ * LAYOUT CONTRACT: every box mirrors SectionHead's below (the rail's flex
+ * row and pb-4, the headline block's pt-10/md:pt-14 and flex direction, the
+ * kicker's measure and padding), and each headline line is a block of the
+ * same type, so the drawing sits exactly under the finished head.
+ */
+export function SectionHeadDrawing({
+  index,
+  label,
+  headline,
+  kicker,
+  className,
+}: SectionHeadProps) {
+  return (
+    <div className={className}>
+      <div className="relative flex items-baseline justify-between gap-6 pb-4">
+        <span
+          className="absolute bottom-0 left-0 right-0 h-px"
+          style={{ background: "var(--tone-line)" }}
+        />
+        <span className="mono-label" style={{ color: "var(--schem)" }}>
+          {index} / {label}
+        </span>
+        <span className="mono-label" style={{ color: "var(--tone-fg-4)", fontSize: "0.58rem" }}>
+          NIXE
+        </span>
+      </div>
+      <div className="flex flex-col gap-6 pt-10 md:pt-14 md:flex-row md:items-end md:justify-between">
+        <div
+          className="draft sh-drawn display-xl uppercase"
+          style={{ lineHeight: 0.95, "--lh": 0.95 } as CSSProperties}
+        >
+          <span className="draft-guides is-static" />
+          {headline.map((line, i) => (
+            <span key={`${line}-${i}`} className="draft-line">
+              <span className="sh-outline">{line}</span>
+            </span>
+          ))}
+        </div>
+        {kicker && (
+          <p
+            className="max-w-[34ch] text-sm leading-relaxed md:pb-3 md:text-right"
+            style={{ color: "var(--tone-fg-3)" }}
+          >
+            {kicker}
+          </p>
+        )}
+      </div>
+    </div>
+  );
 }
 
 /**

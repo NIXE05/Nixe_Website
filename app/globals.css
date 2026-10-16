@@ -4,6 +4,7 @@
 @import "./styles/hero.css";
 @import "./styles/services.css";
 @import "./styles/xray.css";
+@import "./styles/daylight.css";
 
 /* Legacy utilities (text-nixe-ink, bg-nixe-paper, …), kept for the few
    components that still use them. These warm values predate the theme:

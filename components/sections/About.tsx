@@ -3,7 +3,8 @@
 import { motion } from "framer-motion";
 import Link from "next/link";
 
-import { Plate, PlateInner, SectionHead } from "@/components/Plate";
+import { PLATE_PAD, Plate, PlateInner, SectionHead } from "@/components/Plate";
+import { Exposure } from "@/components/schematic/Exposure";
 import { ExplodedStack } from "@/components/sections/ExplodedStack";
 import { FOUNDERS_LIVE, TEAM_PAGE_LIVE } from "@/lib/flags";
 
@@ -35,9 +36,7 @@ const FACTS = [
 
 export function About() {
   return (
-    <Plate id="about" tone="bone" index="04">
-      <div className="absolute inset-0 blueprint-dot pointer-events-none opacity-60" />
-
+    <Plate id="about" tone="bone" index="04" frame className="ground-grid">
       <PlateInner className="relative z-10">
         <SectionHead
           index="04"
@@ -221,6 +220,9 @@ export function About() {
           </motion.div>
         )}
       </PlateInner>
+
+      {/* Contact's ink rises into this plate's foot as Contact comes up. */}
+      <Exposure edge="bottom" tone="ink" depth={`calc(${PLATE_PAD} - 18px)`} seed={5} />
     </Plate>
   );
 }

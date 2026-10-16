@@ -2,9 +2,10 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 
-import { Plate, PlateInner, SectionHead } from "@/components/Plate";
+import { PLATE_PAD, Plate, PlateInner, SectionHead, SectionHeadDrawing, SheetCorner } from "@/components/Plate";
+import { Exposure } from "@/components/schematic/Exposure";
 import { Lens } from "@/components/schematic/Lens";
 import { CardSchematic } from "@/components/sections/CardSchematic";
 import { isXray, onXray } from "@/lib/xray";
@@ -91,6 +92,16 @@ const PROJECTS: Project[] = [
   },
 ];
 
+/* ─── Colours ────────────────────────────────────────────────────────────────
+   Everything here reads the plate's tone and the theme: a card on drafting
+   paper is a raised sheet with a blue-cast shadow, its image well is the
+   paper's own family with the drafting grid in it, and the chips keep their
+   hairline borders (the card itself never has one; see CLAUDE.md "Work cards
+   have no borders"). */
+const tint = (pct: number) => `color-mix(in srgb, var(--shadow-tint) ${pct}%, transparent)`;
+const CARD_SHADOW = `0 1px 2px ${tint(6)}, 0 6px 14px ${tint(6.5)}, 0 18px 40px ${tint(7.5)}`;
+const CARD_SHADOW_HOVER = `0 2px 4px ${tint(7)}, 0 12px 28px ${tint(10)}, 0 36px 80px ${tint(13)}`;
+
 function VisualPlaceholder({ project, hovered }: { project: Project; hovered: boolean }) {
   const [armed, setArmed] = useState(false);
   useEffect(() => {
@@ -103,17 +114,15 @@ function VisualPlaceholder({ project, hovered }: { project: Project; hovered: bo
       if (on) setArmed(true);
     });
   }, []);
+  const index = PROJECTS.indexOf(project);
   return (
-    <div
-      className="relative aspect-[2/1] overflow-hidden"
-      style={{
-        background: project.comingSoon
-          ? "linear-gradient(135deg, #ECEBE5 0%, #DCDBD6 100%)"
-          : "linear-gradient(135deg, #F4F3EE 0%, #DCDBD6 100%)",
-      }}
-    >
-      {/* Blueprint dots, held back so the icon is the only thing with weight */}
-      <div className="absolute inset-0 blueprint-dot pointer-events-none opacity-60" />
+    <div className={`card-well relative aspect-[2/1] overflow-hidden ${project.comingSoon ? "is-muted" : ""}`}>
+      {/* The drawing, always faintly present under the finished card: the
+          same schematic the lens and X-ray show, at a whisper. Static, so it
+          costs one paint, not a layer. */}
+      <div className="card-hint" aria-hidden>
+        <CardSchematic id={project.id} name={project.name} url={project.url} index={index} hovered={hovered} />
+      </div>
 
       {/* Centered icon — browser window for web apps, iOS app-icon for square assets, wordmark for horizontal logos, monogram fallback */}
       <div className="absolute inset-0 flex items-center justify-center">
@@ -123,29 +132,14 @@ function VisualPlaceholder({ project, hovered }: { project: Project; hovered: bo
             animate={{ y: hovered ? -5 : 0, scale: hovered ? 1.03 : 1 }}
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div
-              className="overflow-hidden rounded-[12px]"
-              style={{
-                background: "#FFFFFF",
-                border: "1px solid rgba(10,10,10,0.10)",
-                boxShadow:
-                  "0 20px 44px rgba(10,10,10,0.16), 0 4px 12px rgba(10,10,10,0.07), inset 0 0 0 1px rgba(255,255,255,0.6)",
-              }}
-            >
+            <div className="card-mock overflow-hidden rounded-[12px]">
               {/* Title bar */}
-              <div
-                className="flex items-center px-3.5"
-                style={{
-                  height: 34,
-                  borderBottom: "1px solid rgba(10,10,10,0.07)",
-                  background: "linear-gradient(180deg, #FBFBF9 0%, #F2F1EC 100%)",
-                }}
-              >
+              <div className="card-mock-bar flex items-center px-3.5" style={{ height: 34 }}>
                 {/* Traffic-light dots */}
                 <div className="flex items-center gap-[6px]" style={{ width: 40 }}>
-                  <span style={{ width: 9, height: 9, borderRadius: "50%", background: "rgba(10,10,10,0.14)" }} />
-                  <span style={{ width: 9, height: 9, borderRadius: "50%", background: "rgba(10,10,10,0.14)" }} />
-                  <span style={{ width: 9, height: 9, borderRadius: "50%", background: "rgba(10,10,10,0.14)" }} />
+                  {[0, 1, 2].map((i) => (
+                    <span key={i} style={{ width: 9, height: 9, borderRadius: "50%", background: "var(--tone-line)" }} />
+                  ))}
                 </div>
                 {/* URL pill */}
                 <div className="flex flex-1 justify-center">
@@ -155,9 +149,9 @@ function VisualPlaceholder({ project, hovered }: { project: Project; hovered: bo
                       height: 19,
                       padding: "0 11px",
                       borderRadius: 999,
-                      background: "rgba(10,10,10,0.045)",
-                      border: "1px solid rgba(10,10,10,0.06)",
-                      color: "rgba(10,10,10,0.42)",
+                      background: "var(--tone-fill)",
+                      border: "1px solid var(--tone-line-soft)",
+                      color: "var(--tone-fg-3)",
                       fontSize: "0.6rem",
                       letterSpacing: "0.02em",
                     }}
@@ -174,10 +168,7 @@ function VisualPlaceholder({ project, hovered }: { project: Project; hovered: bo
               </div>
 
               {/* Viewport */}
-              <div
-                className="flex items-center justify-center"
-                style={{ aspectRatio: "16 / 9", background: "#FFFFFF" }}
-              >
+              <div className="card-mock-view flex items-center justify-center" style={{ aspectRatio: "16 / 9" }}>
                 {project.iconSrc ? (
                   <div className="relative" style={{ width: "62%", aspectRatio: "1947 / 808" }}>
                     <Image
@@ -197,7 +188,7 @@ function VisualPlaceholder({ project, hovered }: { project: Project; hovered: bo
                       fontSize: "clamp(1.1rem, 2.2vw, 1.75rem)",
                       fontWeight: 800,
                       letterSpacing: "0.16em",
-                      color: "#0A0A0A",
+                      color: "var(--tone-fg)",
                     }}
                   >
                     {project.name}
@@ -224,16 +215,13 @@ function VisualPlaceholder({ project, hovered }: { project: Project; hovered: bo
           </motion.div>
         ) : project.iconSrc ? (
           <motion.div
-            className="relative overflow-hidden"
+            className="card-tile relative overflow-hidden"
             style={{
               // Scales with the 2:1 box: 176px on a desktop card, ~100px on a
               // phone, where a fixed size overflowed the box into the copy.
               width: "clamp(96px, 30%, 176px)",
               aspectRatio: "1 / 1",
               borderRadius: "26%",
-              background: "#FFFFFF",
-              boxShadow:
-                "0 18px 40px rgba(10,10,10,0.18), 0 4px 10px rgba(10,10,10,0.08), inset 0 0 0 1px rgba(10,10,10,0.04)",
             }}
             animate={{ y: hovered ? -6 : 0, scale: hovered ? 1.05 : 1 }}
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
@@ -252,9 +240,8 @@ function VisualPlaceholder({ project, hovered }: { project: Project; hovered: bo
             style={{
               width: 110,
               height: 110,
-              border: "1px solid rgba(10,10,10,0.18)",
-              background: "rgba(250,250,247,0.55)",
-              backdropFilter: "blur(4px)",
+              border: "1px solid var(--tone-line)",
+              background: "color-mix(in srgb, var(--tone-raise) 80%, transparent)",
             }}
             animate={{ rotate: hovered ? 8 : 0, scale: hovered ? 1.06 : 1 }}
             transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
@@ -265,7 +252,7 @@ function VisualPlaceholder({ project, hovered }: { project: Project; hovered: bo
                 fontSize: "1.85rem",
                 fontWeight: 800,
                 letterSpacing: "-0.02em",
-                color: "rgba(10,10,10,0.55)",
+                color: "var(--tone-fg-2)",
               }}
             >
               {project.name.charAt(0)}
@@ -276,31 +263,15 @@ function VisualPlaceholder({ project, hovered }: { project: Project; hovered: bo
 
       {/* Status ribbon */}
       {project.status && (
-        <div
-          className="absolute top-4 left-4 mono-label inline-flex items-center gap-2 px-2.5 py-1"
-          style={{
-            border: "1px solid rgba(10,10,10,0.2)",
-            color: "rgba(10,10,10,0.55)",
-            background: "rgba(250,250,247,0.7)",
-            backdropFilter: "blur(6px)",
-          }}
-        >
-          <span
-            aria-hidden
-            className="size-[5px] rounded-full shrink-0"
-            style={{ background: "rgba(10,10,10,0.5)", animation: "blipPulse 2.6s ease-in-out infinite" }}
-          />
+        <div className="card-chip absolute top-4 left-4 mono-label inline-flex items-center gap-2 px-2.5 py-1">
+          <span aria-hidden className="card-blip size-[5px] rounded-full shrink-0" />
           {project.status}
         </div>
       )}
 
       {/* Hover sheen */}
       <motion.div
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          background:
-            "linear-gradient(135deg, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0) 60%)",
-        }}
+        className="card-sheen absolute inset-0 pointer-events-none"
         initial={{ opacity: 0 }}
         animate={{ opacity: hovered ? 1 : 0 }}
         transition={{ duration: 0.4 }}
@@ -311,16 +282,69 @@ function VisualPlaceholder({ project, hovered }: { project: Project; hovered: bo
           every card three times, and twelve idle drawings in the page cost
           dropped frames as the carousel scrolled into view. */}
       {armed && (
-        <Lens mode="hover" radius={118} label={`Fig. ${String(PROJECTS.indexOf(project) + 1).padStart(2, "0")}`}>
+        <Lens mode="hover" radius={118} label={`Fig. ${String(index + 1).padStart(2, "0")}`}>
           <CardSchematic
             id={project.id}
             name={project.name}
             url={project.url}
-            index={PROJECTS.indexOf(project)}
+            index={index}
             hovered={hovered}
           />
         </Lens>
       )}
+    </div>
+  );
+}
+
+/**
+ * A card's copy. Shared by the finished card and its blueprint so the two lay
+ * out identically: the blueprint sits under the card in the Exposure's bath
+ * and must not drift off it as the waterline passes.
+ */
+function CardCopy({
+  project,
+  hovered = false,
+  drawing = false,
+}: {
+  project: Project;
+  hovered?: boolean;
+  drawing?: boolean;
+}) {
+  const interactive = !!project.link;
+  const Name = drawing ? "div" : "h3";
+  return (
+    <div className="p-7 md:p-8">
+      <div className="mono-label mb-3" style={{ color: drawing ? "var(--schem)" : "var(--tone-fg-3)" }}>
+        {project.category} · {project.year}
+      </div>
+
+      <Name
+        className={`font-bold mb-3 ${drawing ? "card-bp-name" : ""}`}
+        style={{
+          fontFamily: "var(--font-jakarta), system-ui, sans-serif",
+          fontSize: "clamp(1.65rem, 2.6vw, 2.1rem)",
+          fontWeight: 800,
+          letterSpacing: "-0.02em",
+          lineHeight: 1.05,
+        }}
+      >
+        {project.name}
+      </Name>
+
+      <p className="leading-relaxed" style={{ fontSize: "0.98rem", color: drawing ? "var(--tone-fg-3)" : "var(--tone-fg-2)" }}>
+        {project.description}
+      </p>
+
+      <div
+        className="mono-label mt-7 inline-flex items-center gap-2 transition-all duration-300"
+        style={{
+          color: drawing ? "var(--schem-2)" : interactive ? "var(--tone-fg-3)" : "var(--tone-fg-4)",
+          transform: hovered && interactive ? "translateX(6px)" : "translateX(0)",
+        }}
+      >
+        {interactive ? "View Project" : "In Development"}
+        {interactive && <span aria-hidden>→</span>}
+      </div>
     </div>
   );
 }
@@ -350,51 +374,44 @@ function ProjectCard({ project, inactive }: { project: Project; inactive?: boole
         transform: hovered && interactive ? "translateY(-6px)" : "translateY(0)",
         // Layered, no outline. Three stacked shadows read as one soft falloff;
         // a single blur at this size goes muddy, and a 1px ring reads as a box.
-        boxShadow:
-          hovered && interactive
-            ? "0 2px 4px rgba(10,10,10,0.05), 0 12px 28px rgba(10,10,10,0.08), 0 36px 80px rgba(10,10,10,0.10)"
-            : "0 1px 2px rgba(10,10,10,0.045), 0 6px 14px rgba(10,10,10,0.05), 0 18px 40px rgba(10,10,10,0.055)",
+        // Tinted by the theme, so the depth is the paper's own blue air.
+        boxShadow: hovered && interactive ? CARD_SHADOW_HOVER : CARD_SHADOW,
         transition:
           "transform 0.5s var(--ease-out), box-shadow 0.5s var(--ease-out), opacity 0.3s",
       }}
       draggable={false}
     >
       <VisualPlaceholder project={project} hovered={hovered} />
-
-      <div className="p-7 md:p-8">
-        <div className="mono-label mb-3" style={{ color: "var(--tone-fg-3)" }}>
-          {project.category} · {project.year}
-        </div>
-
-        <h3
-          className="font-bold mb-3"
-          style={{
-            fontFamily: "var(--font-jakarta), system-ui, sans-serif",
-            fontSize: "clamp(1.65rem, 2.6vw, 2.1rem)",
-            fontWeight: 800,
-            letterSpacing: "-0.02em",
-            lineHeight: 1.05,
-          }}
-        >
-          {project.name}
-        </h3>
-
-        <p className="leading-relaxed" style={{ fontSize: "0.98rem", color: "var(--tone-fg-2)" }}>
-          {project.description}
-        </p>
-
-        <div
-          className="mono-label mt-7 inline-flex items-center gap-2 transition-all duration-300"
-          style={{
-            color: interactive ? "var(--tone-fg-3)" : "var(--tone-fg-4)",
-            transform: hovered && interactive ? "translateX(6px)" : "translateX(0)",
-          }}
-        >
-          {interactive ? "View Project" : "In Development"}
-          {interactive && <span aria-hidden>→</span>}
-        </div>
-      </div>
+      <CardCopy project={project} hovered={hovered} />
     </Wrapper>
+  );
+}
+
+/**
+ * A card as its blueprint, for the Exposure's bath: the card's outline, its
+ * image well as the lens's drawing (CardSchematic: the icon's keylines or the
+ * browser in outline, with the product's stack), the status chip in outline,
+ * and the copy in the drawing's ink with the name as outline type.
+ *
+ * LAYOUT CONTRACT: same boxes as ProjectCard (rounded 20px, a 2:1 well, the
+ * shared CardCopy), with every line drawn as an inset shadow or an absolute
+ * hairline so no border shifts the layout by a pixel.
+ */
+function CardBlueprint({ project }: { project: Project }) {
+  const index = PROJECTS.indexOf(project);
+  return (
+    <div className={`card-bp block h-full overflow-hidden rounded-[20px] ${project.comingSoon ? "is-muted" : ""}`}>
+      <div className="card-bp-well relative aspect-[2/1] overflow-hidden">
+        <CardSchematic id={project.id} name={project.name} url={project.url} index={index} hovered={false} />
+        {project.status && (
+          <div className="card-bp-chip absolute top-4 left-4 mono-label inline-flex items-center gap-2 px-2.5 py-1">
+            <span className="size-[5px] shrink-0 rounded-full" style={{ boxShadow: "inset 0 0 0 1px var(--schem)" }} />
+            {project.status}
+          </div>
+        )}
+      </div>
+      <CardCopy project={project} drawing />
+    </div>
   );
 }
 
@@ -438,6 +455,29 @@ function ProjectCard({ project, inactive }: { project: Project; inactive?: boole
 
    Deliberately NOT the same chrome as the Shipped carousel: bare counter and
    bare text arrows here, labelled tabs and boxed arrows there.
+
+   THE EXPOSURE (2026-10-16). The night hero's dark carries straight on into
+   this plate, and the plate arrives in it as its own drawing: the headline in
+   outline on its guides, the cards as their blueprints (CardSchematic, the
+   drawing the lens and X-ray show). Nothing light is on screen while the hero
+   is. Once the plate's top reaches the top of the screen, the bath drains: a
+   lit waterline comes in at the top of the screen and descends the plate at
+   a steady pace, about twice the scroll's. Above the line is the finished
+   plate and below it the drawing, so the headline inks and then the cards
+   develop as the line passes them, from their tops down. Over its last
+   stretch it eases out and comes to rest in the plate's foot as the shore of
+   Services' night, which deepens as Services comes up. All of it is scrubbed
+   by the scroll and reversible.
+
+   WORK_LAND sets the descent's length so the line has passed the cards by
+   the time their tops start leaving the screen, and anchor jumps (the nav's
+   Work, the hero's "See our work") land just after that, on the developed
+   row, rather than on the drawing the plate shows at its top.
+
+   The drawing is the same layout rendered a second time (WorkDrawing:
+   SectionHeadDrawing, the strip, a track of CardBlueprints), and the frame
+   loop writes the track's transform to both tracks, so the blueprint row
+   moves with the real one. See components/schematic/Exposure.tsx.
    ───────────────────────────────────────────────────────────────────────── */
 
 const AUTOPLAY_MS = 7000;
@@ -470,6 +510,109 @@ const PAN_BLEND = 3;
 const SPRING_STEP = 3.4;
 const SPRING_DRAG = 5.2;
 
+/** The plate's foot, deepened a little so the night rising into it from
+ *  Services (the bath's shore) sits clear of the cards' shadows. */
+const WORK_PAD_BOTTOM = `calc(${PLATE_PAD} + 24px)`;
+
+/** The bath's descent, in viewport heights of scroll after the plate's top
+ *  reaches the top of the screen. The line passes the cards' foot at about
+ *  0.79 of it (the steady 60% plus most of the ease-out), when the control
+ *  strip still sits ~65px below the top of the screen at every size
+ *  measured (1280x720 to 1920x1080, and 390x844). */
+const WORK_LAND = 0.5;
+/** Anchor jumps land there, on the developed row. Lenis adds its own -8px
+ *  anchor offset, hence the 8px back. Applied only while the bath animates
+ *  (app/styles/daylight.css); otherwise the plate is finished at its top. */
+const WORK_ANCHOR = `calc(-${Math.round(WORK_LAND * 79 * 10) / 10}vh - 8px)`;
+
+const HEAD = {
+  index: "01",
+  label: "Selected Work",
+  headline: ["Projects we're", "proud to ship."],
+  kicker:
+    "One already running a real business, two heading for the App Store, one compounding in private. We only ship things we'd want to use ourselves.",
+  className: "mb-12 md:mb-16",
+};
+
+/**
+ * The Work plate as its own drawing, for the Exposure's bath.
+ *
+ * LAYOUT CONTRACT: this is FeaturedProjects' layout box for box (the plate's
+ * top padding, PlateInner, SectionHead's mirror, the control strip, the
+ * full-bleed stage with its shadow room and mask, the track and its slots),
+ * so every line lands under the thing it draws. Change one, change both.
+ */
+function WorkDrawing({
+  current,
+  count,
+  perView,
+  total,
+  slides,
+  trackRef,
+}: {
+  current: number;
+  count: number;
+  perView: number;
+  total: number;
+  slides: Project[];
+  trackRef: RefObject<HTMLDivElement | null>;
+}) {
+  return (
+    <div style={{ paddingTop: PLATE_PAD }}>
+      <SheetCorner at="tl" />
+      <SheetCorner at="tr" />
+      <PlateInner>
+        <SectionHeadDrawing {...HEAD} />
+        <div className="flex items-center gap-5 md:gap-8">
+          <span className="mono-label shrink-0 tabular-nums" style={{ color: "var(--tone-fg)" }}>
+            {String(current + 1).padStart(2, "0")}
+            <span style={{ color: "var(--tone-fg-4)" }}> / {String(count).padStart(2, "0")}</span>
+          </span>
+          <div className="relative h-px flex-1" style={{ background: "var(--tone-line)" }}>
+            <div
+              className="absolute left-0"
+              style={{ top: -1, height: 3, background: "var(--schem)", width: `${((current + 1) / count) * 100}%` }}
+            />
+          </div>
+          <div className="flex shrink-0 items-center gap-5">
+            <span className="mono-label flex h-9 items-center gap-2" style={{ color: "var(--tone-fg-3)" }}>
+              <span>←</span>
+              <span className="hidden sm:inline">Prev</span>
+            </span>
+            <span className="mono-label flex h-9 items-center gap-2" style={{ color: "var(--tone-fg-3)" }}>
+              <span className="hidden sm:inline">Next</span>
+              <span>→</span>
+            </span>
+          </div>
+        </div>
+      </PlateInner>
+
+      <div
+        className="work-stage mt-8 w-full overflow-hidden md:mt-10"
+        style={{ paddingBlock: SHADOW_ROOM, marginBlock: -SHADOW_ROOM }}
+      >
+        <div
+          ref={trackRef}
+          className="work-track flex"
+          style={{
+            width: `${(total * 100) / perView}%`,
+            transform: `translate3d(${-count * (100 / total)}%, 0, 0)`,
+          }}
+        >
+          {slides.map((p, i) => (
+            <div key={`${p.id}-${i}`} className="shrink-0" style={{ width: `${100 / total}%`, paddingRight: GAP_PX }}>
+              {/* The frame loop keeps the position inside the middle copy,
+                  so the first copy's cards, bar its last, never reach the
+                  screen: their slots stay empty. */}
+              {i >= count - 1 && <CardBlueprint project={p} />}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function FeaturedProjects() {
   const count = PROJECTS.length;
   const slides = [...PROJECTS, ...PROJECTS, ...PROJECTS];
@@ -478,6 +621,8 @@ export function FeaturedProjects() {
 
   const stageRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
+  /** The blueprint's track, in the Exposure's bath. It follows trackRef. */
+  const drawTrackRef = useRef<HTMLDivElement>(null);
 
   const [perView, setPerView] = useState(perViewFor(1440));
   const perViewRef = useRef(perViewFor(1440));
@@ -641,7 +786,10 @@ export function FeaturedProjects() {
         if (e.target !== null) e.target += count;
       }
 
-      track.style.transform = `translate3d(${(-e.pos * (100 / total)).toFixed(4)}%, 0, 0)`;
+      const tx = `translate3d(${(-e.pos * (100 / total)).toFixed(4)}%, 0, 0)`;
+      track.style.transform = tx;
+      // The blueprint row in the bath moves with the real one.
+      if (drawTrackRef.current) drawTrackRef.current.style.transform = tx;
 
       const shown = ((Math.round(e.pos) % count) + count) % count;
       if (shown !== e.shownIndex) {
@@ -693,6 +841,17 @@ export function FeaturedProjects() {
     }, AUTOPLAY_MS);
     return () => clearInterval(id);
   }, [reduced, step]);
+
+  // The status blips pulse only while the row is on screen: an infinite
+  // animation anywhere keeps the page from ever going idle.
+  const [onscreen, setOnscreen] = useState(false);
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) => setOnscreen(entry.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   // ── Inputs ────────────────────────────────────────────────────────────────
   const onKeyDown = useCallback(
@@ -812,20 +971,24 @@ export function FeaturedProjects() {
   }, [reduced]);
 
   return (
-    <Plate id="work" tone="bone" index="01">
+    <Plate
+      id="work"
+      tone="bone"
+      index="01"
+      frame
+      className={`work-plate ground-grid ${onscreen ? "is-onscreen" : ""}`}
+      style={{ paddingBottom: WORK_PAD_BOTTOM, "--work-anchor": WORK_ANCHOR } as CSSProperties}
+    >
       <PlateInner>
-        <SectionHead
-          index="01"
-          label="Selected Work"
-          headline={["Projects we're", "proud to ship."]}
-          kicker="One already running a real business, two heading for the App Store, one compounding in private. We only ship things we'd want to use ourselves."
-          className="mb-12 md:mb-16"
-        />
+        <SectionHead {...HEAD} />
 
         {/* Control strip: counter, the progress rule as the connective tissue,
-            then the arrows, all on one baseline directly above the cards. */}
+            then the arrows, all on one baseline directly above the cards.
+            Lifted over the stage: the stage's shadow room (padding plus an
+            equal negative margin) reaches up over this strip, and without
+            the lift it took every click meant for Prev and Next. */}
         <div
-          className="flex items-center gap-5 md:gap-8"
+          className="relative z-[2] flex items-center gap-5 md:gap-8"
           role="group"
           aria-label="Selected work carousel controls"
         >
@@ -926,6 +1089,30 @@ export function FeaturedProjects() {
             })}
           </div>
       </motion.div>
+
+      {/* The night hero's dark carries on into the plate, and the scroll
+          develops it: see the note above the carousel constants. The bath
+          lands as the shore of Services' night, so the plate takes no
+          separate flood at its foot. */}
+      <Exposure
+        edge="top"
+        from="var(--work-from)"
+        fall="150px"
+        foot="shore"
+        shore="30px"
+        depth={`calc(${PLATE_PAD} - 30px)`}
+        land={WORK_LAND}
+        label="Developing · Fig. 01–04"
+      >
+        <WorkDrawing
+          current={current}
+          count={count}
+          perView={perView}
+          total={total}
+          slides={slides}
+          trackRef={drawTrackRef}
+        />
+      </Exposure>
     </Plate>
   );
 }

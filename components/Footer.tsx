@@ -3,6 +3,7 @@
 import { motion, useScroll, useTransform, type MotionValue } from "framer-motion";
 import { useId, useRef } from "react";
 
+import { useGridPhase } from "@/components/Plate";
 import { INK, MARK_H, MARK_W, SKELETON, STEM_GUIDES } from "@/lib/mark";
 import { scrollToTop } from "@/lib/scroll";
 import { useReducedMotionSafe } from "@/lib/useReducedMotionSafe";
@@ -70,6 +71,8 @@ export function Footer({ sheet = "06 / 06" }: { sheet?: string }) {
   const ref = useRef<HTMLElement>(null);
   const reduced = useReducedMotionSafe();
   const clip = `ft${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  // The sheet's lattice runs on from the plate above it.
+  useGridPhase(ref);
 
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -86,7 +89,7 @@ export function Footer({ sheet = "06 / 06" }: { sheet?: string }) {
   const inkV = reduced ? one : ink;
 
   return (
-    <footer ref={ref} data-tone="ink" className="plate plate-ink relative z-[1] overflow-hidden">
+    <footer ref={ref} data-tone="ink" className="plate plate-ink ground-grid relative z-[1] overflow-hidden">
       <div className="px-6 md:px-10 max-w-[1440px] mx-auto">
         {/* Title block */}
         <div
