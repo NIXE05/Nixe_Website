@@ -56,6 +56,19 @@ export function hourAt(prog: number): number {
   return KNOTS[KNOTS.length - 1][1];
 }
 
+const ramp = (h: number, a: number, b: number) => {
+  const t = h <= a ? 0 : h >= b ? 1 : (h - a) / (b - a);
+  return t * t * (3 - 2 * t);
+};
+/**
+ * The light, 0..1: the last of the evening as the film opens at 18:00, and
+ * the morning coming up from 05:36 to 08:00. Read by the scene (the glow on
+ * the dial's horizon) and by the plate (its dusk and dawn washes), from the
+ * same playhead, so the two never disagree.
+ */
+export const duskAt = (prog: number) => 1 - ramp(hourAt(prog), 18.3, 21.5);
+export const dawnAt = (prog: number) => ramp(hourAt(prog), 29.6, 32);
+
 /** Progress at which the bead reaches 01:00 and 08:00. */
 export const AT_AUDIT = 0.3;
 export const AT_BRIEFING = 0.81;

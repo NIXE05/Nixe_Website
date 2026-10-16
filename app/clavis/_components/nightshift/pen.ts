@@ -79,6 +79,7 @@ export class Pen {
   private mono = "monospace";
   private sprites = new Map<string, Sprite>();
   private blob: HTMLCanvasElement;
+  private mist: HTMLCanvasElement;
   private disposed = false;
 
   constructor(crisp: HTMLCanvasElement, glow: HTMLCanvasElement, pal: Palette) {
@@ -89,6 +90,7 @@ export class Pen {
     this.g = g;
     this.pal = pal;
     this.blob = makeBlob(pal.blob);
+    this.mist = makeMist(pal.blob);
     const fam = getComputedStyle(document.documentElement).getPropertyValue("--font-jetbrains").trim();
     if (fam) this.mono = fam;
     // Labels are cached as bitmaps, so a cache built on the fallback face has
@@ -363,6 +365,19 @@ export class Pen {
     ctx.drawImage(this.blob, x - r, y - r, r * 2, r * 2);
   }
 
+  /**
+   * Low, wide light with no hot core: the evening and the morning on the
+   * horizon. An ellipse of the haze texture, on the glow canvas only, where
+   * it costs a sixteenth and the upscale softens it further.
+   */
+  haze(x: number, y: number, rx: number, ry: number, a: number): void {
+    const A = a * this.alpha;
+    if (A <= 0.003 || rx < 1 || ry < 1) return;
+    const g = this.g;
+    g.globalAlpha = A > 1 ? 1 : A;
+    g.drawImage(this.mist, x - rx, y - ry, rx * 2, ry * 2);
+  }
+
   /** A plotter head: hot core, crosshair ticks, bloom. */
   head(x: number, y: number, a = 1): void {
     const A = a * this.alpha;
@@ -452,6 +467,22 @@ export class Pen {
     this.sprites.set(key, s);
     return s;
   }
+}
+
+/** The haze: the lit colour warming toward the pale at its middle, no core. */
+function makeMist([core, lit, deep]: [RGB, RGB, RGB]): HTMLCanvasElement {
+  const cv = document.createElement("canvas");
+  cv.width = 128;
+  cv.height = 128;
+  const x = cv.getContext("2d")!;
+  const gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, rgba(mix(lit, core, 0.25), 0.5));
+  gr.addColorStop(0.3, rgba(lit, 0.3));
+  gr.addColorStop(0.62, rgba(deep, 0.1));
+  gr.addColorStop(1, rgba(deep, 0));
+  x.fillStyle = gr;
+  x.fillRect(0, 0, 128, 128);
+  return cv;
 }
 
 function makeBlob([core, lit, deep]: [RGB, RGB, RGB]): HTMLCanvasElement {

@@ -71,7 +71,7 @@
     0 0 140px 10px color-mix(in srgb, var(--th-schem-lit) 12%, transparent),
     0 50px 90px -30px var(--shadow-tint);
   opacity: 0;
-  transition: opacity 1.4s var(--ease-io) 1.35s;
+  transition: opacity 1.4s var(--ease-io) 2.05s;
 }
 [data-theme="clavis"] .ch-instrument.is-on::before { opacity: 1; }
 
@@ -97,23 +97,106 @@
 [data-theme="clavis"] .ch-c-l { top: -16px; bottom: -16px; left: 0; width: 1px; transform: scaleY(0); transform-origin: 50% 100%; --d: 0.96s; }
 [data-theme="clavis"] .ch-instrument.is-on .ch-c { transform: none; opacity: 0.32; }
 
-/* The screen powers on: a slider (a clipped box one way, its content the
-   other), so the wipe is a transform the compositor runs on its own. */
+/* The screen's drawing is plotted down the frame. A slider: the clipped box
+   moves one way and its content the other, so the drawing stays put while
+   its edge sweeps, and the compositor runs it. Hidden once the ink has
+   covered it. */
+[data-theme="clavis"] .ch-plan {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  transform: translateY(-101%);
+  transition:
+    transform 1s cubic-bezier(0.45, 0, 0.2, 1) 0.35s,
+    visibility 0s linear 2.5s;
+}
+/* The sheet's ground rides with the drawing, not with the clip, or the
+   empty clip box would show above the frame before it moves. */
+[data-theme="clavis"] .ch-plan-in {
+  height: 100%;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--schem-bg) 84%, transparent);
+  transform: translateY(101%);
+  transition: transform 1s cubic-bezier(0.45, 0, 0.2, 1) 0.35s;
+}
+[data-theme="clavis"] .ch-instrument.is-on .ch-plan {
+  transform: none;
+  visibility: hidden;
+}
+[data-theme="clavis"] .ch-instrument.is-on .ch-plan-in { transform: none; }
+
+/* Then the screen is inked: the same slider, left to right. */
 [data-theme="clavis"] .ch-wipe {
   position: relative;
   z-index: 1;
   overflow: hidden;
   border-radius: 12px;
   transform: translateX(-101%);
-  transition: transform 1.05s cubic-bezier(0.6, 0, 0.2, 1) 0.95s;
+  transition: transform 1.05s cubic-bezier(0.6, 0, 0.2, 1) 1.25s;
 }
 [data-theme="clavis"] .ch-wipe-in {
   transform: translateX(101%);
-  transition: transform 1.05s cubic-bezier(0.6, 0, 0.2, 1) 0.95s;
+  transition: transform 1.05s cubic-bezier(0.6, 0, 0.2, 1) 1.25s;
 }
 [data-theme="clavis"] .ch-instrument.is-on .ch-wipe,
 [data-theme="clavis"] .ch-instrument.is-on .ch-wipe-in {
   transform: none;
+}
+
+/* The two moving edges: the plotter's scan line under the drawing and the
+   ink's luminous head. Each is a full-size box travelling with its wipe (same
+   duration and curve), its edge drawn by ::after outside any clip, so the
+   glow is whole. Lit only while its wipe runs. */
+[data-theme="clavis"] :is(.ch-scan, .ch-inkhead) {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+[data-theme="clavis"] .ch-scan {
+  transform: translateY(-101%);
+  transition: transform 1s cubic-bezier(0.45, 0, 0.2, 1) 0.35s;
+}
+[data-theme="clavis"] .ch-inkhead {
+  transform: translateX(-101%);
+  transition: transform 1.05s cubic-bezier(0.6, 0, 0.2, 1) 1.25s;
+}
+[data-theme="clavis"] .ch-instrument.is-on :is(.ch-scan, .ch-inkhead) { transform: none; }
+[data-theme="clavis"] .ch-scan::after {
+  content: "";
+  position: absolute;
+  left: -20px;
+  right: -20px;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--schem) 6%, var(--th-night-fg) 50%, var(--schem) 94%, transparent);
+  box-shadow:
+    0 0 8px 1px color-mix(in srgb, var(--th-schem-lit) 80%, transparent),
+    0 0 30px 5px color-mix(in srgb, var(--th-schem-lit) 32%, transparent);
+  opacity: 0;
+}
+[data-theme="clavis"] .ch-inkhead::after {
+  content: "";
+  position: absolute;
+  top: -20px;
+  bottom: -20px;
+  right: -1px;
+  width: 2px;
+  background: linear-gradient(to bottom, transparent, var(--th-night-fg) 12%, var(--th-night-fg) 88%, transparent);
+  box-shadow:
+    0 0 8px 1px color-mix(in srgb, var(--th-schem-lit) 90%, transparent),
+    0 0 30px 6px color-mix(in srgb, var(--th-schem-lit) 45%, transparent);
+  opacity: 0;
+}
+[data-theme="clavis"] .ch-instrument.is-on .ch-scan::after { animation: clavis-edge 1s linear 0.35s both; }
+[data-theme="clavis"] .ch-instrument.is-on .ch-inkhead::after { animation: clavis-edge 1.05s linear 1.25s both; }
+@keyframes clavis-edge {
+  0% { opacity: 0; }
+  8% { opacity: 1; }
+  86% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
 /* Drafted outlines and the plotter head glow on Clavis's dark plates. */
@@ -127,14 +210,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  [data-theme="clavis"] :is(.ch-plan, .ch-scan, .ch-inkhead) { display: none; }
   [data-theme="clavis"] .ch-wipe,
   [data-theme="clavis"] .ch-wipe-in { transform: none; }
   [data-theme="clavis"] .ch-c { transform: none; opacity: 0.32; }
   [data-theme="clavis"] .ch-instrument::before { opacity: 1; }
 }
 
-/* X-ray: the sheet's own grid and measuring replace the light. */
-html.xray [data-theme="clavis"] .ch-atmos { display: none; }
+/* X-ray: the sheet's own grid and measuring replace the light, and the
+   lens lays the drawing over the screen itself. */
+html.xray [data-theme="clavis"] .ch-atmos,
+html.xray [data-theme="clavis"] :is(.ch-plan, .ch-scan, .ch-inkhead) { display: none; }
 html.xray [data-theme="clavis"] .ch-instrument::before { box-shadow: none; }
 
 /* ─── 01 · The accent's one highlight: a marker swiped under the words ─── */

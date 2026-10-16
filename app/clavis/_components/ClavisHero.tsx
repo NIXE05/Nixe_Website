@@ -230,11 +230,20 @@ function Copy({ skin, ready }: { skin: Skin; ready: boolean }) {
 
 /**
  * The dashboard as a lit instrument on the night. It arrives the way
- * everything on this site does: its construction frame is drafted first,
- * the lines running past the corners as a draughtsman's do; then the screen
- * powers on, wiped in left to right like the headline's ink, and its light
- * falls on the slate around it. The drawing skin is the same box with none
- * of that: no wrapper here adds a size, so the lens stays registered.
+ * everything on this site does, from its drawing to the finished thing:
+ *
+ *   1. its construction frame is drafted, the lines running past the
+ *      corners as a draughtsman's do;
+ *   2. the screen's own drawing (the lens's skin of it, box for box) is
+ *      plotted down the frame under a scan line;
+ *   3. the ink follows, wiped in left to right behind a luminous head, as
+ *      the giant titles are inked, and covers the drawing;
+ *   4. the screen's light falls on the slate around it.
+ *
+ * All four are CSS transitions on transforms and opacity (clavis.css, .ch-*),
+ * so the compositor runs them; the drawing is hidden once it is covered. The
+ * lens skin is the same box with none of that: no wrapper here adds a size,
+ * so the lens stays registered.
  */
 function Figure({ skin, ready }: { skin: Skin; ready: boolean }) {
   const d = skin === "drawing";
@@ -252,8 +261,8 @@ function Figure({ skin, ready }: { skin: Skin; ready: boolean }) {
   }
   return (
     <div className="relative" data-hero-figure="">
-      <Dimension axis="h" label={DIM_TOP} delay={1.6} style={{ left: 0, right: 0, top: -30 }} />
-      <Dimension axis="v" label={DIM_SIDE} delay={1.75} className="hidden lg:block" style={{ top: 0, bottom: 0, left: -30 }} />
+      <Dimension axis="h" label={DIM_TOP} delay={2.1} style={{ left: 0, right: 0, top: -30 }} />
+      <Dimension axis="v" label={DIM_SIDE} delay={2.25} className="hidden lg:block" style={{ top: 0, bottom: 0, left: -30 }} />
       <div className={`ch-instrument ${ready ? "is-on" : ""}`}>
         <span aria-hidden className="ch-cons">
           <span className="ch-c ch-c-t" />
@@ -261,6 +270,16 @@ function Figure({ skin, ready }: { skin: Skin; ready: boolean }) {
           <span className="ch-c ch-c-b" />
           <span className="ch-c ch-c-l" />
         </span>
+        {/* The screen's drawing, plotted before it is inked. */}
+        <div aria-hidden className="ch-plan" data-xray-skip>
+          <div className="ch-plan-in">
+            <Dashboard skin="drawing" />
+          </div>
+        </div>
+        {/* The plotter's scan line and the ink's head: full-size sliders that
+            move in step with the two wipes, their edges drawn by ::after. */}
+        <span aria-hidden className="ch-scan" data-xray-skip />
+        <span aria-hidden className="ch-inkhead" data-xray-skip />
         <div className="ch-wipe">
           <div className="ch-wipe-in">
             <div
@@ -379,11 +398,11 @@ export function ClavisHero() {
     return () => cancelAnimationFrame(id);
   }, []);
 
-  // The lens arrives after the headline is plotted: the claim first, then
-  // what is underneath it.
+  // The lens arrives once the screen is inked: the claim and the finished
+  // instrument first, then what is underneath it.
   useEffect(() => {
     if (!ready) return;
-    const t = window.setTimeout(() => setLensOn(true), 2100);
+    const t = window.setTimeout(() => setLensOn(true), 2900);
     return () => window.clearTimeout(t);
   }, [ready]);
 
@@ -429,7 +448,8 @@ export function ClavisHero() {
       {/* Without JS the screen would stay behind its wipe. */}
       <noscript
         dangerouslySetInnerHTML={{
-          __html: '<style>[data-theme="clavis"] .ch-wipe,[data-theme="clavis"] .ch-wipe-in{transform:none!important}</style>',
+          __html:
+            '<style>[data-theme="clavis"] .ch-wipe,[data-theme="clavis"] .ch-wipe-in{transform:none!important}[data-theme="clavis"] .ch-plan,[data-theme="clavis"] .ch-inkhead{display:none!important}</style>',
         }}
       />
       <div aria-hidden className="ch-atmos" />

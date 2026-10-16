@@ -58,9 +58,11 @@ import {
   BUILD,
   chapterAt,
   CUTS,
+  dawnAt,
   DRAFT_RATE,
   DRAFT_REPLIES,
   DRAFT_ROOMS,
+  duskAt,
   FILE_LEDGER,
   hourAt,
   INK,
@@ -198,6 +200,21 @@ const RECEIPT: Row[] = [
   { text: "Reassign housekeeping?", kind: "line" },
   { text: "", kind: "buttons" },
 ];
+/** A short landscape screen: the same card, its overnight and today lines
+ *  cut to their first sentences. */
+const RECEIPT_MID: Row[] = [
+  { text: "MORNING BRIEFING · 8:00 AM", kind: "head" },
+  { text: "", kind: "gap" },
+  { text: "OVERNIGHT", kind: "label" },
+  { text: "Night audit closed clean.", kind: "line" },
+  { text: "TODAY", kind: "label" },
+  { text: "12 arrivals, 8 departures.", kind: "line" },
+  { text: "NEEDS YOU", kind: "need" },
+  { text: "Rooms 301-303 won't be ready", kind: "line" },
+  { text: "before their 2pm check-ins.", kind: "line" },
+  { text: "Reassign housekeeping?", kind: "line" },
+  { text: "", kind: "buttons" },
+];
 /** The phone's strip has room for the gist only. */
 const RECEIPT_SHORT: Row[] = [
   { text: "MORNING BRIEFING · 8:00 AM", kind: "head" },
@@ -233,10 +250,16 @@ const L = {
   ly1: 0,
   row: 19,
   strip: false,
+  /** Lowest y the briefing's paper may reach. */
+  floor: 0,
 };
 
 let V: View;
 let PN: Pen;
+/** This frame's evening and morning light (timeline.ts duskAt / dawnAt). */
+let dusk = 0;
+let dawn = 0;
+let hourNow = 18;
 
 /** Where each draft sits this frame (housekeeping, rate, replies), so the
  *  tap's ink can be carried to it. */
@@ -438,8 +461,7 @@ function drawRing(f: NightFrame, k: number, hour: number): void {
   // a sun.
   const bx = rcx + Math.cos(nowA) * R;
   const by = rcy + Math.sin(nowA) * R;
-  const dawn = smooth(seg(hour, 30, 32));
-  p.bloom(bx, by, 26 + 34 * dawn, (0.55 + 0.35 * dawn) * kk);
+  p.bloom(bx, by, 26 + 46 * dawn, (0.55 + 0.42 * dawn) * kk);
   p.head(bx, by, kk);
 }
 
@@ -495,6 +517,30 @@ function drawGround(k: number): void {
   pt(-ext - 0.7, 0, ZF, P);
   pt(ext + 0.7, 0, ZF, Q);
   p.line(P[0], P[1], Q[0], Q[1], 0.3 * k, 1, false, 0.3);
+  // At dawn the horizon catches the light, east of the hotel first.
+  if (dawn > 0.01) {
+    pt(HW + 0.05, 0, ZF, P);
+    p.line(P[0], P[1], P[0] + (Q[0] - P[0]) * dawn, Q[1], 0.55 * dawn * k, 1.2, true, 0.9);
+  }
+}
+
+/**
+ * The light on the dial's horizon: the last of the evening on the left as
+ * the film opens at 18:00, and from 05:36 the morning coming up on the
+ * right, where the bead rises as the sun. Haze on the glow canvas only.
+ */
+function drawSky(k: number): void {
+  const p = PN;
+  const { rcx, rcy, R, gy } = L;
+  const dk = dusk * k;
+  if (dk > 0.01) {
+    p.haze(rcx - R * 0.98, rcy + R * 0.3, R * 1.15, R * 0.5, 0.6 * dk);
+    p.haze(rcx - R * 0.55, gy, R * 1.9, R * 0.32, 0.28 * dk);
+  }
+  if (dawn > 0.01) {
+    p.haze(rcx + R * 0.98, gy - R * 0.12, R * 1.45 * (0.7 + 0.3 * dawn), R * 0.66 * (0.6 + 0.4 * dawn), 0.75 * dawn);
+    p.haze(rcx + R * 0.35, gy, R * 2.7, R * 0.42, 0.34 * dawn);
+  }
 }
 
 function drawShell(prog: number): void {
@@ -665,6 +711,41 @@ function drawRooms(f: NightFrame, hover: number): void {
         p.stroke(0.5 * a, 1, false, 0);
       }
     }
+
+    // Morning: some of last night's guests are up, their lights back on.
+    if (s === "occ" && dawn > 0 && hash(i * 2.9) > 0.3) {
+      const w0 = 30.1 + hash(i * 5.3) * 1.5;
+      const wake = smooth(seg(hourNow, w0, w0 + 0.3)) * drawn;
+      if (wake > 0.01) {
+        p.open(true);
+        quadPath();
+        p.fill(0.15 * wake, true, 0.5 * wake);
+      }
+    }
+  }
+}
+
+/** The hotel's name on its roof: lit through the night, off by daylight. */
+const SIGN = { x0: -1.0, x1: 0.02, y0: PARAPET + 0.05, y1: PARAPET + 0.2 };
+const SIGN_TEXT = HOTEL_NAME.toUpperCase();
+
+function drawSign(f: NightFrame): void {
+  if (f.layout === "phone") return;
+  const ts = easeOut(seg(f.prog, 0.08, 0.115));
+  if (ts <= 0) return;
+  const p = PN;
+  const { x0, x1, y0, y1 } = SIGN;
+  seg3(x0 + 0.14, PARAPET, ZF, x0 + 0.14, y0, ZF, ts, 0.5);
+  seg3(x1 - 0.14, PARAPET, ZF, x1 - 0.14, y0, ZF, ts, 0.5);
+  quad(x0, lerp(x0, x1, ts), y0, y1, ZF);
+  p.open(true);
+  quadPath();
+  const lit = 1 - dawn;
+  p.stroke((0.5 + 0.3 * lit) * ts, 1.1, false, 0.35 + 0.4 * lit);
+  const la = smooth(seg(f.prog, 0.1, 0.125));
+  if (la > 0) {
+    pt((x0 + x1) / 2, (y0 + y1) / 2, ZF, P);
+    p.label(SIGN_TEXT, P[0], P[1], (0.62 + 0.36 * lit) * la, { align: "c", size: 9, hot: lit > 0.5 });
   }
 }
 
@@ -919,7 +1000,8 @@ function drawDrafts(f: NightFrame): void {
     if (la > 0) {
       const lx = cx0;
       const ly = cy0 + 2 * (bh + gyy) + 6;
-      p.label(compact ? "PRE-ARRIVAL · 6" : "PRE-ARRIVAL CHECK-IN · 6", lx, ly, 0.9 * la, { size: 8, hot: ink > 0.5 });
+      // Short, so it stays clear of the rate tag across the sky.
+      p.label("PRE-ARRIVAL · 6", lx, ly, 0.9 * la, { size: 8, hot: ink > 0.5 });
       chip(ink > 0.5 ? "WHATSAPP · SENT" : "WHATSAPP · DRAFT", lx, ly + 12, 0.8 * la, ink > 0.5);
     }
   }
@@ -1007,10 +1089,12 @@ function drawReceipt(f: NightFrame): void {
   const prog = f.prog;
   const k = seg(prog, PRINT[0], PRINT[1]);
   if (k <= 0) return;
-  const rows = L.strip ? RECEIPT_SHORT : RECEIPT;
   const { lx0, lx1, ly0 } = L;
   const pad = L.strip ? 8 : 12;
   const rh = L.strip ? 15 : 17;
+  // The whole card where it fits; on a short screen, the card cut down.
+  const room = L.floor - (ly0 - 14) - 28;
+  const rows = L.strip ? RECEIPT_SHORT : RECEIPT.length * rh <= room ? RECEIPT : RECEIPT_MID;
   const x0 = lx0 - pad;
   const x1 = lx1 + pad;
   const y0 = ly0 - 14;
@@ -1106,24 +1190,27 @@ function drawTap(f: NightFrame): void {
 function drawXray(): void {
   const p = PN;
   const { rcx, rcy, R } = L;
-  // The hotel's box, dimensioned.
-  pt(-HW, 0, ZF + 0.12, P);
-  pt(HW, 0, ZF + 0.12, Q);
-  p.line(P[0], P[1] + 18, Q[0], Q[1] + 18, 0.6, 1, false, 0);
-  p.line(P[0], P[1] + 13, P[0], P[1] + 23, 0.6, 1, false, 0);
-  p.line(Q[0], Q[1] + 13, Q[0], Q[1] + 23, 0.6, 1, false, 0);
-  p.label("8 BAYS · 24 ROOMS", (P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2 + 18, 0.9, { align: "c", size: 9, hot: true });
+  // The hotel's height, dimensioned on its west side, with its plan.
   pt(-HW - 0.12, 0, ZF, P);
   pt(-HW - 0.12, LV[4], ZF, Q);
   p.line(P[0] - 14, P[1], Q[0] - 14, Q[1], 0.6, 1, false, 0);
-  p.label("G + 3", P[0] - 20, (P[1] + Q[1]) / 2, 0.9, { align: "r", size: 9, hot: true });
-  // The ring's centre and radius.
+  p.line(P[0] - 19, P[1], P[0] - 9, P[1], 0.6, 1, false, 0);
+  p.line(Q[0] - 19, Q[1], Q[0] - 9, Q[1], 0.6, 1, false, 0);
+  const my = (P[1] + Q[1]) / 2;
+  p.label("G + 3", P[0] - 22, my - 7, 0.9, { align: "r", size: 9, hot: true });
+  p.label("8 BAYS · 24 ROOMS", P[0] - 22, my + 7, 0.75, { align: "r", size: 8 });
+  // The dial: its centre, and a leader out to its name, clear of the sky.
   p.line(rcx - 8, rcy, rcx + 8, rcy, 0.6, 1, false, 0);
   p.line(rcx, rcy - 8, rcx, rcy + 8, 0.6, 1, false, 0);
+  const a = hourAngle(20.5);
+  const ex = rcx + Math.cos(a) * R;
+  const ey = rcy + Math.sin(a) * R;
   p.dash([6, 3, 1, 3]);
-  p.line(rcx, rcy, rcx - R * 0.71, rcy - R * 0.71, 0.5, 1, false, 0);
+  p.line(rcx, rcy, ex, ey, 0.4, 1, false, 0);
   p.dash(null);
-  p.label("24 H", rcx - R * 0.36 - 6, rcy - R * 0.36 - 10, 0.85, { align: "r", size: 9, hot: true });
+  p.line(ex, ey, ex - 26, ey - 22, 0.6, 1, false, 0);
+  p.line(ex - 26, ey - 22, ex - 40, ey - 22, 0.6, 1, false, 0);
+  p.label("DIAL · 24 H · 00 AT TOP", ex - 44, ey - 22, 0.9, { align: "r", size: 9, hot: true });
   // The ledger's column.
   if (!L.strip) {
     p.dash([3, 3]);
@@ -1191,6 +1278,7 @@ function layout(f: NightFrame): void {
     L.lx1 = f.x1 - 14;
     L.ly0 = L.rcy + R + 30;
     L.ly1 = f.y1 - 6;
+    L.floor = f.y1;
   } else {
     L.strip = false;
     L.row = 19;
@@ -1208,6 +1296,7 @@ function layout(f: NightFrame): void {
     L.lx1 = f.x1;
     L.ly0 = f.top + (f.figure ? 84 : 20);
     L.ly1 = Math.min(f.bottom - 8, L.gy + 40);
+    L.floor = f.bottom;
   }
   // The hotel: about 1.6 R wide, standing on the ground line in front of
   // the ring, which it breaks.
@@ -1216,7 +1305,6 @@ function layout(f: NightFrame): void {
 
 /** The scan's ring, just proud of the walls. */
 const SCAN_RING = [[-HW - 0.06, ZF + 0.06], [HW + 0.06, ZF + 0.06], [HW + 0.06, -ZF - 0.06], [-HW - 0.06, -ZF - 0.06]] as const;
-const CAPTION = `${HOTEL_NAME.toUpperCase()} · 24 ROOMS · ILLUSTRATIVE`;
 
 /* ─── The frame ─── */
 
@@ -1229,17 +1317,23 @@ export function drawNight(f: NightFrame): boolean {
   PN = p;
   layout(f);
 
-  // Camera: starts close and pulls back as the hotel is drafted; turns a
-  // little through the night; leans after a fine pointer.
+  hourNow = hourAt(prog);
+  dusk = duskAt(prog);
+  dawn = dawnAt(prog);
+
+  // Camera: starts close and pulls back as the hotel is drafted; leans in a
+  // little while the audit runs; turns a little through the night; leans
+  // after a fine pointer.
   const pull = smooth(seg(prog, 0, 0.13));
-  const dist = lerp(REST_DIST * 0.72, REST_DIST, pull);
+  const push = Math.sin(Math.PI * seg(prog, 0.285, 0.5));
+  const dist = lerp(REST_DIST * 0.72, REST_DIST, pull) * (1 - 0.05 * push);
   const yaw = -0.31 + 0.13 * prog + 0.02 * Math.sin(t * 0.13) + f.px * 0.05;
   const pitch = 0.17 + 0.012 * Math.sin(t * 0.11 + 1) + f.py * 0.025;
   view.set(yaw, pitch, dist, L.s * REST_DIST, L.rcx, L.gy);
   view.radius = 1.4;
   buildHull();
 
-  const hour = hourAt(prog);
+  const hour = hourNow;
 
   // Which room is under a fine pointer.
   let hover = -1;
@@ -1256,9 +1350,11 @@ export function drawNight(f: NightFrame): boolean {
     }
   }
 
+  drawSky(smooth(seg(prog, 0.01, 0.09)));
   drawGround(easeOut(seg(prog, 0, 0.06)));
   drawRing(f, seg(prog, 0.02, 0.12), hour);
   drawShell(prog);
+  drawSign(f);
   drawRooms(f, hover);
 
   // The in-room QR in 102, as its order goes in.
@@ -1294,8 +1390,9 @@ export function drawNight(f: NightFrame): boolean {
     pt(HW, y, ZF, Q);
     p.bloom((P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2, (Q[0] - P[0]) * 0.55, 0.22 * a);
     if (f.layout !== "phone") {
-      pt(HW + 0.06, y, ZF + 0.06, P);
-      p.label("NIGHT AUDIT", P[0] + 12, P[1], 0.9 * a, { size: 9, hot: true });
+      // West of the building: the dial's 06 is on the east.
+      pt(-HW - 0.06, y, ZF + 0.06, P);
+      p.label("NIGHT AUDIT", P[0] - 12, P[1], 0.9 * a, { size: 9, hot: true, align: "r" });
     }
   }
 
@@ -1344,13 +1441,6 @@ export function drawNight(f: NightFrame): boolean {
       if (qq <= 0) continue;
       p.circle(f.pokeX, f.pokeY, 5 + 46 * easeOut(qq), (1 - qq) * 0.75, 1.1, true, 0.8);
     }
-  }
-
-  // The hotel's caption, under the street.
-  const ca = smooth(seg(prog, 0.08, 0.12));
-  if (ca > 0 && f.layout !== "phone") {
-    pt(-HW, 0, ZF + 0.3, P);
-    p.label(CAPTION, P[0], P[1] + 22, 0.6 * ca, { size: 8 });
   }
 
   if (f.xray) drawXray();
