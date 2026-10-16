@@ -33,7 +33,8 @@
  *                    apart, the system sinks, the bars open out, the X ignites
  *   7.28  APERTURE   the mark sits at the aperture's framing (lib/intro.ts
  *                    introXFrame); the X's ink becomes a window onto the live
- *                    page, where the hero's own X is waiting
+ *                    page, where the hero's own X is waiting, in a flash
+ *                    streaked like the ignition's: it ends on its first light
  *   7.37  PUNCH      the camera punches through the X node; the other letters
  *                    come too close to hold and pass as streaks of light, and
  *                    the window's lit edges sweep out past the frame until
@@ -1436,7 +1437,9 @@ export function coFilm() {
     g.stroke();
     g.globalCompositeOperation = "source-over";
     g.lineJoin = "miter";
-    // The flash that carries the change.
+    // The flash that carries the change, with the ignition's own signature:
+    // the anamorphic streak that lit the first line runs out through the X
+    // node as it opens, so the film ends on the light it began with.
     var b = t - T.hit;
     var fl = M.exp(-M.max(0, b) / 0.09) * cl((b + 0.04) / 0.04);
     if (fl > 0.04) {
@@ -1449,6 +1452,17 @@ export function coFilm() {
       bg.addColorStop(1, rgba(pal.sc, 0));
       g.fillStyle = bg;
       g.fillRect(cx - br, cy - br, br * 2, br * 2);
+      g.save();
+      g.translate(cx, cy);
+      g.scale(1, 0.012);
+      var sr = W * 0.7;
+      var sg = g.createRadialGradient(0, 0, 0, 0, 0, sr);
+      sg.addColorStop(0, rgba([255, 255, 255], 0.85 * fl));
+      sg.addColorStop(0.22, rgba(pal.hot, 0.32 * fl));
+      sg.addColorStop(1, rgba(pal.sc, 0));
+      g.fillStyle = sg;
+      g.fillRect(-sr, -sr, sr * 2, sr * 2);
+      g.restore();
       g.globalCompositeOperation = "source-over";
     }
   }
