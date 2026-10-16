@@ -134,7 +134,8 @@ function meniscus(seed: number, amp: number): Array<[number, number]> {
   return out;
 }
 
-/** A line drawn on a meniscus: three strokes of one path, painted once. */
+/** A line drawn on a meniscus: one path stroked four times (a bloom that is
+ *  painted once, never filtered per frame). */
 function Rim({
   uid,
   seed,
@@ -146,7 +147,7 @@ function Rim({
   amp: number;
   kind: "lit" | "tide";
 }) {
-  const pad = 9;
+  const pad = 17;
   const h = Math.ceil(amp * 2 + pad * 2);
   const mid = h / 2;
   const d = meniscus(seed, amp)
@@ -165,6 +166,7 @@ function Rim({
       <defs>
         <path id={id} d={d} />
       </defs>
+      <use href={`#${id}`} className="exp-rim-air" />
       <use href={`#${id}`} className="exp-rim-halo" />
       <use href={`#${id}`} className="exp-rim-glow" />
       <use href={`#${id}`} className="exp-rim-core" />

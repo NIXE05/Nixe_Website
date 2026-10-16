@@ -437,7 +437,7 @@ export function Shipped() {
   }, [active, paused, lightboxOpen, inView, reduced]);
 
   return (
-    <Plate id="shipped" tone="paper" index="03" className="overflow-hidden ground-grid">
+    <Plate id="shipped" tone="paper" index="03" frame className="overflow-hidden ground-grid">
       <PlateInner>
         <SectionHead
           index="03"

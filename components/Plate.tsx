@@ -62,9 +62,31 @@ interface PlateProps {
    * because with nothing else on screen moving, a vanishing nav reads as a fault.
    */
   pinned?: boolean;
+  /**
+   * Draws the sheet's frame: corner brackets at the plate's top corners, the
+   * hero's own frame carried down the page, so the homepage's plates read as
+   * the sheets of one drawing set. Static and aria-hidden.
+   */
+  frame?: boolean;
   className?: string;
   style?: CSSProperties;
   children: ReactNode;
+}
+
+/** One corner of a sheet's frame (the hero's bracket, in the plate's ink). */
+function SheetCorner({ at }: { at: "tl" | "tr" }) {
+  return (
+    <svg
+      className={`sheet-corner sheet-corner--${at}`}
+      width="18"
+      height="18"
+      viewBox="0 0 13 13"
+      fill="none"
+      aria-hidden
+    >
+      <path d={at === "tl" ? "M1 11L1 1L11 1" : "M1 1L11 1L11 11"} stroke="currentColor" strokeWidth="1.2" />
+    </svg>
+  );
 }
 
 /**
@@ -87,6 +109,7 @@ export function Plate({
   index,
   bare = false,
   pinned = false,
+  frame = false,
   className,
   style,
   children,
@@ -142,6 +165,12 @@ export function Plate({
             {index}
           </span>
         </ParallaxLayer>
+      )}
+      {frame && (
+        <>
+          <SheetCorner at="tl" />
+          <SheetCorner at="tr" />
+        </>
       )}
       {children}
     </section>

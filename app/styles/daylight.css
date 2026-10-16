@@ -52,24 +52,21 @@
   background-position: var(--grid-pos), var(--grid-pos), var(--grid-pos), var(--grid-pos);
 }
 
-/* Registration marks: a drafting sheet's corner crosses, at the plate's
-   gutters on its top rule (Plate's `marks`). Static, painted with the
-   plate. */
-.reg-mark {
+/* A sheet's frame (Plate's `frame`): the hero's corner brackets, at the
+   same insets, carried onto every plate below it. Static. */
+.sheet-corner {
   position: absolute;
-  width: 15px;
-  height: 15px;
+  top: 24px;
+  z-index: 1;
+  color: var(--schem-2);
+  opacity: 0.7;
   pointer-events: none;
-  background:
-    linear-gradient(var(--schem-3), var(--schem-3)) center / 1px 100% no-repeat,
-    linear-gradient(var(--schem-3), var(--schem-3)) center / 100% 1px no-repeat;
 }
-.reg-mark::after {
-  content: "";
-  position: absolute;
-  inset: 4px;
-  border: 1px solid var(--schem-3);
-  border-radius: 50%;
+.sheet-corner--tl { left: 20px; }
+.sheet-corner--tr { right: 20px; }
+@media (min-width: 768px) {
+  .sheet-corner--tl { left: 36px; }
+  .sheet-corner--tr { right: 36px; }
 }
 
 /* ═════════════════════════════════════════════════════════════
@@ -207,9 +204,11 @@
   stroke-linejoin: round;
   stroke-linecap: round;
 }
-.exp-rim--lit .exp-rim-halo { stroke: var(--exp-lit); stroke-width: 12px; stroke-opacity: 0.07; }
-.exp-rim--lit .exp-rim-glow { stroke: var(--exp-lit); stroke-width: 4px; stroke-opacity: 0.32; }
-.exp-rim--lit .exp-rim-core { stroke: var(--th-night-fg); stroke-width: 1.3px; }
+.exp-rim--lit .exp-rim-air { stroke: var(--exp-lit); stroke-width: 30px; stroke-opacity: 0.045; }
+.exp-rim--lit .exp-rim-halo { stroke: var(--exp-lit); stroke-width: 14px; stroke-opacity: 0.1; }
+.exp-rim--lit .exp-rim-glow { stroke: var(--exp-lit); stroke-width: 5px; stroke-opacity: 0.42; }
+.exp-rim--lit .exp-rim-core { stroke: var(--th-night-fg); stroke-width: 1.5px; }
+.exp-rim--tide .exp-rim-air { display: none; }
 .exp-rim--tide .exp-rim-halo { stroke: var(--exp-dark); stroke-width: 10px; stroke-opacity: 0.05; }
 .exp-rim--tide .exp-rim-glow { stroke: var(--exp-dark); stroke-width: 3px; stroke-opacity: 0.14; }
 .exp-rim--tide .exp-rim-core { stroke: var(--exp-dark); stroke-width: 1.2px; stroke-opacity: 0.5; }
@@ -220,13 +219,16 @@
   left: 0;
   right: 0;
 }
+/* Above a surface: paper just out of the bath keeps a cyanotype cast
+   that dries away from the line. Blue, not grey: a dark wash here read
+   as a smudge. */
 .exp-wet--up {
   bottom: 0;
-  height: 112px;
+  height: 120px;
   background: linear-gradient(to top,
-    color-mix(in srgb, var(--exp-dark) 24%, transparent),
-    color-mix(in srgb, var(--th-schem) 8%, transparent) 24%,
-    color-mix(in srgb, var(--th-schem) 3%, transparent) 58%,
+    color-mix(in srgb, var(--th-schem) 15%, transparent),
+    color-mix(in srgb, var(--th-schem) 6%, transparent) 26%,
+    color-mix(in srgb, var(--th-schem) 2%, transparent) 60%,
     color-mix(in srgb, var(--th-schem) 0%, transparent));
 }
 .exp-wet--short { height: 64px; }
@@ -234,7 +236,7 @@
   top: 0;
   height: 88px;
   background: linear-gradient(to bottom,
-    color-mix(in srgb, var(--exp-dark) 18%, transparent),
+    color-mix(in srgb, var(--exp-dark) 13%, transparent),
     color-mix(in srgb, var(--th-schem) 6%, transparent) 28%,
     color-mix(in srgb, var(--th-schem) 2%, transparent) 62%,
     color-mix(in srgb, var(--th-schem) 0%, transparent));
@@ -419,7 +421,8 @@
 
 /* X-ray: every plate is its own sheet. The exposure belongs to the
    finished surface, so it steps aside and the sheets meet as drawn. */
-html.xray .exp {
+html.xray .exp,
+html.xray .exp-bath-edge {
   visibility: hidden !important;
 }
 

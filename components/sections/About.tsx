@@ -36,7 +36,7 @@ const FACTS = [
 
 export function About() {
   return (
-    <Plate id="about" tone="bone" index="04" className="ground-grid">
+    <Plate id="about" tone="bone" index="04" frame className="ground-grid">
       <PlateInner className="relative z-10">
         <SectionHead
           index="04"

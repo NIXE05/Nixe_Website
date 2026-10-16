@@ -85,7 +85,7 @@ export function Contact() {
   };
 
   return (
-    <Plate id="contact" tone="ink" index="05" className="overflow-hidden ground-grid contact-plate">
+    <Plate id="contact" tone="ink" index="05" frame className="overflow-hidden ground-grid contact-plate">
 
       <PlateInner className="relative z-10">
         <SectionHead

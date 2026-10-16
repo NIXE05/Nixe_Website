@@ -952,6 +952,7 @@ export function FeaturedProjects() {
       id="work"
       tone="bone"
       index="01"
+      frame
       className={`work-plate ground-grid ${onscreen ? "is-onscreen" : ""}`}
       style={{ paddingBottom: WORK_PAD_BOTTOM } as CSSProperties}
     >
