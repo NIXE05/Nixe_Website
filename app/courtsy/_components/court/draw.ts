@@ -25,6 +25,18 @@ const PB = new Float32Array(3);
 const PC = new Float32Array(3);
 const PD = new Float32Array(3);
 
+/** Dash patterns, made once: a literal in a draw call is an allocation per
+ *  frame. Construction, ghosts, the plan of a shot, walls rising. */
+export const DASH = {
+  cons: [5, 5],
+  ghost: [6, 6],
+  track: [3, 5],
+  trace: [2, 5],
+  wall: [3, 4],
+  axis: [6, 5],
+  sheet: [4, 4],
+} as const satisfies Record<string, number[]>;
+
 /** How a line is drawn. */
 export type Ink = {
   a: number;
@@ -32,7 +44,7 @@ export type Ink = {
   glow: number;
   /** Width multiplier. */
   wk?: number;
-  dash?: number[] | null;
+  dash?: readonly number[] | null;
   /** Draw a plotter head where a line is still being plotted. */
   heads?: boolean;
 };
@@ -128,7 +140,7 @@ export function plotAllInked(
 export function construct(p: Painter, view: View, lines: Line[], b: number, a: number, pen?: (i: number) => boolean): boolean {
   if (a <= 0.01) return false;
   let busy = false;
-  p.dash([5, 5]);
+  p.dash(DASH.cons);
   for (let i = 0; i < lines.length; i++) {
     const L = lines[i];
     const t = seg(b, L.s, L.e);
@@ -492,7 +504,7 @@ export function squashWalls(p: Painter, view: View, r: number, a: number): void 
   quad([[SQ_FRONT, 0, sw], [SQ_BACK, 0, sw], [SQ_BACK, back, sw], [SQ_FRONT, front, sw]], 0.035);
   quad([[SQ_BACK, 0, -sw], [SQ_BACK, 0, sw], [SQ_BACK, back, sw], [SQ_BACK, back, -sw]], 0.03);
   // Corners, rising: dashed construction.
-  p.dash([3, 4]);
+  p.dash(DASH.wall);
   p.open(false);
   for (const [x, z, top] of [
     [SQ_FRONT, -sw, front],

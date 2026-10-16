@@ -48,6 +48,7 @@ import {
   at,
   badNet,
   construct,
+  DASH,
   dim,
   figure,
   floorFill,
@@ -169,8 +170,21 @@ const EXTRA: string[][] = [
 ];
 
 /** A court that is no longer the subject goes back to being a drawing: its
- *  lines in the drawing colour, faint, at the same scale. */
-const ghostInk = (a: number, dash: number[] | null = null): Ink => ({ a, hot: false, glow: 0.22, heads: false, dash });
+ *  lines in the drawing colour, faint, at the same scale. One scratch ink,
+ *  filled per call and consumed at once, so a frame allocates nothing. */
+const GHOST: Ink = { a: 0, hot: false, glow: 0.22, heads: false, dash: null };
+const ghostInk = (a: number, dash: readonly number[] | null = null): Ink => {
+  GHOST.a = a;
+  GHOST.dash = dash;
+  return GHOST;
+};
+/** For the match: the doubles-only lines as the drawing (GHOST as last set),
+ *  the singles court's own lines left to the paint. */
+const doublesOnly = (i: number): Ink | null => (BAD_SINGLES_KEEP.has(i) ? null : GHOST);
+/** How painted each badminton line is during the match (matchK, per frame). */
+let matchK = 0;
+const singlesPaint = (i: number) => (matchK <= 0 || BAD_SINGLES_KEEP.has(i) ? 1 : 1 - matchK);
+const M: MatchFrame = { p: null as unknown as Painter, view: null as unknown as View, compact: false };
 
 /** Lettered points of a construction (the ITF's letters). */
 function letters(p: Painter, view: View, b: number, a: number): void {
@@ -276,7 +290,7 @@ export function drawCourt(f: CourtFrame): void {
   if (b1 > 0 && tenGone < 1 && tenGhost > 0) {
     // Tennis, once squash takes the stage: a dashed drawing round the rest.
     const a = tenGhost * (1 - tenGone);
-    if (a > 0.01) plotAll(p, view, TEN_LINES, 1, ghostInk(0.26 * a, [6, 6]));
+    if (a > 0.01) plotAll(p, view, TEN_LINES, 1, ghostInk(0.26 * a, DASH.ghost));
   }
 
   /* ── Squash walls, behind the lines that sit on them ── */
@@ -289,14 +303,12 @@ export function drawCourt(f: CourtFrame): void {
     // drawing inside the others. For the match only the singles court stays
     // painted; the doubles-only lines fall back to the drawing.
     if (badHot < 1) plotAll(p, view, BAD_LINES, b0, ghostInk(0.34 * (1 - badHot)));
-    if (badHot > 0) {
-      const fade = (i: number) => (match <= 0 || BAD_SINGLES_KEEP.has(i) ? 1 : 1 - match);
-      plotAllInked(p, view, BAD_LINES, b0, LAG, PAINT * badHot, PAINT_GLOW * badHot, fade);
-    }
+    matchK = match;
+    if (badHot > 0) plotAllInked(p, view, BAD_LINES, b0, LAG, PAINT * badHot, PAINT_GLOW * badHot, singlesPaint);
     if (match > 0) {
       // The doubles-only lines go back to being the drawing; the singles
       // court is closed by its own ends, painted.
-      plotAll(p, view, BAD_LINES, 1, ghostInk(0.3 * match), (i) => (BAD_SINGLES_KEEP.has(i) ? null : ghostInk(0.3 * match)));
+      plotAll(p, view, BAD_LINES, 1, ghostInk(0.3 * match), doublesOnly);
       for (const L of BAD_SINGLES_ENDS) plotInked(p, view, L, match, match, PAINT, PAINT_GLOW);
     }
     // The court surface, lit once the paint is on.
@@ -355,7 +367,9 @@ export function drawCourt(f: CourtFrame): void {
   }
 
   /* ── The match and the split ── */
-  const M: MatchFrame = { p, view, compact: f.compact };
+  M.p = p;
+  M.view = view;
+  M.compact = f.compact;
   if (b3 > 0) {
     rally(M, b3, b4);
     scoreBoard(M, b3, b4);
@@ -409,12 +423,12 @@ function xrayScaffold(f: CourtFrame, beat: number): void {
   }
   // Every court's outline at once, and the setting-out of the one in view:
   // the whole sheet.
-  p.dash([4, 4]);
+  p.dash(DASH.sheet);
   for (const L of [BAD_LINES[0], TEN_LINES[0], SQ_FLOOR[0]]) plot(p, view, L, 1, { a: 0.35, hot: false, glow: 0, heads: false });
   p.dash(null);
   const cons = beat === 0 ? BAD_CONS : beat === 1 ? TEN_CONS : beat === 2 ? SQ_CONS : null;
   if (cons) {
-    p.dash([3, 5]);
+    p.dash(DASH.track);
     for (const L of cons) plot(p, view, L, 1, { a: 0.3, hot: false, glow: 0, heads: false });
     p.dash(null);
   }

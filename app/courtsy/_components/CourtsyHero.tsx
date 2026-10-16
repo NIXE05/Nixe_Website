@@ -66,9 +66,10 @@ export function CourtsyHero() {
   const phoneRef = useRef<HTMLDivElement>(null);
 
   // The lens arrives once the headline has been plotted and the court is
-  // down: first the claim, then the ground, then what is under the screen.
+  // down (court/heroDrawing.ts, HERO_PLOT_S): first the claim, then the
+  // ground, then what is under the screen.
   useEffect(() => {
-    const t = window.setTimeout(() => setLensOn(true), 2100);
+    const t = window.setTimeout(() => setLensOn(true), 2600);
     return () => window.clearTimeout(t);
   }, []);
 

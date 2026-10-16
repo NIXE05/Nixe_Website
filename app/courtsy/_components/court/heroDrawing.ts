@@ -17,7 +17,7 @@
 
 import { clamp01, easeInOut, easeOut, lerp, seg, smooth, type View } from "@/components/services/scene/engine";
 
-import { badNet, construct, dim, floorGrid, plotAllInked, TIP } from "./draw";
+import { badNet, construct, DASH, dim, floorGrid, plotAllInked, TIP } from "./draw";
 import { BAD_CONS, BAD_DIMS, BAD_FOOT, BAD_LINES } from "./geometry";
 import type { Painter } from "./painter";
 import { BAD } from "./spec";
@@ -79,7 +79,7 @@ export function drawHeroCourt(f: HeroFrame): boolean {
     // The court's axes: the drawing's construction.
     view.pt(-9, 0, 0, Q);
     view.pt(9, 0, 0, R);
-    p.dash([6, 5]);
+    p.dash(DASH.axis);
     p.line(Q[0], Q[1], R[0], R[1], 0.45, 1, false, 0);
     view.pt(0, 0, -6, Q);
     view.pt(0, 0, 6, R);

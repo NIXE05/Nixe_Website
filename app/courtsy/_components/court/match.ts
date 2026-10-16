@@ -27,7 +27,7 @@
 
 import { easeInOut, easeOut, lerp, seg, smooth, type View } from "@/components/services/scene/engine";
 
-import { at, dim, floorFill, floorRing, plot, TIP } from "./draw";
+import { at, DASH, dim, floorFill, floorRing, plot, TIP, type Ink } from "./draw";
 import type { Dim, Line } from "./geometry";
 import type { Painter } from "./painter";
 import { BAD, FEE, SCORE, SPLITS } from "./spec";
@@ -81,6 +81,10 @@ const TRACK_LINES: Line[] = SHOT_PTS.map((src) => {
   return { pts, n: SHOT_N, s: 0, e: 1, w: 1 };
 });
 
+/** Scratch inks, filled per call: a frame allocates nothing. */
+const TRACK_INK: Ink = { a: 0, hot: false, glow: 0, dash: DASH.track, heads: false };
+const TRACE_INK: Ink = { a: 0, hot: false, glow: 0.3, dash: null, heads: false };
+
 export type MatchFrame = {
   p: Painter;
   view: View;
@@ -114,15 +118,20 @@ export function rally(f: MatchFrame, b3: number, b4: number): void {
     const newest = i === cur && rho < RALLY.length;
     const age = cur - i;
     const a = (newest ? 0.95 : Math.max(0.24, 0.55 - age * 0.08)) * fade;
-    plot(p, view, TRACK_LINES[i], tt, { a: 0.24 * a, hot: false, glow: 0, dash: [3, 5], heads: false });
+    TRACK_INK.a = 0.24 * a;
+    plot(p, view, TRACK_LINES[i], tt, TRACK_INK);
     if (newest) {
       // Trace so far, faint; the trail behind the shuttle, hot.
-      plot(p, view, SHOT_LINES[i], tt, { a: 0.3 * a, hot: false, glow: 0.3, heads: false });
+      TRACE_INK.a = 0.3 * a;
+      TRACE_INK.glow = 0.3;
+      TRACE_INK.dash = null;
+      plot(p, view, SHOT_LINES[i], tt, TRACE_INK);
       trail(p, view, SHOT_LINES[i], Math.max(0, tt - 0.28), tt, a);
     } else {
-      p.dash([2, 5]);
-      plot(p, view, SHOT_LINES[i], tt, { a: 0.75 * a, hot: false, glow: 0.25, heads: false });
-      p.dash(null);
+      TRACE_INK.a = 0.75 * a;
+      TRACE_INK.glow = 0.25;
+      TRACE_INK.dash = DASH.trace;
+      plot(p, view, SHOT_LINES[i], tt, TRACE_INK);
     }
   }
   // The last shot lands in.
@@ -210,6 +219,12 @@ function wheel(p: Painter, x: number, y: number, v: number, open: number, done: 
   p.alpha /= open;
 }
 
+/** Each team's moment on the board, in b3: tapped, the wheel rolling, Done. */
+const TEAMS = [
+  { side: -1, v: SCORE.team1, tap: 0.79, roll: [0.8, 0.865], done: 0.875, name: "TEAM 1" },
+  { side: 1, v: SCORE.team2, tap: 0.885, roll: [0.89, 0.945], done: 0.955, name: "TEAM 2" },
+] as const;
+
 /** The scoreboard over the net: both circles, the wheel for whichever is
  *  being set, and the tap that opens it. b3 0.74..1, gone early in b4. */
 export function scoreBoard(f: MatchFrame, b3: number, b4: number): void {
@@ -226,26 +241,22 @@ export function scoreBoard(f: MatchFrame, b3: number, b4: number): void {
   p.label("BADMINTON · SINGLES", cx, cy - r - 18, 0.7 * sa, { align: "c", size: 9 });
   p.label(":", cx, cy, sa, { align: "c", hot: true, size: 17, weight: 600, knock: 0 });
   // Team 1: tapped, the wheel rolls to 21, Done, filled. Then Team 2.
-  const teams = [
-    { x: cx - gap, v: SCORE.team1, tap: 0.79, roll: [0.8, 0.865], done: 0.875, name: "TEAM 1" },
-    { x: cx + gap, v: SCORE.team2, tap: 0.885, roll: [0.89, 0.945], done: 0.955, name: "TEAM 2" },
-  ];
-  for (const t of teams) {
+  for (const t of TEAMS) {
+    const x = cx + t.side * gap;
     const tap = seg(b3, t.tap, t.tap + 0.03);
     const roll = easeOut(seg(b3, t.roll[0], t.roll[1]));
     const doneK = seg(b3, t.done - 0.008, t.done);
     const fill = smooth(seg(b3, t.done, t.done + 0.02));
     const open = smooth(seg(b3, t.tap + 0.004, t.tap + 0.02)) * (1 - smooth(seg(b3, t.done + 0.004, t.done + 0.022)));
-    scoreCircle(p, t.x, cy, r, t.v, fill, sa, t.name);
-    if (tap > 0 && tap < 1) p.circle(t.x, cy, r + 26 * easeOut(tap), (1 - tap) * 0.8 * sa, 1.2, true, 1);
+    scoreCircle(p, x, cy, r, t.v, fill, sa, t.name);
+    if (tap > 0 && tap < 1) p.circle(x, cy, r + 26 * easeOut(tap), (1 - tap) * 0.8 * sa, 1.2, true, 1);
     if (open > 0.01) {
       // The wheel opens beside its circle, on the outside of the board.
-      const side = t.x < cx ? -1 : 1;
-      const wx = t.x + side * (r + 52);
+      const wx = x + t.side * (r + 52);
       p.alpha *= sa;
       wheel(p, wx, cy, t.v * roll, open, doneK);
       p.alpha /= sa;
-      p.line(t.x + side * (r + 4), cy, wx - side * 27, cy, 0.4 * open * sa, 1, false, 0);
+      p.line(x + t.side * (r + 4), cy, wx - t.side * 27, cy, 0.4 * open * sa, 1, false, 0);
     }
   }
   // A leader from the board down to the net it floats over.
@@ -279,13 +290,16 @@ const FEE_HALF: Dim[] = [
   { a: [0, 0, -BW], b: [BH, 0, -BW], off: [0, 2.05, 0], label: `${FEE.currency} ${FEE.each.toFixed(2)}`, s: 0, e: 1, main: true },
 ];
 
+const PICK_W = new Float32Array(SPLITS.length);
+
 /** The split picker, the app's segmented control, standing where the
  *  scoreboard stood; Equal is its default. */
 function picker(p: Painter, cx: number, cy: number, a: number, sel: number): number {
   const labels = SPLITS;
   const pad = 12;
-  const ws = labels.map((t) => p.measure(t, 9) + pad * 2);
-  const total = ws.reduce((s, w) => s + w, 0);
+  const ws = PICK_W;
+  let total = 0;
+  for (let i = 0; i < labels.length; i++) total += ws[i] = p.measure(labels[i], 9) + pad * 2;
   const h = 22;
   let x = cx - total / 2;
   const y = cy - h / 2;

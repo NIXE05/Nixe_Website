@@ -22,6 +22,8 @@
 
 import { mix, readTheme, type RGB } from "@/lib/theme";
 
+const NO_DASH: number[] = [];
+
 /** Linear resolution of the glow canvas relative to CSS pixels. */
 export const GLOW_SCALE = 0.25;
 
@@ -149,8 +151,8 @@ export class Painter {
   }
 
   /** Dashed strokes until `dash(null)`. Lengths in CSS px. */
-  dash(pattern: number[] | null): void {
-    const p = pattern ?? [];
+  dash(pattern: readonly number[] | null): void {
+    const p = (pattern ?? NO_DASH) as number[];
     this.c.setLineDash(p);
     this.g.setLineDash(p);
     this.dashed = p.length > 0;
