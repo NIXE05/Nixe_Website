@@ -301,13 +301,17 @@
 /* ─── Copy ─── */
 [data-theme="regia"] .rg-hall-copy { max-width: min(25rem, 30vw); }
 [data-theme="regia"] .rg-hall-num { color: var(--schem); }
-[data-theme="regia"] .rg-hall-lede {
-  font-size: clamp(1.4rem, 2.1vw, 2rem);
-  font-weight: 500;
-  line-height: 1.18;
-  letter-spacing: -0.015em;
+/* The chapter's title: its lede, drafted, re-plotted at each takeover.
+   line-height must match the DraftHeadline's lh (0.95). */
+[data-theme="regia"] .rg-hall-title {
+  margin: 0 0 1.35rem;
+  font-family: var(--font-jakarta), system-ui, sans-serif;
+  font-size: clamp(2rem, 3.05vw, 3.1rem);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.035em;
   color: var(--tone-fg);
-  max-width: 18ch;
+  text-shadow: 0 0 34px color-mix(in srgb, var(--th-schem-lit) 18%, transparent);
 }
 [data-theme="regia"] .rg-hall-body {
   font-size: 0.98rem;
@@ -322,7 +326,7 @@
    plan takes the band below it (HallPlate measure(), the same test). */
 @media (min-width: 768px) and (max-width: 1023px) and (max-aspect-ratio: 10 / 9) {
   [data-theme="regia"] .rg-hall-copy { max-width: min(36rem, calc(100vw - 5rem)); }
-  [data-theme="regia"] .rg-hall-lede { max-width: 26ch; }
+
   [data-theme="regia"] .rg-hall-body { max-width: 52ch; }
 }
 /* Short screens: the pinned stage holds the copy, the plan and the books in
@@ -480,7 +484,7 @@
 
 /* ─── Stacked (phones, and reduced motion) ─── */
 [data-theme="regia"] .rg-hall-stack { overflow-x: clip; }
-[data-theme="regia"] .rg-stack-chapter .rg-hall-lede { font-size: clamp(1.3rem, 5.4vw, 1.75rem); }
+[data-theme="regia"] .rg-stack-chapter .rg-hall-title { font-size: clamp(1.9rem, 8.4vw, 2.6rem); }
 [data-theme="regia"] .rg-strip-stack {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   border-bottom: 1px solid var(--tone-line);

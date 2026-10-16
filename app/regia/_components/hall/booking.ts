@@ -67,36 +67,37 @@ export const DATE = "Sat 14 Nov 2026";
 export const EVENT = "Reception · Main hall";
 export const SLOT = "Evening";
 
-/** The five chapters. `name` labels the timeline; the copy is HTML. */
+/** The five chapters. `name` labels the timeline; `title` is the lede set
+ *  as the chapter's drafted headline, line by line; the copy is HTML. */
 export const CHAPTERS = [
   {
     key: "held",
     name: "Held",
-    lede: "The date is held.",
+    title: ["The date", "is held."],
     body: "Every date sits in one calendar. The booking goes on the record with the customer, the hall rent, notes and its status: upcoming, completed or cancelled.",
   },
   {
     key: "advances",
     name: "Advances",
-    lede: "Advances land.",
+    title: ["Advances", "land."],
     body: "Up to three advance payments per booking, each in cash, by cheque or online, netted off what is still owed the moment they arrive.",
   },
   {
     key: "event",
     name: "The event",
-    lede: "The hall fills.",
+    title: ["The hall", "fills."],
     body: "The function happens. The booking moves from upcoming to completed, and what the evening used is ready to be billed.",
   },
   {
     key: "bill",
     name: "The bill",
-    lede: "The bill, line by line.",
+    title: ["The bill,", "line by line."],
     body: "Itemised from your own categories, with per-unit rates where they apply, and exported as a PDF when it is done.",
   },
   {
     key: "books",
     name: "The books",
-    lede: "And the books close.",
+    title: ["And the", "books close."],
     body: "Expenses go against your own heads, the balance is deposited against the account it landed in, and the margin on the booking is a number, not a guess.",
   },
 ] as const;

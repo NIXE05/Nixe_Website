@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 
 import { lerp, seg, smooth } from "@/components/services/scene/engine";
 import { Plate } from "@/components/Plate";
+import { DraftHeadline } from "@/components/schematic/DraftHeadline";
 import { scrollToY } from "@/lib/scroll";
 
 import { CHAPTERS, COUNT, DATE, EVENT, SLOT, rupees } from "./booking";
@@ -25,7 +26,8 @@ import { useHallCanvas, type HostFrame } from "./useHallCanvas";
  *
  * Desktop pins it, as the homepage's Services plate pins: the track is
  * COUNT × PANEL_VH tall around a sticky stage, the copy CUTS from chapter to
- * chapter (HOLD / FADE_END, never two ledes at once), and the drawing is a
+ * chapter (HOLD / FADE_END, never two titles at once; each title re-plots as
+ * its chapter takes over), and the drawing is a
  * pure function of the scroll, so scrolling back un-tells the story. Where
  * the visitor stops, the chapter they are on finishes itself (the settle),
  * and a stop inside a cut glides on to the chapter the scroll was heading
@@ -146,7 +148,23 @@ function LiveStrip({ store }: { store: Store }) {
 
 /* ─── Desktop: the pinned stage ─── */
 
-function Panel({ index, progress }: { index: number; progress: MotionValue<number> }) {
+/** A chapter's title: the lede, drafted. It re-plots each time its chapter
+ *  takes over the pinned stage, as the Services panels' titles do. */
+function ChapterTitle({ index, active, replay }: { index: number; active?: boolean; replay?: boolean }) {
+  return (
+    <DraftHeadline
+      as="h3"
+      lines={[...CHAPTERS[index].title]}
+      lh={0.95}
+      active={active}
+      replay={replay}
+      amount={0.2}
+      className="rg-hall-title uppercase"
+    />
+  );
+}
+
+function Panel({ index, progress, active }: { index: number; progress: MotionValue<number>; active: boolean }) {
   const span = COUNT - 1;
   const c = CHAPTERS[index];
   const opacity = useTransform(
@@ -160,7 +178,7 @@ function Panel({ index, progress }: { index: number; progress: MotionValue<numbe
       <div className="mono-label rg-hall-num mb-6">
         {String(index + 1).padStart(2, "0")} / {c.name}
       </div>
-      <p className="rg-hall-lede mb-5">{c.lede}</p>
+      <ChapterTitle index={index} active={active} replay />
       <p className="rg-hall-body">{c.body}</p>
     </motion.div>
   );
@@ -470,7 +488,7 @@ function HallPinned() {
                 style={{ pointerEvents: active === i ? "auto" : "none" }}
                 aria-hidden={active !== i}
               >
-                <Panel index={i} progress={scrollYProgress} />
+                <Panel index={i} progress={scrollYProgress} active={active === i} />
               </div>
             ))}
           </div>
@@ -638,7 +656,7 @@ function HallStack() {
                 <div className="mono-label rg-hall-num mb-5">
                   {String(i + 1).padStart(2, "0")} / {c.name}
                 </div>
-                <p className="rg-hall-lede mb-4">{c.lede}</p>
+                <ChapterTitle index={i} />
                 <p className="rg-hall-body">{c.body}</p>
               </div>
               <div className="rg-stack-art -mx-6 md:mx-0 my-7 md:my-0">
