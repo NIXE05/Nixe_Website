@@ -317,16 +317,19 @@ export function BookingLedgerDrawing() {
   return (
     <div className="relative">
       {/* Above the frame (lg+ only: below lg this is the grid gap, which the
-          dimension line already uses). */}
+          dimension line already uses): the stack, then the rest of the model,
+          which no single screen shows. On lg+ the floor under the ledger's
+          foot belongs to the /regia hero's month, so the model sits up here. */}
       <div
-        className="absolute left-0 right-0 hidden flex-col items-start gap-1 lg:flex"
+        className="absolute left-0 right-0 hidden flex-col items-start gap-2 lg:flex"
         style={{ bottom: "calc(100% + 44px)" }}
       >
-        <span className="schem-label" style={{ fontSize: "0.56rem" }}>
-          Vue 3 · Supabase · Postgres
-        </span>
         <span className="schem-label" style={{ fontSize: "0.5rem", opacity: 0.8 }}>
-          Row-level security · admin / staff / viewer
+          Vue 3 · Supabase · Postgres · row-level security · admin / staff / viewer
+        </span>
+        <ModelChain />
+        <span className="schem-label" style={{ fontSize: "0.5rem", opacity: 0.8 }}>
+          Categories · GST · cleaning · EB · water · gas · AC · room rent · generator
         </span>
       </div>
 
@@ -484,36 +487,40 @@ export function BookingLedgerDrawing() {
         </div>
       </div>
 
-      {/* Below the frame: the rest of the model, which no single screen shows. */}
+      {/* Below the frame, below lg: the rest of the model. */}
       <span
         aria-hidden
-        className="absolute"
+        className="absolute lg:hidden"
         style={{ left: 28, top: "100%", height: 16, width: 1, background: "var(--schem)" }}
       />
       <div
-        className="absolute left-0 right-0 flex flex-col gap-2"
+        className="absolute left-0 right-0 flex flex-col gap-2 lg:hidden"
         style={{ top: "calc(100% + 16px)" }}
       >
-        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1.5">
-          <ModelNode n="04">
-            Expenses<span className="hidden sm:inline"> · your heads</span>
-          </ModelNode>
-          <Arrow />
-          <ModelNode n="05">
-            Deposits<span className="hidden sm:inline"> · bank account</span>
-          </ModelNode>
-          <span className="schem-label hidden px-1 sm:inline" style={{ fontSize: "0.5rem", opacity: 0.6 }}>
-            ·
-          </span>
-          <ModelNode>Bill → PDF</ModelNode>
-        </div>
-        <span className="schem-label hidden lg:block" style={{ fontSize: "0.5rem", opacity: 0.8 }}>
-          Categories · GST · cleaning · EB · water · gas · AC · room rent · generator
-        </span>
-        <span className="schem-label lg:hidden" style={{ fontSize: "0.5rem", opacity: 0.8 }}>
+        <ModelChain />
+        <span className="schem-label" style={{ fontSize: "0.5rem", opacity: 0.8 }}>
           Vue 3 · Supabase · Postgres
         </span>
       </div>
+    </div>
+  );
+}
+
+/** The parts of the model the ledger does not show, in the order money moves. */
+function ModelChain() {
+  return (
+    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1.5">
+      <ModelNode n="04">
+        Expenses<span className="hidden sm:inline"> · your heads</span>
+      </ModelNode>
+      <Arrow />
+      <ModelNode n="05">
+        Deposits<span className="hidden sm:inline"> · bank account</span>
+      </ModelNode>
+      <span className="schem-label hidden px-1 sm:inline" style={{ fontSize: "0.5rem", opacity: 0.6 }}>
+        ·
+      </span>
+      <ModelNode>Bill → PDF</ModelNode>
     </div>
   );
 }

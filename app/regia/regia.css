@@ -58,6 +58,12 @@
   font-size: 0.54rem;
 }
 
+/* A phone's lens fills most of the width: its coordinate readout has no
+   side to hang off. */
+@media (max-width: 639px) {
+  [data-theme="regia"] .rg-hero .lens-readout { display: none; }
+}
+
 [data-theme="regia"] .rg-chip {
   border: 1px solid var(--tone-line);
   color: var(--tone-fg-2);
@@ -77,12 +83,39 @@
   text-shadow: 0 0 42px color-mix(in srgb, var(--th-schem-lit) 20%, transparent);
 }
 
-/* ─── The ledger, drafted ─────────────────────────────────────
-   0.45s  the plotter sweeps the ledger's drawing in, left to right
-   0.95s  the ink follows: the finished ledger, wiped in behind it
-   2.30s  the drawing lifts off
-   Then the lens arrives (RegiaHero, LENS_DELAY).
+/* ─── The month, then the ledger drafted over it ──────────────
+   0.05s  the month's sheet is drafted (month.ts, on its canvas)
+   1.00s  the booked dates rise; the 14th flares and sends a leader up
+   1.45s  the plotter sweeps the ledger's drawing in, left to right
+   1.95s  the ink follows: the finished ledger, wiped in behind it
+   3.30s  the drawing lifts off
+   Then the lens arrives (RegiaHero, LENS_DELAY). The month's canvas
+   reads this draw-in's start time, so the two share one clock.
    ───────────────────────────────────────────────────────────── */
+
+/* The month: behind the content, over the atmosphere. */
+[data-theme="regia"] .rg-month {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+/* A point at the month's 14th: below lg, the month plays when this
+   scrolls into view. */
+[data-theme="regia"] .rg-month-sentinel {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+}
+[data-theme="regia"] .rg-month canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
 /* flow-root: the ink slider's negative margins must not collapse through the
    ledger, or the ink lands out of register with its drawing. */
 [data-theme="regia"] .rg-ledger { display: flow-root; isolation: isolate; }
@@ -93,14 +126,14 @@
   z-index: 2;
   pointer-events: none;
   filter: drop-shadow(0 0 4px color-mix(in srgb, var(--th-schem-lit) 55%, transparent));
-  clip-path: inset(-80px 100% -110px -40px);
+  clip-path: inset(-140px 100% -110px -40px);
   animation:
-    rgDrawIn 1.05s var(--ease-out) 0.45s both,
-    rgLift 0.7s var(--ease-io) 2.3s forwards;
+    rgDrawIn 1.05s var(--ease-out) 1.45s both,
+    rgLift 0.7s var(--ease-io) 3.3s forwards;
 }
 @keyframes rgDrawIn {
-  from { clip-path: inset(-80px 100% -110px -40px); }
-  to   { clip-path: inset(-80px -40px -110px -40px); }
+  from { clip-path: inset(-140px 100% -110px -40px); }
+  to   { clip-path: inset(-140px -40px -110px -40px); }
 }
 @keyframes rgLift {
   from { opacity: 1; visibility: visible; }
@@ -117,12 +150,12 @@
   overflow: hidden;
   padding: var(--pad);
   margin: calc(var(--pad) * -1);
-  animation: rgWipeOut 1.05s cubic-bezier(0.6, 0, 0.2, 1) 0.95s both;
+  animation: rgWipeOut 1.05s cubic-bezier(0.6, 0, 0.2, 1) 1.95s both;
 }
 [data-theme="regia"] .rg-ledger-in {
   margin: 0 calc(var(--pad) * -1);
   padding: 0 var(--pad);
-  animation: rgWipeIn 1.05s cubic-bezier(0.6, 0, 0.2, 1) 0.95s both;
+  animation: rgWipeIn 1.05s cubic-bezier(0.6, 0, 0.2, 1) 1.95s both;
 }
 /* The ink's leading edge, hot while it travels. */
 [data-theme="regia"] .rg-ledger-ink::after {
@@ -138,7 +171,7 @@
     0 0 8px 1px color-mix(in srgb, var(--th-schem-lit) 90%, transparent),
     0 0 30px 6px color-mix(in srgb, var(--th-schem-lit) 40%, transparent);
   opacity: 0;
-  animation: rgHeadFade 1.05s linear 0.95s both;
+  animation: rgHeadFade 1.05s linear 1.95s both;
 }
 @keyframes rgWipeOut { from { transform: translateX(-100%); } to { transform: none; } }
 @keyframes rgWipeIn { from { transform: translateX(100%); } to { transform: none; } }
@@ -155,8 +188,8 @@
   pointer-events: none;
   transform: translateX(-100%);
   animation:
-    rgHeadMove 1.05s var(--ease-out) 0.45s both,
-    rgHeadFade 1.05s linear 0.45s both;
+    rgHeadMove 1.05s var(--ease-out) 1.45s both,
+    rgHeadFade 1.05s linear 1.45s both;
 }
 [data-theme="regia"] .rg-ledger-head::before,
 [data-theme="regia"] .rg-ledger-head::after {
@@ -596,6 +629,8 @@
 /* The sheet draws its own grid: the atmospheres' grids would double it. */
 html.xray [data-theme="regia"] .rg-hero-atmos::before,
 html.xray [data-theme="regia"] .rg-hall-atmos::before { display: none; }
+/* The lens is laid over the whole stage: nothing left to invite. */
+html.xray [data-theme="regia"] .rg-inspect { visibility: hidden; }
 /* The entrance's drawing has lifted off; it stays gone. */
 html.xray [data-theme="regia"] .rg-ledger-draw,
 html.xray [data-theme="regia"] .rg-ledger-head { visibility: hidden !important; }

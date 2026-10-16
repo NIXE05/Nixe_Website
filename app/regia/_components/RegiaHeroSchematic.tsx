@@ -10,12 +10,14 @@ import { BookingLedgerDrawing } from "@/components/RegiaScreens";
  * shows, the data model it is a view of. The headline says "not the
  * paperwork"; under the lens, the paperwork is a schema.
  *
- * LAYOUT CONTRACT: this mirrors RegiaHero in app/regia/page.tsx exactly (the
+ * LAYOUT CONTRACT: this mirrors RegiaHero (./RegiaHero.tsx) exactly (the
  * section's padding and centring, PlateInner's gutters, the grid, the chip,
- * the headline, the lede's measure, the 48px buttons, the ledger), and the
- * ledger itself is mirrored by BookingLedgerDrawing in components/RegiaScreens.
- * Change the hero's spacing or type and change it here too, or the drawing
- * slides off the thing it is a drawing of.
+ * the headline, the lede's measure, the 48px buttons, the ledger and its
+ * column), and the ledger itself is mirrored by BookingLedgerDrawing in
+ * components/RegiaScreens. Change the hero's spacing or type and change it
+ * here too, or the drawing slides off the thing it is a drawing of. The
+ * month under the ledger needs no mirroring: the lens's copy (HeroMonth,
+ * `drawing`) measures the surface's own stage and ledger.
  *
  * Every label is a fact /regia already states. The client is never named.
  */
@@ -38,6 +40,10 @@ export const REGIA_HERO_GRID =
   "grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-14 lg:gap-20 items-center";
 export const REGIA_HERO_CTAS = ["Request a Demo", "Follow a booking"] as const;
 export const REGIA_LEDGER_DIM = "Illustrative · drawn in code";
+/** The ledger's column: top-aligned beside the headline on lg+, so the
+ *  month (HeroMonth) has open floor under the ledger's foot; on narrower
+ *  screens the same floor is room below it. */
+export const REGIA_LEDGER_COL = "self-start pb-[clamp(150px,40vw,190px)] lg:pb-0 lg:pt-1";
 
 function Note({ children, style }: { children: ReactNode; style?: CSSProperties }) {
   return (
@@ -79,9 +85,11 @@ function StaticDim({ label, style }: { label: string; style: CSSProperties }) {
   );
 }
 
-export function RegiaHeroSchematic() {
+export function RegiaHeroSchematic({ month }: { month?: ReactNode }) {
   return (
     <div className="relative flex h-full flex-col justify-center" style={REGIA_HERO_PAD}>
+      {/* The month under the ledger, as its drawing (HeroMonth, drawing). */}
+      {month}
       {/* PlateInner, w-full as on the surface */}
       <div className="relative w-full px-6 md:px-10 max-w-[1440px] mx-auto">
         <div className={REGIA_HERO_GRID}>
@@ -145,7 +153,7 @@ export function RegiaHeroSchematic() {
           </div>
 
           {/* Ledger column */}
-          <div>
+          <div className={REGIA_LEDGER_COL}>
             <div className="relative">
               <StaticDim label={REGIA_LEDGER_DIM} style={{ left: 0, right: 0, top: -30 }} />
               <BookingLedgerDrawing />

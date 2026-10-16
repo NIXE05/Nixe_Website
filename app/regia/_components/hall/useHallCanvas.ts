@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, type MutableRefObject, type RefObject } from "react";
 
 import { View } from "@/components/services/scene/engine";
 import { isXray, onXray } from "@/lib/xray";
@@ -62,6 +62,15 @@ export function useHallCanvas(opts: {
   /** Runs once when the browser is next idle after the fonts are in: cut
    *  label bitmaps ahead of the first frame that needs them. */
   prime?: (p: Painter) => void;
+  /** Redraw while the page scrolls (default). Off for a scene that does not
+   *  depend on the scroll: it then draws only when it asks to, on resize,
+   *  on X-ray and on wake. */
+  scroll?: boolean;
+  /** Track a fine pointer for the scene (default). */
+  pointer?: boolean;
+  /** Filled with a function that wakes the loop, for a scene whose next
+   *  change comes from outside it (a sentinel scrolling into view). */
+  wake?: MutableRefObject<(() => void) | null>;
 }): void {
   const drawRef = useRef(opts.draw);
   drawRef.current = opts.draw;
@@ -71,6 +80,9 @@ export function useHallCanvas(opts: {
   primeRef.current = opts.prime;
   const { wrap: wrapRef, crisp: crispRef, glow: glowRef } = opts;
   const gateRef = opts.gate ?? opts.wrap;
+  const useScroll = opts.scroll !== false;
+  const usePointer = opts.pointer !== false;
+  const wakeRef = opts.wake;
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -179,6 +191,7 @@ export function useHallCanvas(opts: {
     };
 
     resize();
+    if (wakeRef) wakeRef.current = () => kick(300);
 
     const ro = new ResizeObserver(() => {
       resize();
@@ -206,7 +219,7 @@ export function useHallCanvas(opts: {
     // Scroll drives the scene. 450ms of grace after the last scroll event
     // lets lenis's inertia and the scene's own easing land before it sleeps.
     const onScroll = () => kick(450);
-    window.addEventListener("scroll", onScroll, { passive: true });
+    if (useScroll) window.addEventListener("scroll", onScroll, { passive: true });
 
     const onPointer = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
@@ -223,7 +236,7 @@ export function useHallCanvas(opts: {
       ry = NaN;
       if (onscreen) kick(250);
     };
-    if (fine && !reduced) {
+    if (fine && !reduced && usePointer) {
       window.addEventListener("pointermove", onPointer, { passive: true });
       document.documentElement.addEventListener("pointerleave", onLeave);
     }
@@ -260,6 +273,7 @@ export function useHallCanvas(opts: {
 
     return () => {
       alive = false;
+      if (wakeRef) wakeRef.current = null;
       if (raf) cancelAnimationFrame(raf);
       if (idleId) {
         if (ric && cic) cic(idleId);
@@ -274,5 +288,5 @@ export function useHallCanvas(opts: {
       offXray();
       painter.dispose();
     };
-  }, [wrapRef, crispRef, glowRef, gateRef]);
+  }, [wrapRef, crispRef, glowRef, gateRef, useScroll, usePointer, wakeRef]);
 }

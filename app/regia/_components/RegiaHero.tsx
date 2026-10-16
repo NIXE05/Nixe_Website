@@ -11,6 +11,7 @@ import { DraftHeadline } from "@/components/schematic/DraftHeadline";
 import { useLensFit } from "@/lib/useLensFit";
 
 import { HeroLens } from "./HeroLens";
+import { HeroMonth } from "./month/HeroMonth";
 import {
   REGIA_HERO_CTAS,
   REGIA_HERO_GRID,
@@ -19,6 +20,7 @@ import {
   REGIA_HERO_LH,
   REGIA_HERO_LINES,
   REGIA_HERO_PAD,
+  REGIA_LEDGER_COL,
   REGIA_LEDGER_DIM,
   RegiaHeroSchematic,
 } from "./RegiaHeroSchematic";
@@ -45,8 +47,8 @@ import {
 
 const DEMO_HREF = "/?intent=regia#contact";
 const EASE = [0.22, 1, 0.36, 1] as const;
-/** The lens arrives once the ledger has been drafted and inked. */
-const LENS_DELAY = 2900;
+/** The lens arrives once the month is down and the ledger drafted and inked. */
+const LENS_DELAY = 3900;
 
 function StatusChip() {
   return (
@@ -73,13 +75,15 @@ function Corner({ pos }: { pos: "tl" | "tr" | "bl" | "br" }) {
   );
 }
 
-/** Fine pointers only: on touch the lens wanders and a tap moves it. */
+/** Fine pointers on lg+ only, above the ledger's top-right: the floor
+ *  under the ledger is the month's. On touch the lens wanders and a tap
+ *  moves it. */
 function InspectHint({ on }: { on: boolean }) {
   return (
     <motion.span
       aria-hidden
-      className="pointer-events-none absolute right-0 hidden items-center gap-2 pointer-fine:md:flex"
-      style={{ top: "calc(100% + 20px)", color: "var(--tone-fg-4)" }}
+      className="rg-inspect pointer-events-none absolute right-0 hidden items-center gap-2 pointer-fine:lg:flex"
+      style={{ bottom: "calc(100% + 46px)", color: "var(--tone-fg-4)" }}
       initial={{ opacity: 0 }}
       animate={{ opacity: on ? 1 : 0 }}
       transition={{ duration: 0.6 }}
@@ -103,9 +107,9 @@ export function RegiaHero() {
     return () => window.clearTimeout(t);
   }, []);
 
-  // The idle lens wanders the ledger and a little past its foot, where the
-  // drawing carries the half of the model no single screen shows.
-  const fit = useLensFit(stageRef, ledgerRef, lensOn, { inset: 0.2, below: 56 });
+  // The idle lens wanders the ledger and dips just past its foot, into the
+  // month it stands on, whose drawing the lens carries too.
+  const fit = useLensFit(stageRef, ledgerRef, lensOn, { inset: 0.2, below: 90 });
 
   return (
     <section
@@ -115,6 +119,8 @@ export function RegiaHero() {
       style={REGIA_HERO_PAD}
     >
       <div className="rg-hero-atmos" aria-hidden />
+      {/* The month the booking sits in, drafted under the ledger. */}
+      <HeroMonth stageRef={stageRef} ledgerRef={ledgerRef} />
       <Corner pos="tl" />
       <Corner pos="tr" />
       <Corner pos="bl" />
@@ -175,9 +181,9 @@ export function RegiaHero() {
             </motion.div>
           </div>
 
-          <div>
+          <div className={REGIA_LEDGER_COL}>
             <div ref={ledgerRef} className="rg-ledger relative">
-              <Dimension axis="h" label={REGIA_LEDGER_DIM} delay={1.7} style={{ left: 0, right: 0, top: -30 }} />
+              <Dimension axis="h" label={REGIA_LEDGER_DIM} delay={2.5} style={{ left: 0, right: 0, top: -30 }} />
               {/* The drawing, plotted first; it lifts off once the ink is down. */}
               <div className="rg-ledger-draw" aria-hidden>
                 <BookingLedgerDrawing />
@@ -211,7 +217,7 @@ export function RegiaHero() {
       </div>
 
       <HeroLens active={lensOn} radius={fit.radius} wander={fit.wander} label="Beneath · the data model">
-        <RegiaHeroSchematic />
+        <RegiaHeroSchematic month={<HeroMonth stageRef={stageRef} ledgerRef={ledgerRef} drawing />} />
       </HeroLens>
     </section>
   );

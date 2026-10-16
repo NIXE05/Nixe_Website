@@ -24,6 +24,8 @@ import { useEffect, useRef, type ReactNode } from "react";
  */
 
 const WANDER_MS = 9000;
+/** Room the readout needs to the lens's left, px. */
+const READ_W = 200;
 
 export function HeroLens({
   children,
@@ -43,6 +45,7 @@ export function HeroLens({
   const contentRef = useRef<HTMLDivElement>(null);
   const ringRef = useRef<HTMLDivElement>(null);
   const readRef = useRef<HTMLSpanElement>(null);
+  const readBoxRef = useRef<HTMLSpanElement>(null);
 
   const wanderRef = useRef(wander);
   wanderRef.current = wander;
@@ -53,8 +56,9 @@ export function HeroLens({
     const content = contentRef.current;
     const ring = ringRef.current;
     const read = readRef.current;
+    const readBox = readBoxRef.current;
     const stage = layer?.parentElement;
-    if (!layer || !lens || !content || !ring || !read || !stage) return;
+    if (!layer || !lens || !content || !ring || !read || !readBox || !stage) return;
     if (!active) return;
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -114,6 +118,20 @@ export function HeroLens({
     const readout = () => {
       read.textContent = `X ${String(Math.round(x)).padStart(4, "0")} · Y ${String(Math.round(y)).padStart(4, "0")}`;
     };
+    // The readout hangs off the lens's lower left; near the stage's left
+    // edge it would run off the page, so it swaps to whichever side has the
+    // room (on a phone neither does, and regia.css hides it). Written only
+    // when the side changes.
+    let side = "";
+    const placeReadout = () => {
+      const next = x - r >= READ_W || w - (x + r) < READ_W ? "l" : "r";
+      if (next === side) return;
+      side = next;
+      const off = `${Math.round(r * 2 * 0.88)}px`;
+      readBox.style.right = next === "l" ? off : "auto";
+      readBox.style.left = next === "r" ? off : "auto";
+      readBox.style.textAlign = next === "l" ? "right" : "left";
+    };
 
     const frame = (now: number) => {
       raf = 0;
@@ -146,6 +164,7 @@ export function HeroLens({
       if (now - readAt > 90) {
         readAt = now;
         readout();
+        placeReadout();
       }
 
       const settled = Math.abs(tx - x) + Math.abs(ty - y) < 0.3;
@@ -224,6 +243,7 @@ export function HeroLens({
 
     write();
     readout();
+    placeReadout();
     kick(true);
 
     return () => {
@@ -262,8 +282,9 @@ export function HeroLens({
           />
         </svg>
         {/* Reads off the lens's lower LEFT: lenses roam the right of their
-            stages, where a right-hand readout would run off the edge. */}
-        <span className="lens-readout" style={{ right: d * 0.88, top: d * 0.9, textAlign: "right" }}>
+            stages, where a right-hand readout would run off the edge. Near
+            the stage's left edge it swaps sides (placeReadout). */}
+        <span ref={readBoxRef} className="lens-readout" style={{ right: d * 0.88, top: d * 0.9, textAlign: "right" }}>
           <span ref={readRef}>X 0000 · Y 0000</span>
           <br />
           <span style={{ opacity: 0.6 }}>{label}</span>
