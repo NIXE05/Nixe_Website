@@ -196,9 +196,9 @@ function StaticDim({
 
 const glyph = { fill: "none", stroke: "var(--schem)", strokeWidth: 1, style: { overflow: "visible" as const, flexShrink: 0 } };
 
-function DbGlyph() {
+export function DbGlyph({ size = 1 }: { size?: number }) {
   return (
-    <svg width="11" height="12" viewBox="0 0 11 12" {...glyph}>
+    <svg width={11 * size} height={12 * size} viewBox="0 0 11 12" {...glyph}>
       <ellipse cx="5.5" cy="2.4" rx="4.8" ry="1.9" />
       <path d="M0.7 2.4V9.6C0.7 10.65 2.85 11.5 5.5 11.5S10.3 10.65 10.3 9.6V2.4" />
       <path d="M0.7 6C0.7 7.05 2.85 7.9 5.5 7.9S10.3 7.05 10.3 6" />
@@ -206,7 +206,7 @@ function DbGlyph() {
   );
 }
 
-function CloudGlyph({ size = 1 }: { size?: number }) {
+export function CloudGlyph({ size = 1 }: { size?: number }) {
   return (
     <svg width={14 * size} height={10 * size} viewBox="0 0 14 10" {...glyph}>
       <path d="M3.6 9.3H10.7A2.6 2.6 0 0 0 11.1 4.1A3.9 3.9 0 0 0 3.7 3.4A2.95 2.95 0 0 0 3.6 9.3Z" />
@@ -214,9 +214,9 @@ function CloudGlyph({ size = 1 }: { size?: number }) {
   );
 }
 
-function ServerNone() {
+export function ServerNone({ size = 1 }: { size?: number }) {
   return (
-    <svg width="11" height="12" viewBox="0 0 11 12" {...glyph}>
+    <svg width={11 * size} height={12 * size} viewBox="0 0 11 12" {...glyph}>
       <rect x="0.5" y="0.5" width="10" height="11" strokeDasharray="2 1.5" />
       <path d="M-1.5 -1.5L12.5 13.5M12.5 -1.5L-1.5 13.5" />
     </svg>

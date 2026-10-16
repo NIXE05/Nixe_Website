@@ -1187,3 +1187,294 @@ html.xray [data-theme="pico"] .pk-beta-atmos { visibility: hidden; }
 
 /* X-ray: the sheet draws its own grid; the dusk and the light give way. */
 html.xray [data-theme="pico"] :is(.pk-dusk, .pk-night-atmos) { visibility: hidden; }
+
+/* ═════════════════════════════════════════════════════════════
+   06 · FIG. 05, WHERE THE BOOKS LIVE (app/pico/_components/WhereItLives.tsx)
+
+   0.10  the phone is plotted, then the books appear in it
+   0.90  the links run out from it: the mirror, the broken link, the export
+   1.50  each node is set at the end of its link
+   2.30  the NIXE Labs server's name is struck through
+   On lg and up it is a hub drawing; below that the nodes stack under the
+   phone and say in words how each is linked. The finished figure is the
+   default; the script arms the undrawn state only when it will play it.
+   ═════════════════════════════════════════════════════════════ */
+[data-theme="pico"] .pk-arch {
+  --pk-hot: color-mix(in srgb, var(--th-night-fg) 86%, var(--th-schem-lit));
+  margin: 0;
+  color: var(--tone-fg);
+}
+[data-theme="pico"] .pk-arch-cap {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--tone-line);
+  color: var(--tone-fg-4);
+  font-size: 0.56rem;
+}
+[data-theme="pico"] .pk-arch-fig { color: var(--schem); }
+[data-theme="pico"] .pk-arch-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "phone" "cloud" "nixe" "json";
+  gap: 16px;
+  padding: 36px 0 26px;
+}
+@media (min-width: 1024px) {
+  [data-theme="pico"] .pk-arch-grid {
+    grid-template-columns: minmax(190px, 1fr) minmax(130px, 1.05fr) 168px minmax(170px, 1.3fr) minmax(250px, 1.1fr);
+    grid-template-rows: 1fr 1fr;
+    grid-template-areas:
+      "json lexp phone lmir cloud"
+      "json lexp phone lnone nixe";
+    gap: 0;
+    align-items: center;
+    padding: 60px 0 44px;
+  }
+}
+[data-theme="pico"] .pk-arch-json { grid-area: json; }
+[data-theme="pico"] .pk-arch-cloud { grid-area: cloud; }
+[data-theme="pico"] .pk-arch-nixe { grid-area: nixe; }
+[data-theme="pico"] .pk-arch-phone { grid-area: phone; }
+[data-theme="pico"] .pk-arch-l-export { grid-area: lexp; }
+[data-theme="pico"] .pk-arch-l-mirror { grid-area: lmir; }
+[data-theme="pico"] .pk-arch-l-none { grid-area: lnone; }
+
+/* The hub: the phone, drawn. */
+[data-theme="pico"] .pk-arch-phone {
+  position: relative;
+  justify-self: center;
+  width: 150px;
+  aspect-ratio: 100 / 217;
+}
+@media (min-width: 1024px) {
+  [data-theme="pico"] .pk-arch-phone { width: 168px; }
+}
+[data-theme="pico"] .pk-arch-outline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: color-mix(in srgb, var(--th-schem-lit) 4%, transparent);
+  stroke: var(--schem);
+  stroke-width: 1.2px;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--th-schem-lit) 65%, transparent));
+}
+[data-theme="pico"] .pk-arch-outline rect { vector-effect: non-scaling-stroke; }
+[data-theme="pico"] .pk-arch-island {
+  position: absolute;
+  left: 35%;
+  right: 35%;
+  top: 2.6%;
+  height: 3.4%;
+  border-radius: 999px;
+  border: 1px solid var(--schem-2);
+}
+[data-theme="pico"] .pk-arch-phone-in {
+  position: absolute;
+  inset: 13% 9% 7%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+[data-theme="pico"] .pk-arch-db {
+  display: block;
+  margin-bottom: 12px;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--th-schem-lit) 70%, transparent));
+}
+[data-theme="pico"] .pk-arch svg :is(path, ellipse, rect) { vector-effect: non-scaling-stroke; }
+[data-theme="pico"] .pk-arch-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: 100%;
+  margin: 18px 0 auto;
+}
+[data-theme="pico"] .pk-arch-rows > span {
+  display: block;
+  height: 0;
+  border-top: 1px dashed var(--schem-3);
+}
+[data-theme="pico"] .pk-arch-rows > span:nth-child(2) { width: 78%; }
+[data-theme="pico"] .pk-arch-rows > span:nth-child(3) { width: 88%; }
+[data-theme="pico"] .pk-arch-read {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 9px;
+  border-top: 1px solid var(--schem-3);
+  width: 100%;
+  font-size: 0.48rem;
+  color: var(--tone-fg-3);
+}
+[data-theme="pico"] .pk-arch-read > :first-child { color: var(--schem); margin-bottom: 2px; }
+
+/* Nodes */
+[data-theme="pico"] .pk-arch-node {
+  position: relative;
+  padding: 13px 16px 14px;
+  border: 1px solid var(--schem-2);
+  background: color-mix(in srgb, var(--th-schem-lit) 5%, var(--tone-bg));
+  box-shadow: 0 0 28px -10px color-mix(in srgb, var(--th-schem-lit) 45%, transparent);
+}
+[data-theme="pico"] .pk-arch-nixe {
+  border-style: dashed;
+  background: transparent;
+  box-shadow: none;
+}
+[data-theme="pico"] .pk-arch-tick {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border: 0 solid var(--schem);
+}
+[data-theme="pico"] .pk-arch-tick-tl { left: -1px; top: -1px; border-left-width: 2px; border-top-width: 2px; }
+[data-theme="pico"] .pk-arch-tick-br { right: -1px; bottom: -1px; border-right-width: 2px; border-bottom-width: 2px; }
+[data-theme="pico"] .pk-arch-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.64rem;
+  letter-spacing: 0.14em;
+  line-height: 1.3;
+  color: var(--pk-hot);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--th-schem-lit) 50%, transparent);
+}
+[data-theme="pico"] .pk-arch-phone .pk-arch-title { justify-content: center; font-size: 0.6rem; }
+[data-theme="pico"] .pk-arch-icon { display: inline-flex; }
+[data-theme="pico"] .pk-arch-n { font-size: 0.48rem; color: var(--schem); opacity: 0.7; text-shadow: none; }
+[data-theme="pico"] .pk-arch-line {
+  margin-top: 4px;
+  font-size: 0.52rem;
+  letter-spacing: 0.12em;
+  line-height: 1.35;
+  color: var(--schem);
+}
+[data-theme="pico"] .pk-arch-phone .pk-arch-line { font-size: 0.48rem; color: var(--tone-fg-3); }
+[data-theme="pico"] .pk-arch-struck { position: relative; }
+[data-theme="pico"] .pk-arch-struck::after {
+  content: "";
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  top: 50%;
+  height: 1px;
+  background: var(--pk-hot);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--th-schem-lit) 80%, transparent);
+  transform-origin: 0 50%;
+}
+[data-theme="pico"] .pk-arch-via {
+  margin-bottom: 9px;
+  font-size: 0.5rem;
+  color: var(--tone-fg-4);
+}
+
+/* Links (lg and up). */
+[data-theme="pico"] .pk-arch-link { display: none; }
+@media (min-width: 1024px) {
+  [data-theme="pico"] .pk-arch-via { display: none; }
+  [data-theme="pico"] .pk-arch-link {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 9px;
+    min-width: 0;
+  }
+}
+[data-theme="pico"] .pk-arch-above,
+[data-theme="pico"] .pk-arch-below {
+  padding: 0 14px;
+  font-size: 0.5rem;
+  letter-spacing: 0.14em;
+  line-height: 1.3;
+  text-align: center;
+  white-space: nowrap;
+}
+[data-theme="pico"] .pk-arch-above { color: var(--schem); }
+[data-theme="pico"] .pk-arch-below { color: var(--tone-fg-4); }
+[data-theme="pico"] .pk-arch-rule {
+  position: relative;
+  display: block;
+  height: 9px;
+}
+[data-theme="pico"] .pk-arch-stroke {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 4px;
+  height: 1px;
+  background: var(--schem);
+  box-shadow: 0 0 7px color-mix(in srgb, var(--th-schem-lit) 70%, transparent);
+  transform-origin: 0 50%;
+}
+[data-theme="pico"] .pk-arch-link.is-none .pk-arch-stroke {
+  background: repeating-linear-gradient(90deg, var(--schem) 0 6px, transparent 6px 11px);
+  box-shadow: none;
+  /* Past the break, the link is only construction. */
+  -webkit-mask-image: linear-gradient(90deg, #000 46%, rgba(0, 0, 0, 0.32) 54%);
+  mask-image: linear-gradient(90deg, #000 46%, rgba(0, 0, 0, 0.32) 54%);
+}
+[data-theme="pico"] .pk-arch-link.is-export .pk-arch-stroke {
+  background: repeating-linear-gradient(90deg, var(--schem) 0 2px, transparent 2px 6px);
+  box-shadow: none;
+  transform-origin: 100% 50%;
+}
+[data-theme="pico"] .pk-arch-arrow {
+  position: absolute;
+  top: 1px;
+  width: 7px;
+  height: 7px;
+  border: 0 solid var(--schem);
+}
+[data-theme="pico"] .pk-arch-link.is-mirror .pk-arch-arrow { right: 1px; border-top-width: 1px; border-right-width: 1px; transform: rotate(45deg); }
+[data-theme="pico"] .pk-arch-link.is-export .pk-arch-arrow { left: 1px; border-bottom-width: 1px; border-left-width: 1px; transform: rotate(45deg); }
+[data-theme="pico"] .pk-arch-cross {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  margin: -9.5px 0 0 -9.5px;
+  border: 1px solid var(--schem-2);
+  border-radius: 50%;
+  background: var(--tone-bg);
+  color: var(--pk-hot);
+  font-size: 9px;
+  line-height: 1;
+}
+
+[data-theme="pico"] .pk-arch-foot {
+  padding-top: 12px;
+  border-top: 1px solid var(--tone-line);
+  font-size: 0.52rem;
+  color: var(--tone-fg-4);
+}
+
+/* Plotted in. */
+[data-theme="pico"] .pk-arch.is-on .pk-arch-outline { transition: stroke-dashoffset 1s var(--ease-out-x) 0.1s; }
+[data-theme="pico"] .pk-arch.is-on :is(.pk-arch-island, .pk-arch-phone-in) { transition: opacity 0.6s var(--ease-io) 0.6s; }
+[data-theme="pico"] .pk-arch.is-on .pk-arch-stroke { transition: transform 0.8s var(--ease-out-x) var(--pk-at, 0.9s); }
+[data-theme="pico"] .pk-arch.is-on :is(.pk-arch-above, .pk-arch-below) { transition: opacity 0.5s var(--ease-io) calc(var(--pk-at, 0.9s) + 0.3s); }
+[data-theme="pico"] .pk-arch.is-on :is(.pk-arch-arrow, .pk-arch-cross) { transition: opacity 0.4s var(--ease-io) calc(var(--pk-at, 0.9s) + 0.65s); }
+[data-theme="pico"] .pk-arch.is-on .pk-arch-node { transition: opacity 0.6s var(--ease-io) var(--pk-set, 1.5s), transform 0.8s var(--ease-out) var(--pk-set, 1.5s); }
+[data-theme="pico"] .pk-arch.is-on .pk-arch-struck::after { transition: transform 0.6s var(--ease-out-x) 2.3s; }
+[data-theme="pico"] .pk-arch.is-on .pk-arch-foot { transition: opacity 0.6s var(--ease-io) 2.2s; }
+[data-theme="pico"] .pk-arch-l-mirror { --pk-at: 0.9s; }
+[data-theme="pico"] .pk-arch-l-none { --pk-at: 1.05s; }
+[data-theme="pico"] .pk-arch-l-export { --pk-at: 1.2s; }
+[data-theme="pico"] .pk-arch-cloud { --pk-set: 1.5s; }
+[data-theme="pico"] .pk-arch-nixe { --pk-set: 1.65s; }
+[data-theme="pico"] .pk-arch-json { --pk-set: 1.8s; }
+[data-theme="pico"] .pk-arch.is-armed:not(.is-on) .pk-arch-outline { stroke-dashoffset: 1; }
+[data-theme="pico"] .pk-arch.is-armed:not(.is-on) :is(.pk-arch-island, .pk-arch-phone-in, .pk-arch-above, .pk-arch-below, .pk-arch-arrow, .pk-arch-cross, .pk-arch-foot) { opacity: 0; }
+[data-theme="pico"] .pk-arch.is-armed:not(.is-on) .pk-arch-stroke { transform: scaleX(0); }
+[data-theme="pico"] .pk-arch.is-armed:not(.is-on) .pk-arch-node { opacity: 0; transform: translateX(10px); }
+[data-theme="pico"] .pk-arch.is-armed:not(.is-on) .pk-arch-json { transform: translateX(-10px); }
+[data-theme="pico"] .pk-arch.is-armed:not(.is-on) .pk-arch-struck::after { transform: scaleX(0); }

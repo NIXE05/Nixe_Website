@@ -23,6 +23,7 @@ import { PicoHero } from "./_components/PicoHero";
 import { ParseFigure } from "./_components/ParseFigure";
 import { NightScreens } from "./_components/NightScreens";
 import { PicoNav } from "./_components/PicoNav";
+import { WhereItLives } from "./_components/WhereItLives";
 
 /* ─────────────────────────────────────────────────────────────
    Pico — personal finance for iPhone.
@@ -800,15 +801,18 @@ function PicoPrecision() {
 
 function PicoPrivate() {
   return (
-    <Plate id="private" tone="bone" index="06">
+    <Plate id="private" tone="ink" index="06">
       <PlateInner>
         <SectionHead
           index="06"
           label="Private by architecture"
           headline={["We never receive", "any of it."]}
           kicker="Not a policy promise you are asked to take on trust. There is no NIXE Labs server for Pico to reach, and nothing in the app that would send a ledger anywhere."
-          className="mb-14 md:mb-20"
+          className="mb-10 md:mb-14"
         />
+
+        {/* An architecture claim, drawn as the architecture (FIG. 05). */}
+        <WhereItLives className="mb-16 md:mb-24" />
 
         <div className="grid grid-cols-1 items-start gap-14 lg:grid-cols-[1fr_1fr] lg:gap-20">
           <div className="flex flex-col gap-7">
