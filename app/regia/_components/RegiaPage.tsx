@@ -221,7 +221,10 @@ function RegiaProof() {
           className="mb-14 md:mb-20"
         />
 
-        <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-14 lg:gap-24 items-start">
+        {/* The story on the left, closing on what changed and the facts; on
+            the right the same story drawn, beside the paragraph that lists
+            the revisions it marks. */}
+        <div className="grid grid-cols-1 lg:grid-cols-[1.08fr_0.92fr] gap-14 lg:gap-20 items-start">
           <div className="flex flex-col gap-7">
             <p className="leading-relaxed" style={{ fontSize: "clamp(1.15rem, 1.7vw, 1.5rem)", color: "var(--tone-fg)" }}>
               A marriage hall in Tamil Nadu has been running its bookings, billing and accounts
@@ -233,6 +236,30 @@ function RegiaProof() {
               one, money fields that step in thousands rather than ones. None of it was on the
               first spec. All of it came back from the owner.
             </p>
+
+            <motion.div
+              className="rg-changed mt-4 pt-8"
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-60px" }}
+              transition={{ duration: 0.7, ease: EASE }}
+            >
+              <div className="mono-label mb-6" style={{ color: "var(--tone-fg-4)", fontSize: "0.55rem" }}>
+                What changed
+              </div>
+              <ul className="list-none p-0 m-0 flex flex-col gap-4">
+                {[
+                  "Bills that used to live in a notebook now close with the booking.",
+                  "The margin on an event is visible before the next one is booked.",
+                  "Staff enter the day's work. Owners see the month without asking.",
+                ].map((line) => (
+                  <li key={line} className="flex gap-4">
+                    <span aria-hidden className="block h-px w-5 shrink-0" style={{ background: "var(--schem-2)", marginTop: "0.8em" }} />
+                    <span style={{ fontSize: "1.02rem", color: "var(--tone-fg)", lineHeight: 1.55 }}>{line}</span>
+                  </li>
+                ))}
+              </ul>
+            </motion.div>
 
             <dl className="grid grid-cols-2 gap-y-6 gap-x-8 mt-4 pt-8" style={{ borderTop: "1px solid var(--tone-line)" }}>
               {FACTS.map(([k, v]) => (
@@ -248,34 +275,9 @@ function RegiaProof() {
             </dl>
           </div>
 
-          <div className="flex flex-col">
-          <motion.blockquote
-            className="rg-changed m-0 p-8"
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-60px" }}
-            transition={{ duration: 0.7, ease: EASE }}
-          >
-            <div className="mono-label mb-6" style={{ color: "var(--tone-fg-4)", fontSize: "0.55rem" }}>
-              What changed
-            </div>
-            <ul className="list-none p-0 m-0 flex flex-col gap-5">
-              {[
-                "Bills that used to live in a notebook now close with the booking.",
-                "The margin on an event is visible before the next one is booked.",
-                "Staff enter the day's work. Owners see the month without asking.",
-              ].map((line) => (
-                <li key={line} className="flex gap-4">
-                  <span aria-hidden className="block h-px w-5 shrink-0" style={{ background: "var(--schem-2)", marginTop: "0.7em" }} />
-                  <span style={{ fontSize: "0.98rem", color: "var(--tone-fg-2)", lineHeight: 1.6 }}>{line}</span>
-                </li>
-              ))}
-            </ul>
-          </motion.blockquote>
           {/* The same story, drawn: the form, as the owner revised it. */}
           <div className="rg-rev-wrap">
             <RevisionsDrawing />
-          </div>
           </div>
         </div>
       </PlateInner>

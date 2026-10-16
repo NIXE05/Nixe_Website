@@ -514,21 +514,25 @@ html:not(.xray) [data-theme="regia"] .rg-nav[data-dark] :focus-visible { outline
   grid-template-columns: repeat(2, minmax(0, 1fr));
   border-bottom: 1px solid var(--tone-line);
 }
-/* Phones: the booking across the top, then the figures two by two. */
-[data-theme="regia"] .rg-strip-stack .rg-cell {
-  padding: 12px 12px 12px 0;
-  border-left: 0;
-  border-top: 1px solid var(--tone-line-soft);
-}
-[data-theme="regia"] .rg-strip-stack .rg-cell:first-child {
-  grid-column: 1 / -1;
-  border-top: 0;
-}
-[data-theme="regia"] .rg-strip-stack .rg-cell:nth-child(odd):not(:first-child) {
-  padding-left: 12px;
-  border-left: 1px solid var(--tone-line-soft);
-}
+/* Phones: each chapter posts only the cells it changes (HallPlate, FOCUS),
+   the booking across the top and the figures two by two; the last chapter
+   posts them all. Placement comes from the markup (data-col, data-first),
+   because hidden cells would throw nth-child off. */
 [data-theme="regia"] .rg-strip-stack .rg-cell-value { animation: none; }
+@media (max-width: 767px) {
+  [data-theme="regia"] .rg-strip-stack .rg-cell {
+    padding: 12px 12px 12px 0;
+    border-left: 0;
+    border-top: 1px solid var(--tone-line-soft);
+  }
+  [data-theme="regia"] .rg-strip-stack .rg-cell[data-col="off"] { display: none; }
+  [data-theme="regia"] .rg-strip-stack .rg-cell[data-col="full"] { grid-column: 1 / -1; }
+  [data-theme="regia"] .rg-strip-stack .rg-cell[data-first] { border-top: 0; }
+  [data-theme="regia"] .rg-strip-stack .rg-cell[data-col="r"] {
+    padding-left: 12px;
+    border-left: 1px solid var(--tone-line-soft);
+  }
+}
 @media (min-width: 768px) {
   [data-theme="regia"] .rg-stack-chapter {
     display: grid;
@@ -540,14 +544,12 @@ html:not(.xray) [data-theme="regia"] .rg-nav[data-dark] :focus-visible { outline
     grid-column: 1 / -1;
     grid-template-columns: 1.35fr repeat(5, minmax(0, 1fr));
   }
-  [data-theme="regia"] .rg-strip-stack .rg-cell,
-  [data-theme="regia"] .rg-strip-stack .rg-cell:nth-child(odd):not(:first-child) {
+  [data-theme="regia"] .rg-strip-stack .rg-cell {
     padding: 14px 16px;
     border-top: 0;
     border-left: 1px solid var(--tone-line-soft);
   }
   [data-theme="regia"] .rg-strip-stack .rg-cell:first-child {
-    grid-column: auto;
     padding-left: 0;
     border-left: 0;
   }
@@ -557,14 +559,16 @@ html:not(.xray) [data-theme="regia"] .rg-nav[data-dark] :focus-visible { outline
    PLATES
    ═════════════════════════════════════════════════════════════ */
 [data-theme="regia"] .rg-module { border-top: 1px solid var(--tone-line); }
-[data-theme="regia"] .rg-changed { border: 1px solid var(--tone-line); }
+[data-theme="regia"] .rg-changed { border-top: 1px solid var(--tone-line); }
 
 /* ─── 03 · The form, as the owner revised it (RevisionsDrawing) ─
    0.00s  the form's boxes are plotted
    1.00s  a revision cloud scallops round each change, its delta lands
    2.10s  the revision list
    ───────────────────────────────────────────────────────────── */
-[data-theme="regia"] .rg-rev-wrap { margin-top: 28px; }
+/* Beside the story on lg, its title level with the lede; below lg it follows
+   the facts. */
+[data-theme="regia"] .rg-rev-wrap { margin-top: 4px; }
 [data-theme="regia"] .rg-rev {
   display: block;
   width: 100%;

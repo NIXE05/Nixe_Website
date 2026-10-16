@@ -1128,16 +1128,31 @@ export function drawHall(f: HallFrame): void {
       if (since < 1 && !f.reduced) p.circle(dx, dy, 4 + 26 * easeOut(since), (1 - since) * 0.9 * fade, 1.2, true, 1);
     }
     if (landed > 0 && fade > 0.02) {
+      const ls = f.compact ? 8 : 9;
+      // The list is as wide as its longest name and its widest figure, with
+      // a gutter between. A fixed width let the sum's knock-out bite the end
+      // off "ADVANCES · 3 OF 3", and "CHEQUE" ran into its own amount.
+      let nameW = p.measure(ADV_COUNT[3], ls);
+      for (const t of ADV_NAME) nameW = Math.max(nameW, p.measure(t, ls));
+      const lw = f.compact ? nameW : nameW + 18 + p.measure(ADV_SUM[3], 9);
+      // It hangs off the building's south-west corner, and stops short of
+      // the main hall's name: on a smaller stage the plan draws closer
+      // together than the list does, so it steps west by the overlap.
+      at(view, AT.hallLabel);
+      const hallX = P[0] - p.measure("MAIN HALL", ls) / 2 - 16;
+      const hallY = P[1];
       at(view, AT.stackAt);
-      const sx = P[0];
       const sy = P[1];
+      let sx = P[0];
+      // Tested against the list's full height, so it never jumps as a row lands.
+      if (hallY > sy - 14 && hallY < sy + 3 * 16 + 14) sx = Math.min(sx, hallX - lw);
       for (let i = 0; i < landed; i++) {
-        p.label(ADV_NAME[i], sx, sy + i * 16, 0.85 * fade, { size: f.compact ? 8 : 9 });
-        if (!f.compact) p.label(ADV_AMT[i], sx + 150, sy + i * 16, fade, { align: "r", hot: true, size: 9 });
+        p.label(ADV_NAME[i], sx, sy + i * 16, 0.85 * fade, { size: ls });
+        if (!f.compact) p.label(ADV_AMT[i], sx + lw, sy + i * 16, fade, { align: "r", hot: true, size: 9 });
       }
-      p.line(sx, sy + landed * 16 - 6, sx + 150, sy + landed * 16 - 6, 0.45 * fade, 1, false, 0);
-      p.label(ADV_COUNT[landed], sx, sy + landed * 16 + 4, fade, { hot: landed === 3, size: f.compact ? 8 : 9 });
-      if (!f.compact) p.label(ADV_SUM[landed], sx + 150, sy + landed * 16 + 4, fade, { align: "r", hot: true, size: 9 });
+      p.line(sx, sy + landed * 16 - 6, sx + lw, sy + landed * 16 - 6, 0.45 * fade, 1, false, 0);
+      p.label(ADV_COUNT[landed], sx, sy + landed * 16 + 4, fade, { hot: landed === 3, size: ls });
+      if (!f.compact) p.label(ADV_SUM[landed], sx + lw, sy + landed * 16 + 4, fade, { align: "r", hot: true, size: 9 });
     }
     if (landed > 0) {
       p.bloom(dx, dy, 26, 0.5 * fade * (0.6 + 0.4 * landed / 3));

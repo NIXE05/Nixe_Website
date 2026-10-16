@@ -14,7 +14,7 @@ import { Plate } from "@/components/Plate";
 import { DraftHeadline } from "@/components/schematic/DraftHeadline";
 import { scrollToY } from "@/lib/scroll";
 
-import { CHAPTERS, COUNT, DATE, EVENT, SLOT, rupees } from "./booking";
+import { CHAPTERS, COUNT, DATE, EVENT, RENT, SLOT, rupees } from "./booking";
 import { beatsAfter, booksAt, type Books } from "./ledger";
 import { camAt, drawHall, primeLabels, type Beats, type Cam, type HallFrame } from "./scene";
 import { useHallCanvas, type HostFrame } from "./useHallCanvas";
@@ -73,39 +73,80 @@ const ZERO: Beats = { plot: 0, held: 0, adv: 0, event: 0, bill: 0, books: 0 };
 
 /* ─── The ledger strip: the booking as the app keeps it ─── */
 
+type CellKey = "booking" | "rent" | "total" | "paid" | "pending" | "net";
+const CELLS: readonly CellKey[] = ["booking", "rent", "total", "paid", "pending", "net"];
+
+/**
+ * What each chapter posts, in the stacked layout on a phone: only the cells
+ * it changes, so the figure that moved is the one on screen. The last
+ * chapter shows the whole strip, reconciled. On wider stacks every cell
+ * shows, in one row.
+ */
+const FOCUS: readonly (readonly CellKey[] | null)[] = [
+  ["booking", "rent", "pending"],
+  ["paid", "pending"],
+  ["booking"],
+  ["total", "pending"],
+  null,
+];
+
+/** Where a cell sits in the phone's two-column strip: across the top (the
+ *  booking), left, right, or not shown. `first` marks the top row. */
+function placeCells(focus: readonly CellKey[] | null | undefined) {
+  const shown = CELLS.filter((k) => !focus || focus.includes(k));
+  const rest = shown.filter((k) => k !== "booking");
+  const out = {} as Record<CellKey, { col: "full" | "l" | "r" | "off"; first: boolean }>;
+  for (const k of CELLS) {
+    if (!shown.includes(k)) out[k] = { col: "off", first: false };
+    else if (k === "booking") out[k] = { col: "full", first: true };
+    else {
+      const i = rest.indexOf(k);
+      out[k] = { col: i % 2 === 0 ? "l" : "r", first: !shown.includes("booking") && i < 2 };
+    }
+  }
+  return out;
+}
+
 function Cell({
   label,
   value,
   note,
   strong,
-  children,
+  at,
 }: {
   label: string;
   value: string;
   note: string;
   strong?: boolean;
-  children?: React.ReactNode;
+  at: { col: string; first: boolean };
 }) {
   return (
-    <div className="rg-cell" data-strong={strong ? "" : undefined}>
+    <div className="rg-cell" data-strong={strong ? "" : undefined} data-col={at.col} data-first={at.first ? "" : undefined}>
       <div className="rg-cell-label mono-label">{label}</div>
       <div className="rg-cell-value" key={value}>
         {value}
       </div>
-      <div className="rg-cell-note">
-        {note}
-        {children}
-      </div>
+      <div className="rg-cell-note">{note}</div>
     </div>
   );
 }
 
-export function Strip({ books, className }: { books: Books; className?: string }) {
+export function Strip({
+  books,
+  className,
+  focus,
+}: {
+  books: Books;
+  className?: string;
+  /** The stacked layout's phone view: the cells this chapter changes. */
+  focus?: readonly CellKey[] | null;
+}) {
   const b = books;
   const dash = "—";
+  const at = placeCells(focus);
   return (
     <div className={`rg-strip ${className ?? ""}`} data-reconciled={b.reconciled ? "" : undefined}>
-      <div className="rg-cell rg-cell-booking">
+      <div className="rg-cell rg-cell-booking" data-col={at.booking.col} data-first={at.booking.first ? "" : undefined}>
         <div className="rg-cell-head">
           <span className="rg-cell-label mono-label">Booking</span>
           {b.held && (
@@ -119,19 +160,28 @@ export function Strip({ books, className }: { books: Books; className?: string }
         </div>
         <div className="rg-cell-note">{b.held ? `${EVENT} · ${SLOT}` : "Not yet held"}</div>
       </div>
-      <Cell label="Hall rent" value={b.held ? rupees(85_000) : dash} note="On the booking" />
+      <Cell at={at.rent} label="Hall rent" value={b.held ? rupees(RENT) : dash} note="On the booking" />
       <Cell
+        at={at.total}
         label="Total bill"
         value={b.held ? rupees(b.total) : dash}
         note={b.items > 0 ? `Rent + ${b.items} bill item${b.items > 1 ? "s" : ""}` : "Rent + bill items"}
       />
       <Cell
+        at={at.paid}
         label="Total paid"
         value={b.paid > 0 ? rupees(b.paid) : dash}
         note={`${b.advances} of 3 advances${b.deposit ? " + deposit" : ""}`}
       />
-      <Cell label="Pending balance" value={b.held ? rupees(b.pending) : dash} note="Total bill − total paid" strong={b.held && b.pending === 0} />
       <Cell
+        at={at.pending}
+        label="Pending balance"
+        value={b.held ? rupees(b.pending) : dash}
+        note="Total bill − total paid"
+        strong={b.held && b.pending === 0}
+      />
+      <Cell
+        at={at.net}
         label="Net profit"
         value={b.reconciled ? rupees(b.net) : dash}
         note={b.expenses > 0 ? `Expenses ${rupees(b.spent)}` : "Total bill − expenses"}
@@ -662,7 +712,7 @@ function HallStack() {
               <div className="rg-stack-art -mx-6 md:mx-0 my-7 md:my-0">
                 <HallStill index={i} />
               </div>
-              <Strip books={booksAt(beatsAfter(i))} className="rg-strip-stack" />
+              <Strip books={booksAt(beatsAfter(i))} focus={FOCUS[i]} className="rg-strip-stack" />
             </section>
           ))}
         </div>
