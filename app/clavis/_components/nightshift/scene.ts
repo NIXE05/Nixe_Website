@@ -823,12 +823,14 @@ function drawLedger(f: NightFrame): void {
     const fresh = 1 - smooth(seg(prog, e.at + 0.004, e.at + 0.03));
     const a = A * k * edgeA;
     if (e.kind === 3) {
-      // The day, ruled off: a double rule, drawn by the head.
+      // The day, ruled off: an accountant's double rule, drawn by the head.
+      // Hot while the pen is on it, then two crisp lines in the ink.
       const rk = easeInOut(seg(prog, RULE_OFF[0], RULE_OFF[1]));
       const x = lx0 + (lx1 - lx0) * rk;
-      p.line(lx0, y - 3, x, y - 3, 0.95 * a, 1.2, true, 1);
-      p.line(lx0, y + 1, x, y + 1, 0.95 * a, 1.2, true, 1);
-      if (rk < 1) p.head(x, y - 1, a);
+      const warm = 1 - smooth(seg(prog, RULE_OFF[1], RULE_OFF[1] + 0.03));
+      p.line(lx0, y - 2.5, x, y - 2.5, 0.95 * a, 1, warm > 0.5, 0.2 + 0.45 * warm);
+      p.line(lx0, y + 1.5, x, y + 1.5, 0.95 * a, 1, warm > 0.5, 0.2 + 0.45 * warm);
+      if (rk < 1) p.head(x, y - 0.5, a);
       continue;
     }
     if (e.kind === 2) {
