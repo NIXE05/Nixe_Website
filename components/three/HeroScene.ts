@@ -23,6 +23,7 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
+import { introPlaying } from "@/lib/intro";
 import { onXray, isXray } from "@/lib/xray";
 
 import {
@@ -624,6 +625,14 @@ export async function createHeroScene(o: HeroSceneOptions): Promise<HeroScene> {
   let mode: "full" | "late" = "full";
   let xrayTarget = isXray() ? 1 : 0;
   let firstFrameSent = false;
+  // Under the cold open there is nothing to draw for: the film covers the
+  // scene, and through the film's opening X its start pose is a still. Once
+  // its first frame is in (which compiles and warms everything) it rests
+  // until its entrance begins, leaving the GPU to the film. A resize clears
+  // the canvas, so it earns one more frame.
+  let covered = introPlaying();
+  let stale = false;
+  const live = () => onscreen && visible && !disposed && !(covered && firstFrameSent && !stale);
   let heldAtEnd = false;
   let lastP = -1;
   let flashAt = -1e9;
@@ -805,6 +814,7 @@ export async function createHeroScene(o: HeroSceneOptions): Promise<HeroScene> {
     U.uPx.value = pr;
     camera.aspect = W / H;
     poses = posesFor(W, H, window.innerWidth);
+    stale = true;
   };
 
   const v3 = new THREE.Vector3();
@@ -1164,7 +1174,7 @@ export async function createHeroScene(o: HeroSceneOptions): Promise<HeroScene> {
     // rest by then, and the plate scrolling away is all there is to see.
     frameNo++;
     if (!full && (frameNo % SW_EVERY !== 1 || (p >= 1 && heldAtEnd))) {
-      if (onscreen && visible && !disposed) raf = requestAnimationFrame(render);
+      if (live()) raf = requestAnimationFrame(render);
       return;
     }
     heldAtEnd = p >= 1;
@@ -1503,6 +1513,7 @@ export async function createHeroScene(o: HeroSceneOptions): Promise<HeroScene> {
     if (full) composer.render(dt);
     else renderer.render(scene, camera);
 
+    stale = false;
     if (!firstFrameSent) {
       firstFrameSent = true;
       requestAnimationFrame(() => !disposed && o.onFirstFrame());
@@ -1655,11 +1666,11 @@ export async function createHeroScene(o: HeroSceneOptions): Promise<HeroScene> {
       }
     }
 
-    if (onscreen && visible && !disposed) raf = requestAnimationFrame(render);
+    if (live()) raf = requestAnimationFrame(render);
   };
 
   const kick = () => {
-    if (!raf && onscreen && visible && !disposed) {
+    if (!raf && live()) {
       last = performance.now();
       steady = 0;
       raf = requestAnimationFrame(render);
@@ -1720,8 +1731,12 @@ export async function createHeroScene(o: HeroSceneOptions): Promise<HeroScene> {
   relayout();
   lastW = stage.clientWidth;
   // The names and notes are measured in their faces: again once those are in.
+  // Resizing the renderer clears the canvas, so it draws again (under the
+  // cold open too, where it is otherwise resting on its first frame).
   document.fonts?.ready.then(() => {
-    if (!disposed) relayout();
+    if (disposed) return;
+    relayout();
+    kick();
   });
 
   // Compile every program before the first frame, off the main thread where
@@ -1794,6 +1809,7 @@ export async function createHeroScene(o: HeroSceneOptions): Promise<HeroScene> {
   return {
     begin(m) {
       if (began >= 0) return;
+      covered = false;
       mode = m;
       began = t;
       // Threats start once the system is out of the core.

@@ -9,11 +9,28 @@ import { MARK_H, MARK_W, X_NODE } from "@/lib/mark";
  * starts; everything here measures from it, so hero JS stays in step with the
  * film even when hydration lands late. A skip resolves every waiter at once.
  *
- *   0.0  ignition        1.5  ink + bloom at the X node
- *   0.2  the sheet       1.9  pull-back: the mark is the core of a system
- *   0.6  mark traced     2.6  push back in to the mark
- *                        2.9  APERTURE: the X opens onto the live page
- *                        3.3  HANDOVER: the camera has punched through it
+ * The film is an ~8 s trailer (components/intro/film.ts has every beat):
+ *
+ *   0.00  the letterbox closes, the leader ticks
+ *   0.42  ignition: one line, a crosshair blooms
+ *   1.04  the slate: the sheet's title block, folded shut at 1.96
+ *   2.04  the mark drafted huge by slow, heavy pens
+ *   3.36  ink, a bloom at the X node
+ *   4.20  pull-back: 01 SECURITY, 02 INTELLIGENCE, 03 PRODUCT draw outward
+ *   5.75  held breath on the whole system
+ *   6.60  push back in, the bars open, the X ignites
+ *   7.28  APERTURE: the X opens onto the live page
+ *   7.68  HANDOVER: the camera has punched through it
+ *
+ * Its opening is elastic: a stall before the pull-back (the page's own
+ * start-up can hold the compositor) pauses the film instead of skipping its
+ * ignition, by up to INTRO_SLIP_MAX_MS in all, and re-stamps the clock
+ * (CLOCK_EVENT), so every waiter here re-times itself.
+ *
+ * The 3D hero loads and draws its first frame underneath while the film
+ * plays; only its entrance waits for the handover. Until then it rests
+ * (components/three/HeroScene.ts): the film covers it, and through the
+ * opening X its start pose is a still, so the GPU is the film's.
  */
 
 /**
@@ -22,22 +39,33 @@ import { MARK_H, MARK_W, X_NODE } from "@/lib/mark";
  * visible through the X, so its first frame (its core, at `introXFrame`)
  * should be drawn by now. It holds still until HANDOVER_MS.
  */
-export const APERTURE_MS = 2940;
+export const APERTURE_MS = 7280;
 /**
  * When the hero's own choreography starts: the camera has punched through
  * the X node and the window covers the screen, so the film is fully
  * transparent and the hero's camera can pull back from its core.
  */
-export const HANDOVER_MS = 3280;
+export const HANDOVER_MS = 7680;
 /** When the overlay is gone (it fades from the handover) and scroll unlocks. */
-export const DONE_MS = 3400;
+export const DONE_MS = 7800;
+
+/** A stall in the film before this (film seconds) pauses it rather than skipping ahead. */
+export const INTRO_SLIP_UNTIL_S = 4.2;
+/**
+ * The most the film's opening can pause in all, so every backstop knows its
+ * longest run. Measured stalls at start-up: the GPU process creating the
+ * hero's WebGL context at hydration, then compiling its scene, up to ~1.5 s
+ * together on a software GPU; both land in the dark before the ignition.
+ */
+export const INTRO_SLIP_MAX_MS = 1600;
 
 /** Fired on window when the cold open is skipped. */
 export const SKIP_EVENT = "nixe:intro-skip";
 /**
- * Fired on window when the film draws its first frame and re-stamps
- * `__nixeIntroT0` (a worker can take a moment to spin up, and the film starts
- * when it is seen, not when it was asked for).
+ * Fired on window whenever the film re-stamps `__nixeIntroT0`: when it draws
+ * its first frame (a worker can take a moment to spin up, and the film starts
+ * when it is seen, not when it was asked for), and again each time a stall in
+ * its opening pushes its clock back.
  */
 export const CLOCK_EVENT = "nixe:intro-clock";
 
@@ -87,6 +115,7 @@ export function skipIntro(): void {
 /**
  * Calls `cb` once the hero should begin: immediately when there is no cold
  * open, at the handover when there is, or on skip, whichever comes first.
+ * Re-times itself whenever the film's clock is re-stamped (CLOCK_EVENT).
  */
 export function whenIntroHandsOver(cb: () => void): () => void {
   let done = false;
@@ -96,7 +125,6 @@ export function whenIntroHandsOver(cb: () => void): () => void {
     cb();
   };
   let timer = window.setTimeout(fire, introRemainingMs());
-  // The film's clock can be re-stamped once, when its first frame is drawn.
   const retime = () => {
     window.clearTimeout(timer);
     timer = window.setTimeout(fire, introRemainingMs());

@@ -8,19 +8,27 @@
  * SELF-CONTAINED, like film.ts: ColdOpen serialises it with toString().
  *
  * - Clock: stamps `window.__nixeIntroT0` when the film starts; lib/intro.ts
- *   times the hero's handover from it.
+ *   times the hero's handover from it. The film re-stamps it on its first
+ *   drawn frame and again whenever a stall in its opening pauses it (the
+ *   elastic opening, film.ts loop()); each time, every waiter re-times
+ *   itself (CLOCK_EVENT) and so do the film's own cues here.
  * - Engine: in a Web Worker on an OffscreenCanvas when the browser can (so
  *   hydration and the 3D hero's start-up cannot stall a frame), otherwise on
  *   this thread. A worker that fails or never reports a frame is replaced by
  *   the main-thread engine on a fresh canvas.
  * - Type: rasterises the glyphs the film needs from the page's own JetBrains
  *   Mono, once it has loaded, into an atlas the engine draws from (a worker
- *   cannot see the document's fonts).
+ *   cannot see the document's fonts). Each type size gets only its own
+ *   characters.
+ * - The letterbox: the bars' closed height goes on the overlay as `--co-bar`,
+ *   so the skip affordance (markup, cold-open.css) sits in the bottom bar the
+ *   film draws. It stays put while the bars open for the dive, and steps out
+ *   of the way only when the X opens onto the page (`is-open`).
  * - The aperture: just before the film opens its X onto the page, the
  *   overlay's own backstop colour is dropped, so the canvas's cut-out shows
  *   the page and not the overlay.
- * - Input: any key, click, wheel or touch skips (a 0.3 s fade and an
- *   immediate handover). Until the page is released nothing scrolls it:
+ * - Input: any key, click, wheel or touch skips (an immediate handover, a
+ *   0.24 s fade, the page released at 0.26 s). Until then nothing scrolls it:
  *   scroll keys, wheel and touch moves are cancelled, and the wheel never
  *   reaches lenis. The click a tap synthesises after its touchstart is
  *   swallowed, so the tap that skips never also presses whatever was under
@@ -29,7 +37,9 @@
  * Review aids, development only (or with sessionStorage nixe-review=1):
  * `?intro=2.4` freezes the film at 2.4 s, `&film=main` forces the
  * main-thread engine, `&costats` leaves the film's frame times on
- * `window.__nixeFilmStats`. A bare `?intro` replays it anywhere (the head
+ * `window.__nixeFilmStats` (wall-clock pairs from its first frame, so a
+ * pause shows) and the opening's total pause in ms on
+ * `window.__nixeFilmSlip`. A bare `?intro` replays it anywhere (the head
  * gate in lib/introScript.ts).
  */
 export function coBoot(engine: any, cfg: any) {
@@ -40,6 +50,9 @@ export function coBoot(engine: any, cfg: any) {
   var cv: any = root && root.querySelector("canvas");
   var state = "play";
   var timers: number[] = [];
+  // The film's own cues (the push, the aperture, the exit), re-timed
+  // whenever its clock moves.
+  var cues: number[] = [];
   var wk: any = null, E: any = null, url = "";
   var guardUntil = 0;
 
@@ -90,7 +103,7 @@ export function coBoot(engine: any, cfg: any) {
     if (cv && cv.parentNode) cv.parentNode.removeChild(cv);
   }
   function cleanup() {
-    timers.forEach(function (t) { clearTimeout(t); });
+    timers.concat(cues).forEach(function (t) { clearTimeout(t); });
     INPUTS.forEach(function (l) { removeEventListener(l[0], l[1], l[2]); });
     // The click guard outlives the overlay by as long as it has left to run.
     setTimeout(function () { removeEventListener("click", onClick, LIVE as any); }, Math.max(0, guardUntil - performance.now()) + 50);
@@ -101,13 +114,16 @@ export function coBoot(engine: any, cfg: any) {
     if (E) { E.stop(); E = null; }
     if (url) URL.revokeObjectURL(url);
   }
-  // Skip: hand over now, fade fast, release.
+  // Skip: hand over now, fade fast (0.24 s, cold-open.css), release just
+  // after. The hero starts on the same event, so the main thread is busy
+  // while the timer waits: it is set short enough that the page is usable
+  // within ~0.4 s of the input even then.
   function skip(external?: boolean) {
     if (state !== "play") return;
     state = "skip";
     if (d.getAttribute("data-intro") === "play") d.setAttribute("data-intro", "skip");
+    timers.push(setTimeout(release, 260) as any);
     if (!external) dispatchEvent(new Event(cfg.ev));
-    timers.push(setTimeout(release, 320) as any);
   }
   function onExternalSkip() { skip(true); }
   // Declared before the try, so cleanup() can always name them.
@@ -128,19 +144,25 @@ export function coBoot(engine: any, cfg: any) {
     var fzm = /[?&]intro=([\d.]+)/.exec(qs);
     var FZ = fzm ? parseFloat(fzm[1]) : -1;
 
-    // The luminous blueprint palette, read from .plate-night on the overlay.
+    // The luminous blueprint palette, read from .plate-night on the overlay
+    // (its tones resolve to the theme's --th-* primitives). The CSS pipeline
+    // may shorten a hex, so #rgb is read too; anything else keeps NIXE's own.
     var cs = getComputedStyle(root);
     var col = function (v: string, fb: number[]) {
       var s = cs.getPropertyValue(v).trim(), m;
+      if ((m = /^#([0-9a-f]{3})$/i.exec(s))) s = "#" + m[1].replace(/./g, "$&$&");
       if ((m = /^#([0-9a-f]{6})$/i.exec(s))) {
         var n = parseInt(m[1], 16);
         return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
       }
       return fb;
     };
+    var bg = col("--tone-bg", [5, 10, 28]);
     var pal = {
-      bg: col("--tone-bg", [5, 10, 28]),
-      bg0: [2, 5, 13],
+      bg: bg,
+      // The dark before the light comes on: the night ground at 40%, as
+      // cold-open.css paints it before the first frame.
+      bg0: bg.map(function (v: number) { return Math.round(v * 0.4); }),
       sc: col("--schem", [142, 162, 255]),
       hot: col("--tone-fg", [238, 242, 255]),
       box: col("--tone-raise", [11, 18, 48]),
@@ -154,33 +176,55 @@ export function coBoot(engine: any, cfg: any) {
     var size = function () {
       return { w: root.clientWidth || innerWidth, h: root.clientHeight || innerHeight, dpr: dpr, vw: innerWidth };
     };
+    // The layout for this screen, the letterbox's closed height and the
+    // drawing's scale: the same sums as film.ts setup(), which the type
+    // sizes and the skip affordance's place in the bottom bar follow.
+    var layout = function () {
+      var s = size(), lay = s.w / s.h < 0.8 ? cfg.port : cfg.land, b = lay.bar;
+      var bar = Math.round(Math.max(b.min * s.h, Math.min(b.max * s.h, b.aspect ? (s.h - s.w / b.aspect) / 2 : 0)));
+      var hi = s.h - 2 * bar;
+      var ls = Math.max(Math.min(s.w / lay.ref[0], hi / lay.ref[1]), Math.min(1, s.w / 2 / lay.fit[0], hi / 2 / lay.fit[1]));
+      return { lay: lay, bar: bar, ls: ls };
+    };
+    var setBar = function () { root.style.setProperty("--co-bar", layout().bar + "px"); };
+    setBar();
     var abs0 = performance.timeOrigin + T0;
     var stats = /[?&]costats/.test(qs);
     var alive = false, clocked = false;
-    var open = function () { root.style.background = "transparent"; };
+    // The aperture: the overlay's own ground goes, so the canvas's cut-out
+    // shows the page, and the skip affordance steps out of the way.
+    var open = function () {
+      root.style.background = "transparent";
+      root.classList.add("is-open");
+    };
     // The film's clock starts on its first drawn frame (a worker takes a
-    // moment to spin up). Until then lib/intro.ts reads the stamp above;
-    // this re-stamps it, tells any waiter to re-time itself, and times the
-    // aperture and the exit from the real start.
+    // moment to spin up), and a stall in its opening moves it back (film.ts
+    // loop()). Until the first frame lib/intro.ts reads the stamp above;
+    // each new start re-stamps it, tells any waiter to re-time itself, and
+    // re-times the aperture and the exit from it.
     var clock = function (abs: number) {
-      if (clocked || FZ >= 0) return;
+      if (FZ >= 0) return;
       clocked = true;
       abs0 = abs;
       T0 = abs - performance.timeOrigin;
       w.__nixeIntroT0 = T0;
       dispatchEvent(new Event(cfg.cev));
+      cues.forEach(function (c) { clearTimeout(c); });
       var at = function (ms: number) { return Math.max(0, ms - (performance.now() - T0)); };
-      timers.push(setTimeout(open, at(cfg.tm.hit * 1000 - 120)) as any);
-      timers.push(setTimeout(function () {
-        if (state === "play") root.classList.add("is-out");
-      }, at(cfg.tm.hand)) as any);
-      timers.push(setTimeout(release, at(cfg.tm.done)) as any);
+      cues = [
+        setTimeout(open, at(cfg.tm.hit * 1000 - 120)) as any,
+        setTimeout(function () {
+          if (state === "play") root.classList.add("is-out");
+        }, at(cfg.tm.hand)) as any,
+        setTimeout(release, at(cfg.tm.done)) as any,
+      ];
     };
     if (FZ >= cfg.tm.hit - 0.05) open();
     var onMsg = function (m: any) {
       if (m.k === "alive") { alive = true; clock(m.t0); }
+      else if (m.k === "slip") clock(m.t0);
       else if (m.k === "fail") fallback();
-      else if (m.k === "stats") w.__nixeFilmStats = m.f;
+      else if (m.k === "stats") { w.__nixeFilmStats = m.f; w.__nixeFilmSlip = m.slip; }
     };
     var post: (m: any, tr?: any[]) => void;
     var startMain = function (canvas: any) {
@@ -255,28 +299,30 @@ export function coBoot(engine: any, cfg: any) {
     var build = function (final: boolean) {
       if (state !== "play" || atlasFinal || (atlasMeta && !final)) return;
       atlasFinal = final;
-      var chars: any = {};
-      var add = function (s: string) { for (var i = 0; i < s.length; i++) chars[s.charAt(i)] = 1; };
-      add("0123456789.:·∠° " + cfg.text);
-      var list = Object.keys(chars);
-      var keys = ["hud", "box", "small"];
-      var tracks: any = { hud: 0.18, box: 0.1, small: 0.12 };
+      // Each type size rasterises only the characters it is used for.
+      var keys = ["hud", "small", "layer", "cap", "slate"];
+      var tracks: any = { hud: 0.18, small: 0.12, layer: 0.24, cap: 0.32, slate: 0.46 };
       var c = document.createElement("canvas");
       var x: any = c.getContext("2d");
       var MAXW = 2048, meta: any = {}, cx = 0, cy = 0, rowH = 0, plan: any[] = [];
       // The system's type shrinks with its layout only on a screen too small
-      // for it (film.ts setup() computes the same layout scale).
-      var lay = innerWidth / innerHeight < 0.8 ? cfg.port : cfg.land;
-      var ls = Math.max(Math.min(innerWidth / lay.ref[0], innerHeight / lay.ref[1]),
-        Math.min(1, innerWidth / 2 / (lay.fit[0] * lay.endK), innerHeight / 2 / (lay.fit[1] * lay.endK)));
+      // for it (film.ts setup() computes the same layout scale). The sheet's
+      // margin, the captions and the slate keep their size.
+      var L = layout(), lay = L.lay, ls = L.ls;
       keys.forEach(function (k) {
-        var fs = lay.fs[k] * (k === "hud" ? 1 : Math.max(0.62, Math.min(1, ls / 0.88))) * dpr;
+        var chars: any = {}, s = cfg.text[k];
+        for (var i = 0; i < s.length; i++) chars[s.charAt(i)] = 1;
+        var list = Object.keys(chars);
+        var fixed = k === "hud" || k === "cap" || k === "slate";
+        var fs = lay.fs[k] * (fixed ? 1 : Math.max(0.78, Math.min(1, ls / 0.88))) * dpr;
         x.font = "500 " + fs + "px " + fam;
         var gw = x.measureText("0").width;
         var pad = Math.ceil(fs * 0.45) + 1;
         var asc = Math.ceil(fs * 0.95);
         var cw = Math.ceil(gw) + pad * 2, ch = asc + Math.ceil(fs * 0.3) + pad * 2;
         var gl: any = {};
+        // Each size starts a new row, so a row's height is its own size's.
+        if (cx > 0) { cx = 0; cy += rowH; rowH = 0; }
         list.forEach(function (chr) {
           if (cx + cw > MAXW) { cx = 0; cy += rowH; rowH = 0; }
           gl[chr] = [cx, cy];
@@ -322,13 +368,15 @@ export function coBoot(engine: any, cfg: any) {
       timers.push(setTimeout(function () { build(false); }, 900) as any);
     } else build(true);
 
-    // Hard stop, however the film is doing.
-    if (FZ < 0) timers.push(setTimeout(release, cfg.tm.done + 2500) as any);
+    // Hard stop, however the film is doing: its length, the most its
+    // opening can pause, and room for a slow start.
+    if (FZ < 0) timers.push(setTimeout(release, cfg.tm.done + cfg.tm.slip[1] * 1000 + 2000) as any);
     INPUTS.forEach(function (l) { addEventListener(l[0], l[1], l[2]); });
     addEventListener("click", onClick, LIVE as any);
     addEventListener(cfg.ev, onExternalSkip);
     onResize = function () {
       var s = size();
+      setBar();
       post({ k: "size", w: s.w, h: s.h, dpr: s.dpr, vw: s.vw });
     };
     addEventListener("resize", onResize);
