@@ -233,6 +233,9 @@ const FACTS = [
   ["Widgets", "Three, plus an Add Expense control"],
 ] as const;
 
+/** Datasheet rows whose value wants the block's full width. */
+const WIDE_FACTS: ReadonlySet<string> = new Set(["Logging", "Widgets"]);
+
 const NEXT_UP = [
   {
     num: "01",
@@ -759,19 +762,20 @@ function PicoPrecision() {
             viewport={{ once: true, margin: "-60px" }}
             transition={{ duration: 0.7, ease: EASE }}
           >
-            <div className="p-8" style={{ border: "1px solid var(--tone-line)" }}>
-              <div className="mono-label mb-7" style={{ color: "var(--tone-fg-4)", fontSize: "0.55rem" }}>
-                Datasheet
+            {/* The facts as a drawing's title block: ruled cells, two to a
+                row, the long ones across both, registered at the corners. */}
+            <div className="pk-ds">
+              <span className="pk-ds-tick pk-ds-tick-tl" aria-hidden />
+              <span className="pk-ds-tick pk-ds-tick-br" aria-hidden />
+              <div className="pk-ds-head mono-label">
+                <span>Datasheet</span>
+                <span className="pk-ds-head-r">Pico · iPhone</span>
               </div>
-              <dl className="grid grid-cols-1 gap-y-6">
+              <dl className="pk-ds-grid">
                 {FACTS.map(([k, v]) => (
-                  <div key={k} className="flex flex-col gap-1.5">
-                    <dt className="mono-label" style={{ color: "var(--tone-fg-4)", fontSize: "0.55rem" }}>
-                      {k}
-                    </dt>
-                    <dd className="m-0" style={{ fontSize: "0.95rem", color: "var(--tone-fg)" }}>
-                      {v}
-                    </dd>
+                  <div key={k} className={`pk-ds-cell ${WIDE_FACTS.has(k) ? "is-wide" : ""}`}>
+                    <dt className="mono-label">{k}</dt>
+                    <dd>{v}</dd>
                   </div>
                 ))}
               </dl>

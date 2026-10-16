@@ -1517,3 +1517,62 @@ html.xray [data-theme="pico"] :is(.pk-dusk, .pk-night-atmos) { visibility: hidde
   [data-theme="pico"] .pk-arch-json { --pk-set: 1s; }
   [data-theme="pico"] .pk-arch.is-armed:not(.is-on) :is(.pk-arch-node, .pk-arch-json) { transform: translateY(10px); }
 }
+
+/* ═════════════════════════════════════════════════════════════
+   05 · THE DATASHEET (PicoPrecision in app/pico/page.tsx)
+   The facts as a drawing's title block, as the footer closes every page
+   with one: ruled cells two to a row, the long values across both, on the
+   raised sheet, registered at two corners in the drawing's colour.
+   ═════════════════════════════════════════════════════════════ */
+[data-theme="pico"] .pk-ds {
+  position: relative;
+  border: 1px solid var(--tone-line);
+  background: var(--tone-raise);
+}
+[data-theme="pico"] .pk-ds-tick {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border: 0 solid var(--schem);
+  pointer-events: none;
+}
+[data-theme="pico"] .pk-ds-tick-tl { left: -1px; top: -1px; border-left-width: 2px; border-top-width: 2px; }
+[data-theme="pico"] .pk-ds-tick-br { right: -1px; bottom: -1px; border-right-width: 2px; border-bottom-width: 2px; }
+[data-theme="pico"] .pk-ds-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 20px 13px;
+  border-bottom: 1px solid var(--tone-line);
+  font-size: 0.56rem;
+  color: var(--tone-fg-3);
+}
+[data-theme="pico"] .pk-ds-head-r { color: var(--schem); }
+[data-theme="pico"] .pk-ds-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  margin: 0;
+  background: var(--tone-line-soft);
+}
+[data-theme="pico"] .pk-ds-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 16px 20px 18px;
+  background: var(--tone-raise);
+}
+[data-theme="pico"] .pk-ds-cell.is-wide { grid-column: 1 / -1; }
+[data-theme="pico"] .pk-ds-cell dt { font-size: 0.55rem; color: var(--tone-fg-4); }
+[data-theme="pico"] .pk-ds-cell dd {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: var(--tone-fg);
+}
+@media (max-width: 479px) {
+  [data-theme="pico"] .pk-ds-grid { grid-template-columns: 1fr; }
+}
+/* X-ray: the sheet is construction already; its ground gives way. */
+html.xray [data-theme="pico"] :is(.pk-ds, .pk-ds-cell) { background: transparent; }
+html.xray [data-theme="pico"] .pk-ds-grid { background: var(--xr-line-2); }
