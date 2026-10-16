@@ -292,7 +292,7 @@ export function coBoot(engine: any, cfg: any) {
         for (var i = 0; i < s.length; i++) chars[s.charAt(i)] = 1;
         var list = Object.keys(chars);
         var fixed = k === "hud" || k === "cap" || k === "slate";
-        var fs = lay.fs[k] * (fixed ? 1 : Math.max(0.62, Math.min(1, ls / 0.88))) * dpr;
+        var fs = lay.fs[k] * (fixed ? 1 : Math.max(0.78, Math.min(1, ls / 0.88))) * dpr;
         x.font = "500 " + fs + "px " + fam;
         var gw = x.measureText("0").width;
         var pad = Math.ceil(fs * 0.45) + 1;

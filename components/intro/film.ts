@@ -1952,9 +1952,11 @@ export function coFilm() {
     var out = 1 - ph(t, T.bo[0], 0.24);
     var lite = S.lite;
     // The registration marks sit in the picture's corners, inside the bars.
+    // On a phone the platform reaches those corners, so they go as it draws.
     var pr = ph(t, T.reg, 0.32), m = lite ? 18 : 26;
-    if (pr > 0 && out > 0) {
-      g.globalAlpha = out;
+    var ro = out * (S.port ? 1 - ph(t, T.L[2][0], 0.3) : 1);
+    if (pr > 0 && ro > 0) {
+      g.globalAlpha = ro;
       regMark(m, b + m, pr);
       regMark(W - m, b + m, ph(t, T.reg + 0.04, 0.32));
       regMark(m, H - b - m, ph(t, T.reg + 0.08, 0.32));
