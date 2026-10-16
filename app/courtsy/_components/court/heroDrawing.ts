@@ -121,11 +121,15 @@ export function heroLayout(
   }
   const narrow = w < 1024;
   if (narrow || !phone) {
-    // Stacked layouts: the court lies behind the device, turned the same way.
-    const k = Math.max(30, Math.min(w / 8, 58));
+    // Stacked layouts: the court runs down the page, seen from its near end,
+    // from under the claim to behind the device. A phone's first screen
+    // therefore already stands on it: the far court lies under the claim's
+    // last lines (the veil keeps them quiet there), the near court behind
+    // the app.
+    const k = Math.max(40, Math.min(w / 6, 72));
     const cx = phone ? phone.x + phone.w / 2 : w / 2;
-    const cy = phone ? phone.y + phone.h * 0.55 : h * 0.7;
-    return { cx, cy, k, yaw: -0.42, pitch: 0.95 };
+    const cy = phone ? phone.y + phone.h * 0.04 : h * 0.6;
+    return { cx, cy, k, yaw: -1.2, pitch: 0.85 };
   }
   // Side by side: one big court, turned and seen from high, behind both
   // columns. The claim stands on one end, the app on the other, the net
