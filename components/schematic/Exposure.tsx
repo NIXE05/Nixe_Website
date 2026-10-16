@@ -228,10 +228,11 @@ export function Exposure({
           <div className="exp-flood" style={{ clipPath: clipBelow(lipPts, "calc(100% - var(--exp-depth))") }}>
             <div className="exp-flood-in exp-ground" />
           </div>
+          {/* No light under a flood's rim: the band is shallow, and a glow
+              cut off at the plate's foot would draw a second edge. */}
           <div className="exp-floodedge">
             <span className="exp-at">
               <span className="exp-wl-wet" />
-              <span className="exp-wl-glow" />
               <Rim pts={lipPts} amp={LIP_AMP} className="exp-rim" />
             </span>
           </div>

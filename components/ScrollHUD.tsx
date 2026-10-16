@@ -25,28 +25,48 @@ export function ScrollHUD() {
 
   useEffect(() => {
     let ticking = false;
+    // Chapter extents in page coordinates, and the page's scroll range.
+    // Measured when the page's size changes, never per scroll frame: the
+    // scroll path below reads only scrollY.
+    let tops: number[] = [];
+    let bottoms: number[] = [];
+    let maxScroll = 1;
+    let lastPct = "";
+
+    const measure = () => {
+      const y = window.scrollY;
+      tops = [];
+      bottoms = [];
+      for (const c of CHAPTERS) {
+        const sec = document.getElementById(c.id);
+        if (!sec) {
+          tops.push(Infinity);
+          bottoms.push(-Infinity);
+          continue;
+        }
+        const rect = sec.getBoundingClientRect();
+        tops.push(rect.top + y);
+        bottoms.push(rect.bottom + y);
+      }
+      maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    };
 
     const update = () => {
-      const trigger = window.innerHeight * TRIGGER_FRAC;
+      const y = window.scrollY;
+      const trigger = y + window.innerHeight * TRIGGER_FRAC;
       let idx = 0;
       for (let i = 0; i < CHAPTERS.length; i++) {
-        const sec = document.getElementById(CHAPTERS[i].id);
-        if (!sec) continue;
-        const rect = sec.getBoundingClientRect();
-        if (rect.top - 1 < trigger && rect.bottom > 0) idx = i;
+        if (tops[i] - 1 < trigger && bottoms[i] > y) idx = i;
       }
       setActive(idx);
 
       // Depth telemetry writes through a ref — no re-render churn per frame.
-      const max = Math.max(
-        1,
-        document.documentElement.scrollHeight - window.innerHeight,
-      );
-      const pct = Math.min(
-        100,
-        Math.max(0, Math.round((window.scrollY / max) * 100)),
-      );
-      if (depthRef.current) depthRef.current.textContent = String(pct).padStart(3, "0");
+      const pct = Math.min(100, Math.max(0, Math.round((y / maxScroll) * 100)));
+      const text = String(pct).padStart(3, "0");
+      if (text !== lastPct && depthRef.current) {
+        lastPct = text;
+        depthRef.current.textContent = text;
+      }
 
       // Hidden over the hero (which carries its own readouts in this corner)
       // and again over the footer, whose wordmark occupies the same spot.
@@ -61,13 +81,20 @@ export function ScrollHUD() {
         ticking = false;
       });
     };
+    const remeasure = () => {
+      measure();
+      update();
+    };
 
-    update();
+    remeasure();
+    const ro = new ResizeObserver(remeasure);
+    ro.observe(document.body);
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", update);
+    window.addEventListener("resize", remeasure);
     return () => {
+      ro.disconnect();
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", update);
+      window.removeEventListener("resize", remeasure);
     };
   }, []);
 

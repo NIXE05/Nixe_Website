@@ -19,12 +19,13 @@
 .plate {
   --grid-l: 200px;
   --grid-s: 40px;
-  --grid-pos: center 0px;
+  /* --grid-y registers the lattice to the page (Plate's useGridPhase). */
+  --grid-pos: center var(--grid-y, 0px);
 }
 .plate-paper,
 .plate-bone {
-  --grid-c1: color-mix(in srgb, var(--th-schem) 7.5%, transparent);
-  --grid-c2: color-mix(in srgb, var(--th-schem) 3.6%, transparent);
+  --grid-c1: color-mix(in srgb, var(--th-schem) 6.5%, transparent);
+  --grid-c2: color-mix(in srgb, var(--th-schem) 3.2%, transparent);
 }
 .plate-ink,
 .plate-night {
@@ -502,4 +503,52 @@ html.xray .exp {
 .card-bp-name {
   color: transparent;
   -webkit-text-stroke: 1px color-mix(in srgb, var(--th-schem-lit) 75%, var(--th-night-fg));
+}
+
+/* ═════════════════════════════════════════════════════════════
+   05 · CONTACT and the footer (ink)
+   ═════════════════════════════════════════════════════════════ */
+
+/* Fields: a hairline box on the ink. With focus, the field takes the
+   drawing colour with a lit halo and its label lights to match, so a
+   keyboard visitor always sees where they are. */
+.cf-row > label {
+  color: var(--tone-fg-3);
+  transition: color 0.3s var(--ease-io);
+}
+.cf-row .cf-opt { color: var(--tone-fg-4); }
+.cf-row:focus-within > label { color: var(--schem); }
+.cf-field {
+  background-color: transparent;
+  border: 1px solid var(--tone-line);
+  border-radius: 0;
+  color: var(--tone-fg);
+  font-size: 0.95rem;
+  caret-color: var(--schem);
+  outline: none;
+  transition:
+    border-color 0.3s var(--ease-io),
+    box-shadow 0.3s var(--ease-io),
+    background-color 0.3s var(--ease-io);
+}
+.cf-field:hover { border-color: var(--tone-fg-4); }
+.cf-field:focus {
+  border-color: var(--schem);
+  background-color: color-mix(in srgb, var(--schem) 5%, transparent);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--schem) 15%, transparent),
+    0 0 26px -8px color-mix(in srgb, var(--schem) 65%, transparent);
+}
+/* The native list needs a ground of its own. */
+.cf-select { background-color: var(--tone-bg); }
+.cf-select option {
+  background-color: var(--tone-raise);
+  color: var(--tone-fg);
+}
+
+/* Selecting text on the ink highlights it in the drawing's light. */
+#contact ::selection,
+footer.plate-ink ::selection {
+  background: color-mix(in srgb, var(--th-schem-lit) 42%, transparent);
+  color: var(--th-night-fg);
 }

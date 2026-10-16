@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, useInView } from "framer-motion";
-import { useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from "react";
 
 import { ParallaxLayer } from "@/components/ParallaxLayer";
 import { DraftHeadline } from "@/components/schematic/DraftHeadline";
@@ -12,6 +12,37 @@ export type Tone = "paper" | "bone" | "ink" | "night";
 /** A plate's vertical rhythm. Exported for drawings that must sit exactly
  *  over a plate's contents (an Exposure's bath). */
 export const PLATE_PAD = "clamp(88px, 13vh, 168px)";
+
+/** The drafting lattice's major pitch, px. Must equal --grid-l in
+ *  app/styles/daylight.css (the 40px minor pitch divides it). */
+const GRID_MAJOR = 200;
+
+/**
+ * Registers a plate's drafting grid to the PAGE rather than to the plate:
+ * publishes `--grid-y`, the offset that puts the lattice's lines at page y =
+ * 200k, so the grid runs on unbroken from one plate into the next (About's
+ * paper, the ink flooding into it, Contact, the footer). Measured on mount
+ * and whenever the page's height changes, never per frame.
+ */
+export function useGridPhase(ref: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let last = "";
+    const apply = () => {
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      const y = `${(((-top % GRID_MAJOR) + GRID_MAJOR) % GRID_MAJOR).toFixed(1)}px`;
+      if (y !== last) {
+        last = y;
+        el.style.setProperty("--grid-y", y);
+      }
+    };
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(document.body);
+    return () => ro.disconnect();
+  }, [ref]);
+}
 
 interface PlateProps {
   id?: string;
@@ -60,8 +91,11 @@ export function Plate({
   style,
   children,
 }: PlateProps) {
+  const ref = useRef<HTMLElement>(null);
+  useGridPhase(ref);
   return (
     <section
+      ref={ref}
       id={id}
       data-tone={tone}
       data-pinned={pinned ? "" : undefined}

@@ -13,8 +13,9 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { Button } from "@/components/Button";
-import { Plate, PlateInner, SectionHead } from "@/components/Plate";
+import { PLATE_PAD, Plate, PlateInner, SectionHead } from "@/components/Plate";
 import { Dimension } from "@/components/schematic/Dimension";
+import { Exposure } from "@/components/schematic/Exposure";
 import { BookingLedger, RegiaDashboard } from "@/components/RegiaScreens";
 import { lockScroll } from "@/lib/scroll";
 
@@ -126,7 +127,8 @@ function AppScreenshot({
         width: 172,
         aspectRatio: "9 / 19.5",
         marginTop: offsetY,
-        boxShadow: "0 24px 64px rgba(10,10,10,0.14), 0 0 0 1px rgba(10,10,10,0.06)",
+        boxShadow:
+          "0 24px 64px color-mix(in srgb, var(--shadow-tint) 16%, transparent), 0 0 0 1px var(--tone-line-soft)",
       }}
       whileHover={{ y: -10, scale: 1.02 }}
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
@@ -357,7 +359,10 @@ function Lightbox({
               <motion.div
                 key={src}
                 className="relative rounded-[20px] overflow-hidden"
-                style={{ aspectRatio: "9/19.5", boxShadow: "0 8px 32px rgba(10,10,10,0.1)" }}
+                style={{
+                  aspectRatio: "9/19.5",
+                  boxShadow: "0 8px 32px color-mix(in srgb, var(--shadow-tint) 12%, transparent)",
+                }}
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: i * 0.05, ease: [0.22, 1, 0.36, 1] }}
@@ -432,7 +437,7 @@ export function Shipped() {
   }, [active, paused, lightboxOpen, inView, reduced]);
 
   return (
-    <Plate id="shipped" tone="paper" index="03" className="overflow-hidden">
+    <Plate id="shipped" tone="paper" index="03" className="overflow-hidden ground-grid">
       <PlateInner>
         <SectionHead
           index="03"
@@ -574,6 +579,10 @@ export function Shipped() {
           </AnimatePresence>,
           document.body,
         )}
+
+      {/* The night Services plate carries on into this one's top padding
+          and drains back up into the boundary as the plate rises. */}
+      <Exposure edge="top" depth={`calc(${PLATE_PAD} - 18px)`} seed={3} />
     </Plate>
   );
 }
