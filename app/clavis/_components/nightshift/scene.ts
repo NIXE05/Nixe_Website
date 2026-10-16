@@ -438,7 +438,10 @@ function drawRing(f: NightFrame, k: number, hour: number): void {
   if (f.layout !== "phone") {
     p.label("00", rcx + Math.cos(hourAngle(0)) * (R + 22), rcy + Math.sin(hourAngle(0)) * (R + 22), 0.55 * kk, { align: "c", size: 9 });
     p.label("06", rcx + R + 24, rcy, 0.55 * kk, { align: "c", size: 9 });
-    p.label("18", rcx - R - 24, rcy, 0.55 * kk, { align: "c", size: 9 });
+    // The evening's numeral gives its place to the housekeeping order's
+    // labels, which are set right beside the hotel at the same height.
+    const yield18 = 1 - smooth(seg(f.prog, DRAFT_ROOMS[0] + 0.02, DRAFT_ROOMS[0] + 0.035));
+    if (yield18 > 0.01) p.label("18", rcx - R - 24, rcy, 0.55 * kk * yield18, { align: "c", size: 9 });
   }
 
   // The night so far: from 18:00 to now, hot.
@@ -1040,7 +1043,7 @@ function drawDrafts(f: NightFrame): void {
   if (tt > 0 && !compact) {
     const ink = inkOf(prog, 1);
     const w = tw;
-    const h = 46;
+    const h = 50;
     const x = tagX;
     const y = ay - h - 26;
     // Leader from the roof.
@@ -1054,10 +1057,10 @@ function drawDrafts(f: NightFrame): void {
     ANCH[3] = y + h / 2;
     draftRect(x, y, w, h, easeOut(seg(tt, 0.2, 0.75)), Math.max(ink, replay), 1);
     const ta = smooth(seg(tt, 0.55, 0.9));
-    p.label("SAT RATE", x + 8, y + 11, 0.7 * ta, { size: 8 });
-    p.label("₹4,250 → ₹4,900", x + 8, y + 25, 0.95 * ta, { size: 10, hot: ink > 0.5 });
-    p.label("DEMAND +18%", x + 8, y + 38, 0.6 * ta, { size: 8 });
-    chip(ink > 0.5 ? "APPROVED" : "DRAFT", x + w - 6, y + 11, 0.85 * ta, ink > 0.5, "r");
+    p.label("SAT RATE", x + 8, y + 12, 0.7 * ta, { size: 8 });
+    p.label("₹4,250 → ₹4,900", x + 8, y + 26, 0.95 * ta, { size: 10, hot: ink > 0.5 });
+    p.label("DEMAND +18%", x + 8, y + 39, 0.6 * ta, { size: 8 });
+    chip(ink > 0.5 ? "APPROVED" : "DRAFT", x + w - 6, y + 12, 0.85 * ta, ink > 0.5, "r");
     if (ink > 0.02 && ink < 1) p.bloom(x + w / 2, y + h / 2, 70, 0.45 * Math.sin(Math.PI * ink));
 
     // Channels: a dashed panel on the tag, the part not built yet. It never
