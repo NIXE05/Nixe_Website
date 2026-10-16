@@ -142,6 +142,34 @@
   [data-theme="pico"] .pk-globe-h { font-size: clamp(1.8rem, 3vw, 2.8rem); }
 }
 
+/* PORTRAIT: a tablet held upright. Beside a copy column the earth would be
+   left a narrow strip, so the stage turns: the headline holds the top, the
+   beats run along the foot, and the globe takes the height between them,
+   its callouts in a column at the right. The host measures the same boxes
+   (PicoGlobe.tsx, measure). The pinned track shows from md up only, so
+   this never reaches a phone, whose globe plays in view instead. */
+@media (orientation: portrait) {
+  [data-theme="pico"] .pk-globe-canvas { left: 0; }
+  [data-theme="pico"] .pk-globe-copy {
+    top: 3vh;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  [data-theme="pico"] .pk-globe-stage .pk-globe-h { font-size: clamp(2.1rem, 5vw, 3.7rem); }
+  /* As tall as the longest beat at this measure, so none runs into the
+     foot rail; the beats themselves stay absolutely stacked for the cut. */
+  [data-theme="pico"] .pk-globe-beats {
+    margin-top: auto;
+    margin-bottom: 4vh;
+    height: 13.5rem;
+  }
+  [data-theme="pico"] .pk-globe-stage .pk-beat-lede { max-width: 30ch; }
+  [data-theme="pico"] .pk-globe-stage .pk-beat-body { max-width: 62ch; }
+}
+
 /* Rails */
 [data-theme="pico"] .pk-tab-dash {
   background: var(--tone-fg-4);

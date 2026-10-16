@@ -237,25 +237,47 @@ function GlobeStage() {
     G.oy = c.top - s.top;
     // In canvas coordinates from here on.
     const top = head.bottom - c.top + 26;
-    const bottom = foot.top - c.top - 26;
-    const left = copy.right - c.left + 56;
     const edge = head.right - c.left;
     const wide = s.width >= 1280;
     const calloutW = wide ? 250 : 214;
-    const availW = Math.max(200, edge - left - calloutW);
-    const availH = Math.max(200, bottom - top);
-    const R = Math.max(130, Math.min(availW / 2, availH / 2 - 6, 390));
-    G.R = R;
-    G.cx = left + availW / 2;
-    G.cy = top + availH / 2;
-    G.edge = edge;
-    G.top = top - 14;
-    G.bottom = bottom;
-    G.calloutX = G.cx + R + 44;
+    if (window.matchMedia("(orientation: portrait)").matches) {
+      // Portrait (a tablet held upright): the headline holds the top, the
+      // beats the foot, and the earth takes the height between them, with
+      // its callouts in a column at the right (pico.css, "PORTRAIT").
+      const h2 = q(".pk-globe-h");
+      const beats = q("[data-pk-beats]");
+      if (!h2 || !beats) return;
+      const gTop = h2.bottom - c.top + 26;
+      const gBottom = beats.top - c.top - 22;
+      const left = head.left - c.left;
+      const availW = Math.max(200, edge - left - calloutW);
+      const availH = Math.max(200, gBottom - gTop);
+      const R = Math.max(110, Math.min(availW / 2 - 6, availH / 2, 390));
+      G.R = R;
+      G.cx = left + availW / 2;
+      G.cy = gTop + availH / 2;
+      G.edge = edge;
+      G.top = top - 14;
+      G.bottom = gBottom;
+      G.calloutX = G.cx + R + 36;
+    } else {
+      const bottom = foot.top - c.top - 26;
+      const left = copy.right - c.left + 56;
+      const availW = Math.max(200, edge - left - calloutW);
+      const availH = Math.max(200, bottom - top);
+      const R = Math.max(130, Math.min(availW / 2, availH / 2 - 6, 390));
+      G.R = R;
+      G.cx = left + availW / 2;
+      G.cy = top + availH / 2;
+      G.edge = edge;
+      G.top = top - 14;
+      G.bottom = bottom;
+      G.calloutX = G.cx + R + 44;
+    }
     // The sphere's body and the grab are CSS, placed once per resize.
     stage.style.setProperty("--gx", `${(G.cx + G.ox).toFixed(1)}px`);
     stage.style.setProperty("--gy", `${(G.cy + G.oy).toFixed(1)}px`);
-    stage.style.setProperty("--gr", `${R.toFixed(1)}px`);
+    stage.style.setProperty("--gr", `${G.R.toFixed(1)}px`);
   };
 
   const { kick } = useGlobeCanvas({
@@ -425,7 +447,7 @@ function GlobeStage() {
           <div className="relative mx-auto h-full max-w-[1440px]">
             <div data-pk-copy className="pk-globe-copy absolute left-0 top-[5vh] bottom-0">
               <DraftHeadline as="h2" lines={HEADLINE} lh={0.95} className="pk-globe-h uppercase" style={{ color: "var(--tone-fg)" }} />
-              <div className="relative mt-[4.5vh]">
+              <div data-pk-beats className="pk-globe-beats relative mt-[4.5vh]">
                 {BEAT_COPY.map((_, i) => (
                   <BeatPanel key={i} i={i} progress={storyP} active={active === i} />
                 ))}
