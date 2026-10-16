@@ -986,9 +986,10 @@ function drawDrafts(f: NightFrame): void {
     if (la > 0) {
       const lx = minx - 12;
       const ly = (miny + maxy) / 2;
-      p.line(minx, ly, lx + 4, ly, 0.45 * la, 1, false, 0);
+      if (!compact) p.line(minx, ly, lx + 4, ly, 0.45 * la, 1, false, 0);
       if (compact) {
-        p.label("301–303 FIRST", lx, ly, 0.9 * la, { size: 8, align: "r", hot: ink > 0.5 });
+        // A phone has no margin beside the hotel: above the bracket instead.
+        p.label("301–303 FIRST", minx, miny - 9, 0.9 * la, { size: 8, hot: ink > 0.5 });
       } else {
         p.label("301–303", lx, ly - 13, 0.95 * la, { size: 9, align: "r", hot: ink > 0.5 });
         p.label("2PM ARRIVALS", lx, ly, 0.8 * la, { size: 8, align: "r" });
@@ -1102,7 +1103,7 @@ function drawTap(f: NightFrame): void {
 
 /* ─── X-ray: the drawing's construction ─── */
 
-function drawXray(f: NightFrame): void {
+function drawXray(): void {
   const p = PN;
   const { rcx, rcy, R } = L;
   // The hotel's box, dimensioned.
@@ -1243,9 +1244,11 @@ export function drawNight(f: NightFrame): boolean {
   // Which room is under a fine pointer.
   let hover = -1;
   if (f.mx === f.mx && f.layout !== "phone" && prog > BUILD[1] && inHull(f.mx, f.my, 0)) {
+    // The whole room, wall to wall and slab to slab, not just its pane.
     for (let i = 0; i < ROOM_STATUS.length; i++) {
-      win(i, WB);
-      quad(WB[0] - 0.03, WB[1] + 0.03, WB[2] - 0.04, WB[3] + 0.04, ZF);
+      const fl = Math.floor(i / BAYS) + 1;
+      const bay = i % BAYS;
+      quad(-HW + bay * BAY, -HW + (bay + 1) * BAY, LV[fl], LV[fl + 1], ZF);
       if (inQuad(f.mx, f.my)) {
         hover = i;
         break;
@@ -1350,7 +1353,7 @@ export function drawNight(f: NightFrame): boolean {
     p.label(CAPTION, P[0], P[1] + 22, 0.6 * ca, { size: 8 });
   }
 
-  if (f.xray) drawXray(f);
+  if (f.xray) drawXray();
   drawFigure(f, smooth(seg(prog, 0, 0.06)));
 
   return f.poke < 1.25;

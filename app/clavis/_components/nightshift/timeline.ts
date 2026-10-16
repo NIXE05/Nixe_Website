@@ -22,6 +22,12 @@ export function chapterAt(prog: number): number {
   while (i < CUTS.length && prog >= CUTS[i]) i++;
   return i;
 }
+/**
+ * The last moment that still belongs to chapter i: where a resting visitor's
+ * playhead stops, and the complete still drawn for it under reduced motion.
+ * (Its end is the next chapter's start.)
+ */
+export const stillOf = (i: number) => (i >= CUTS.length ? 1 : CUTS[i] - 0.0005);
 
 /**
  * The clock, in hours since the previous midnight (24+ is the next day).

@@ -10,7 +10,7 @@ import { scrollToY } from "@/lib/scroll";
 
 import { NIGHT_CHAPTERS, NIGHT_SHIFT_LABEL, NIGHT_SHIFT_NOTE, type NightChapter } from "../content";
 import { drawNight, type NightFrame } from "./scene";
-import { CHAPTER_COUNT, chapterAt, chapterEnd, chapterStart, CUTS } from "./timeline";
+import { CHAPTER_COUNT, chapterAt, chapterEnd, chapterStart, CUTS, stillOf } from "./timeline";
 import { useNightCanvas } from "./useNightCanvas";
 
 /**
@@ -220,7 +220,7 @@ function NightStage({ trackRef }: { trackRef: RefObject<HTMLDivElement | null> }
       /* ── The playhead ── */
       if (h.reduced) {
         // A complete still per chapter.
-        S.pd = chapterEnd(chapterAt(p));
+        S.pd = stillOf(chapterAt(p));
       } else if (!(S.pd === S.pd) || Math.abs(p - S.pd) > 0.35) {
         S.pd = p;
       } else if (p >= S.pd) {
@@ -232,7 +232,7 @@ function NightStage({ trackRef }: { trackRef: RefObject<HTMLDivElement | null> }
       }
       if (!h.reduced && resting && !h.pressed && raw > -0.05 && raw < 1.02) {
         const k = chapterAt(p);
-        const end = k === COUNT - 1 ? 1 : chapterEnd(k) - 0.0005;
+        const end = stillOf(k);
         if (readable(p) && S.pd < end) {
           const left = end - S.pd;
           S.pd = Math.min(end, S.pd + h.dt * AUTO * Math.max(0.25, Math.min(1, left / 0.05)));
@@ -341,24 +341,24 @@ function NightMotif({ index }: { index: number }) {
       const sy = window.scrollY;
       const rel = geo.current.top - sy;
       const s = chapterStart(index);
-      const e = chapterEnd(index);
       // Plays across the chapter as the canvas rises from the bottom of the
       // screen to about a third of the way down.
-      const p = lerp(s, e, seg(vh * 0.95 - rel, 0, vh * 0.62));
+      const p = lerp(s, stillOf(index), seg(vh * 0.95 - rel, 0, vh * 0.62));
       const first = !(S.prevY === S.prevY);
       const dy = first ? 0 : sy - S.prevY;
       S.prevY = sy;
       if (first || Math.abs(dy) > 0.25) S.moveAt = h.now;
       const resting = h.now - S.moveAt > REST_MS;
       let busy = false;
-      if (h.reduced) S.pd = e;
+      if (h.reduced) S.pd = stillOf(index);
       else if (!(S.pd === S.pd) || p >= S.pd) S.pd = p;
       else if (dy < -0.25) {
         S.pd = p + (S.pd - p) * Math.exp(-h.dt * 7);
         busy = S.pd - p > 0.0005;
       }
-      if (!h.reduced && resting && rel < vh * 0.75 && rel > -h.h * 0.6 && S.pd < e) {
-        S.pd = Math.min(e, S.pd + h.dt * AUTO * 1.3);
+      const end = stillOf(index);
+      if (!h.reduced && resting && rel < vh * 0.75 && rel > -h.h * 0.6 && S.pd < end) {
+        S.pd = Math.min(end, S.pd + h.dt * AUTO * 1.3);
         busy = true;
       }
       if (h.poke && h.poke.at !== S.pokeAt) {
