@@ -8,9 +8,9 @@ import { PlateInner } from "@/components/Plate";
 import { BookingLedger, BookingLedgerDrawing } from "@/components/RegiaScreens";
 import { Dimension } from "@/components/schematic/Dimension";
 import { DraftHeadline } from "@/components/schematic/DraftHeadline";
-import { Lens } from "@/components/schematic/Lens";
 import { useLensFit } from "@/lib/useLensFit";
 
+import { HeroLens } from "./HeroLens";
 import {
   REGIA_HERO_CTAS,
   REGIA_HERO_GRID,
@@ -59,11 +59,12 @@ function StatusChip() {
 
 function Corner({ pos }: { pos: "tl" | "tr" | "bl" | "br" }) {
   const d = { tl: "M1 11L1 1L11 1", tr: "M1 1L11 1L11 11", br: "M11 1L11 11L1 11", bl: "M11 11L1 11L1 1" }[pos];
+  // At the viewport's own corners, clear of the nav's wordmark and button.
   const cls = {
-    tl: "top-6 left-5 md:left-9",
-    tr: "top-6 right-5 md:right-9",
-    bl: "bottom-6 left-5 md:left-9",
-    br: "bottom-6 right-5 md:right-9",
+    tl: "top-3 left-3 md:top-4 md:left-4",
+    tr: "top-3 right-3 md:top-4 md:right-4",
+    bl: "bottom-3 left-3 md:bottom-4 md:left-4",
+    br: "bottom-3 right-3 md:bottom-4 md:right-4",
   }[pos];
   return (
     <svg className={`rg-corner absolute pointer-events-none z-10 ${cls}`} width="18" height="18" viewBox="0 0 13 13" fill="none" aria-hidden>
@@ -209,9 +210,9 @@ export function RegiaHero() {
         </div>
       </div>
 
-      <Lens active={lensOn} radius={fit.radius} wander={fit.wander} label="Beneath · the data model">
+      <HeroLens active={lensOn} radius={fit.radius} wander={fit.wander} label="Beneath · the data model">
         <RegiaHeroSchematic />
-      </Lens>
+      </HeroLens>
     </section>
   );
 }

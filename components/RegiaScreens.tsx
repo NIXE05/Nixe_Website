@@ -557,9 +557,12 @@ export function RegiaDashboard({ tone = "light" }: { tone?: ScreenTone }) {
               <div
                 style={{
                   fontFamily: JAKARTA,
-                  fontSize: "0.95rem",
+                  // A narrow phone gives each KPI about 60px: the figure
+                  // shrinks rather than breaking "₹" from its number.
+                  fontSize: "clamp(0.72rem, 2.9vw, 0.95rem)",
                   fontWeight: 800,
                   letterSpacing: "-0.02em",
+                  whiteSpace: "nowrap",
                   color: "var(--rg-ink)",
                 }}
               >

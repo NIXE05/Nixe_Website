@@ -1347,6 +1347,51 @@ export function drawHall(f: HallFrame): void {
   }
 }
 
+/**
+ * Cut every label the hall prints, in every weight it prints it, while the
+ * browser is idle: otherwise the frame where the plate first arrives renders
+ * forty-odd strings of text at once, a visible hitch in the scroll.
+ */
+export function primeLabels(p: Painter, compact: boolean): void {
+  const both = (t: string, size: number) => {
+    p.prime(t, size, false);
+    p.prime(t, size, true);
+  };
+  const s = compact ? 8 : 9;
+  for (const [, name] of NAMES) p.prime(name, s);
+  for (const [, n] of GRID_X) p.prime(n, 9);
+  for (const [, n] of GRID_Z) p.prime(n, 9);
+  both("HELD · SAT 14 NOV 2026 · EVENING", s);
+  p.prime("NOV 2026", 8);
+  for (const t of ADV_LABEL) both(t, s);
+  for (const t of ADV_NAME) p.prime(t, s);
+  for (const t of ADV_AMT) both(t, 9);
+  for (const t of ADV_SUM) both(t, 9);
+  for (const t of ADV_COUNT) both(t, s);
+  p.prime("SAT 14 NOV 2026 · COMPLETED", 9, true);
+  if (compact) return;
+  p.prime("BILL · SAT 14 NOV 2026", 9);
+  for (const r of BILL_ROWS) {
+    both(r.name, 9);
+    p.prime(r.amt, 9, true);
+  }
+  p.prime("TOTAL BILL", 9, true);
+  p.prime(TOTAL_TXT, 10, true);
+  p.prime("BILL → PDF", 9);
+  p.prime("BOOKS · THE BOOKING", 9);
+  both("DEPOSIT · BANK ACCOUNT", 9);
+  p.prime(DEPOSIT_TXT, 9, true);
+  for (const t of EXP_NAME) both(t, 9);
+  for (const t of EXP_AMT) p.prime(t, 9);
+  p.prime("NET PROFIT", 10, true);
+  p.prime(NET_TXT, 11, true);
+  p.prime("FIG. 01", 10, true);
+  p.prime("THE HALL · ONE BOOKING", 10);
+  p.prime("PLOT · COMPLETE", 9, true);
+  p.prime("BOOKS · RECONCILED", 9, true);
+  p.prime("ILLUSTRATIVE · DRAWN IN CODE", 8);
+}
+
 /** A month at the door: November 2026, the 14th ringed. */
 function calendar(p: Painter, x: number, y: number, a: number, held: number): void {
   const c = 9;

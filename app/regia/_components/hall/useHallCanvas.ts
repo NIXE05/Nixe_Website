@@ -59,11 +59,16 @@ export function useHallCanvas(opts: {
   draw: (f: HostFrame) => boolean;
   /** Runs on every resize, before the redraw. */
   measure?: (w: number, h: number) => void;
+  /** Runs once when the browser is next idle after the fonts are in: cut
+   *  label bitmaps ahead of the first frame that needs them. */
+  prime?: (p: Painter) => void;
 }): void {
   const drawRef = useRef(opts.draw);
   drawRef.current = opts.draw;
   const measureRef = useRef(opts.measure);
   measureRef.current = opts.measure;
+  const primeRef = useRef(opts.prime);
+  primeRef.current = opts.prime;
   const { wrap: wrapRef, crisp: crispRef, glow: glowRef } = opts;
   const gateRef = opts.gate ?? opts.wrap;
 
@@ -228,16 +233,38 @@ export function useHallCanvas(opts: {
       painter.setPalette(readPalette());
       kick();
     });
-    // Labels are bitmaps cut from the mono face; redraw once it is in.
+    // Labels are bitmaps cut from the mono face; redraw once it is in, and
+    // cut the ones the scene will need while nothing else is happening.
+    let idleId = 0;
+    // Safari has no idle callback; fall back to a timer there.
+    const idle = window as unknown as {
+      requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    const ric = idle.requestIdleCallback?.bind(window);
+    const cic = idle.cancelIdleCallback?.bind(window);
     document.fonts?.ready.then(() => {
       if (!alive) return;
       measureRef.current?.(w, h);
       kick();
+      const prime = () => {
+        idleId = 0;
+        // Not for a canvas that is not laid out (the pinned or the stacked
+        // version, whichever this width hides).
+        if (alive && w > 1 && h > 1) primeRef.current?.(painter);
+      };
+      // The font-loaded handler in the painter clears its cache on a
+      // microtask; prime after it.
+      idleId = ric ? ric(prime, { timeout: 2500 }) : window.setTimeout(prime, 1200);
     });
 
     return () => {
       alive = false;
       if (raf) cancelAnimationFrame(raf);
+      if (idleId) {
+        if (ric && cic) cic(idleId);
+        else window.clearTimeout(idleId);
+      }
       ro.disconnect();
       io.disconnect();
       document.removeEventListener("visibilitychange", onVis);

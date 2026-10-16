@@ -15,7 +15,7 @@ import { scrollToY } from "@/lib/scroll";
 
 import { CHAPTERS, COUNT, DATE, EVENT, SLOT, rupees } from "./booking";
 import { beatsAfter, booksAt, type Books } from "./ledger";
-import { camAt, drawHall, type Beats, type Cam, type HallFrame } from "./scene";
+import { camAt, drawHall, primeLabels, type Beats, type Cam, type HallFrame } from "./scene";
 import { useHallCanvas, type HostFrame } from "./useHallCanvas";
 
 /**
@@ -323,6 +323,7 @@ function HallPinned() {
     glow: glowRef,
     gate: trackRef,
     measure,
+    prime: (p) => primeLabels(p, false),
     draw: (h: HostFrame) => {
       if (performance.now() - geo.current.at > 1000) measureTrack();
       const { top, run } = geo.current;
@@ -544,6 +545,7 @@ function HallStill({ index }: { index: number }) {
     crisp: crispRef,
     glow: glowRef,
     measure: measureTop,
+    prime: (p) => primeLabels(p, true),
     draw: (h) => {
       if (performance.now() - geo.current.at > 1000) measureTop();
       const S = st.current;
@@ -654,6 +656,9 @@ function HallStack() {
 export function HallPlate() {
   return (
     <Plate id="hall" tone="night" bare pinned className="rg-hall">
+      {/* The plate's heading, for assistive tech: on screen the rail and the
+          drawing's own title block carry it. */}
+      <h2 className="sr-only">The hall: one booking, end to end. Illustrative, drawn in code.</h2>
       <HallPinned />
       <HallStack />
     </Plate>

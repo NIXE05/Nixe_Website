@@ -393,6 +393,12 @@ export class Painter {
     return this.sprite(text, size, false).w;
   }
 
+  /** Cut a label's bitmap ahead of time, so the first frame that prints it
+   *  does not pay for the text rendering. */
+  prime(text: string, size = 10, hot = false): void {
+    this.sprite(text, size, hot);
+  }
+
   private sprite(text: string, size: number, hot: boolean): Sprite {
     const key = `${size}|${hot ? 1 : 0}|${text}`;
     const hit = this.sprites.get(key);
