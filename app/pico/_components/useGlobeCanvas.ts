@@ -54,6 +54,9 @@ export function useGlobeCanvas(opts: {
   onNear?: () => void;
   /** After a frame: does the loop need another one? Defaults to yes. */
   wants?: () => boolean;
+  /** While true, the loop draws every other frame: slow motion (a held
+   *  stop's pulse) does not need sixty. */
+  slow?: () => boolean;
   /** Root margin for the reach observer. */
   margin?: string;
 }): { kick: () => void } {
@@ -65,6 +68,8 @@ export function useGlobeCanvas(opts: {
   nearRef.current = opts.onNear;
   const wantsRef = useRef(opts.wants);
   wantsRef.current = opts.wants;
+  const slowRef = useRef(opts.slow);
+  slowRef.current = opts.slow;
   const kickRef = useRef<() => void>(() => {});
   const { wrap: wrapRef, crisp: crispRef, glow: glowRef, gate: gateRef, grab: grabRef } = opts;
   const margin = opts.margin ?? "120px 0px";
@@ -136,9 +141,15 @@ export function useGlobeCanvas(opts: {
       });
     };
 
+    let drewAt = 0;
     const loop = (now: number) => {
       raf = 0;
       if (!running) return;
+      if (!drag && slowRef.current?.() && now - drewAt < 28) {
+        raf = requestAnimationFrame(loop);
+        return;
+      }
+      drewAt = now;
       render(now, false);
       // Asleep when nothing would change; any input wakes it.
       if (wantsRef.current && !wantsRef.current() && !drag) {

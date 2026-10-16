@@ -15,9 +15,9 @@
  * and burns toward white: a dense run of cities glows the way a coast at
  * night does.
  *
- * Colours come from readTheme() (lib/theme.ts) through `setTheme`, which the
- * host calls when it mounts, so the globe is teal on /pico because the page
- * is, not because this file says so.
+ * Colours come from readTheme() (lib/theme.ts), read when the host mounts a
+ * painter, so the globe is teal on /pico because the page is, not because
+ * this file says so.
  */
 import { mix, type RGB, type Theme } from "@/lib/theme";
 
@@ -86,29 +86,26 @@ export class GlobePainter {
     document.fonts
       ?.load(`500 10px ${this.mono}`)
       .then(() => {
-        if (!this.disposed) this.sprites.clear();
+        if (this.disposed) return;
+        this.sprites.clear();
+        this.glyphs.clear();
       })
       .catch(() => {});
-  }
-
-  /** Re-read the theme (the host calls this on mount and on X-ray). */
-  setTheme(theme: Theme): void {
-    this.pal = paletteFrom(theme);
-    this.blob = makeBlob(theme);
-    this.halo = null;
-    this.haloKey = "";
-    this.sprites.clear();
   }
 
   dispose(): void {
     this.disposed = true;
     this.sprites.clear();
+    this.glyphs.clear();
   }
 
   resize(w: number, h: number, dpr: number): void {
     this.w = w;
     this.h = h;
-    if (dpr !== this.dpr) this.sprites.clear();
+    if (dpr !== this.dpr) {
+      this.sprites.clear();
+      this.glyphs.clear();
+    }
     this.dpr = dpr;
     const cw = Math.max(1, Math.round(w * dpr));
     const ch = Math.max(1, Math.round(h * dpr));
@@ -320,8 +317,79 @@ export class GlobePainter {
     return s.w;
   }
 
+  /**
+   * A label whose text changes from frame to frame (a percentage, a count, a
+   * coordinate), set a character at a time from cached glyph sprites. A
+   * sprite per value would mint hundreds of bitmaps during a print and
+   * flush the cache, re-cutting every static label in one frame.
+   */
+  labelLive(
+    text: string,
+    x: number,
+    y: number,
+    a: number,
+    opts: { hot?: boolean; align?: "l" | "r" | "c"; size?: number } = {},
+  ): number {
+    const A = a * this.alpha;
+    const size = opts.size ?? 10;
+    const hot = !!opts.hot;
+    const adv = this.glyph("0", size, hot).adv;
+    const w = Math.ceil(text.length * adv - size * 0.16 + 2);
+    if (A <= 0.01) return w;
+    const dx = opts.align === "r" ? -w : opts.align === "c" ? -w / 2 : 0;
+    const lx = Math.round(x + dx);
+    const h = Math.ceil(size * 1.5);
+    const ly = Math.round(y - h / 2);
+    const c = this.c;
+    const k = (A > 1 ? 1 : A) * 0.92;
+    for (const ctx of [c, this.g]) {
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.globalAlpha = k;
+      ctx.fillStyle = "#000";
+      ctx.fillRect(lx - 5, ly + 1, w + 10, h - 2);
+      ctx.globalCompositeOperation = "lighter";
+    }
+    c.globalCompositeOperation = "source-over";
+    c.globalAlpha = A > 1 ? 1 : A;
+    let px = lx;
+    for (const ch of text) {
+      if (ch !== " ") {
+        const g = this.glyph(ch, size, hot);
+        c.drawImage(g.c, px, ly, g.w, g.h);
+      }
+      px += adv;
+    }
+    c.globalCompositeOperation = "lighter";
+    return w;
+  }
+
   measure(text: string, size = 10): number {
     return this.sprite(text, size, false).w;
+  }
+
+  private glyphs = new Map<string, Sprite & { adv: number }>();
+  private glyph(ch: string, size: number, hot: boolean): Sprite & { adv: number } {
+    const key = `${size}|${hot ? 1 : 0}|${ch}`;
+    const hit = this.glyphs.get(key);
+    if (hit) return hit;
+    const dpr = this.dpr;
+    const m = document.createElement("canvas").getContext("2d")!;
+    m.font = `500 ${size}px ${this.mono}`;
+    const adv = m.measureText("0").width + size * 0.16;
+    const w = Math.ceil(adv + 2);
+    const h = Math.ceil(size * 1.5);
+    const cv = document.createElement("canvas");
+    cv.width = Math.max(1, Math.round(w * dpr));
+    cv.height = Math.max(1, Math.round(h * dpr));
+    const x = cv.getContext("2d")!;
+    x.scale(dpr, dpr);
+    x.font = `500 ${size}px ${this.mono}`;
+    x.textBaseline = "middle";
+    x.fillStyle = hot ? this.pal.hot : this.pal.lit;
+    x.fillText(ch, 1, h / 2 + 0.5);
+    const g = { c: cv, w, h, adv };
+    this.glyphs.set(key, g);
+    return g;
   }
 
   private sprite(text: string, size: number, hot: boolean): Sprite {

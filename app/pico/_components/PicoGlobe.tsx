@@ -254,6 +254,10 @@ function GlobeStage() {
       const S = st.current;
       return performance.now() - S.moveAt < 700 || S.story.busy(performance.now() / 1000);
     },
+    slow: () => {
+      const T = st.current.story.tour;
+      return T.on && !T.flying && performance.now() - st.current.moveAt > 700;
+    },
     draw: (h) => {
       if (performance.now() - track.current.at > 1000) measureTrack();
       const S = st.current;
@@ -466,6 +470,10 @@ function GlobeInView() {
       const S = st.current;
       const t = performance.now() / 1000;
       return S.t0 < 0 || t - S.t0 < PLAY_S + 1 || S.story.busy(t);
+    },
+    slow: () => {
+      const T = st.current.story.tour;
+      return T.on && !T.flying;
     },
     draw: (h) => {
       const S = st.current;

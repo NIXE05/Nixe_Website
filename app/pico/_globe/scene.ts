@@ -729,14 +729,11 @@ function drawFigure(f: GlobeFrame): void {
     if (b < 1) p.dot(fx, ry, 1.7, 1, true);
   }
   const done = b >= 1;
-  p.label(done ? "PLOT · COMPLETE" : `PLOT · ${String(Math.floor(b * 100)).padStart(3, "0")}%`, x1, ry + 13, done ? 0.9 : 0.7, {
-    align: "r",
-    size: 9,
-    hot: done,
-  });
+  if (done) p.label("PLOT · COMPLETE", x1, ry + 13, 0.9, { align: "r", size: 9, hot: true });
+  else p.labelLive(`PLOT · ${String(Math.floor(b * 100)).padStart(3, "0")}%`, x1, ry + 13, 0.7, { align: "r", size: 9 });
   if (C && !f.compact) {
     const shown = f.print > 0 ? printed : 0;
-    p.label(`${shown.toLocaleString("en-US")} OF ${C.n.toLocaleString("en-US")} CITIES`, x1, ry + 34, 0.7, { align: "r", size: 9 });
+    p.labelLive(`${shown.toLocaleString("en-US").padStart(5, " ")} OF ${C.n.toLocaleString("en-US")} CITIES`, x1, ry + 34, 0.7, { align: "r", size: 9 });
     p.label(`${C.countries} COUNTRIES · NATURAL EARTH`, x1, ry + 48, 0.5, { align: "r", size: 9 });
     p.label("TRIPS · PICO'S DEMO BOOK", x1, ry + 62, 0.5, { align: "r", size: 9 });
   }
@@ -774,7 +771,7 @@ function drawReadout(f: GlobeFrame): void {
   const cc = C.cc.slice(best * 2, best * 2 + 2);
   const ns = `${Math.abs(la).toFixed(1)}° ${la >= 0 ? "N" : "S"}`;
   const ew = `${Math.abs(lo).toFixed(1)}° ${lo >= 0 ? "E" : "W"}`;
-  p.label(`${cc} · ${ns} · ${ew}`, x + 24, y - 22, 1, { hot: true, size: 10 });
+  p.labelLive(`${cc} · ${ns} · ${ew}`, x + 24, y - 22, 1, { hot: true, size: 10 });
   p.label(C.cap[best] ? "CAPITAL · IN THE APP, OFFLINE" : "IN THE APP, OFFLINE", x + 24, y - 8, 0.7, { size: 9 });
 }
 
@@ -795,7 +792,7 @@ function drawXray(f: GlobeFrame): void {
   p.mv(cx, cy - R - 24);
   p.ln(cx, cy + R + 24);
   p.stroke(0.28, 1, false, 0);
-  p.label(`R ${Math.round(R)} PX`, cx + R * 0.5, cy - 8, 0.8, { align: "c", size: 9 });
+  p.labelLive(`R ${Math.round(R)} PX`, cx + R * 0.5, cy - 8, 0.8, { align: "c", size: 9 });
   // The rotation axis, through the poles.
   cam.pt(0, 1.18, 0, Q);
   const nx = cam.sx(Q[0]);

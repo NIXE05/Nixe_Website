@@ -346,6 +346,7 @@ html.xray [data-theme="pico"] .pk-device::after { display: none; }
   box-shadow: 0 0 8px color-mix(in srgb, var(--th-accent) 80%, transparent);
   animation: blipPulse 2.6s ease-in-out infinite;
 }
+[data-theme="pico"] .pk-hero.is-away .pk-chip-dot { animation-play-state: paused; }
 
 [data-theme="pico"] .pk-hero-phones { position: relative; z-index: 2; }
 [data-theme="pico"] .pk-drafted .pk-device-screen { background: var(--th-night); }

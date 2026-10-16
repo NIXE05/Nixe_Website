@@ -616,7 +616,7 @@ function PicoScreens({ onOpen }: { onOpen: OpenShots }) {
           {SCREENS.map((s, i) => (
             <motion.div
               key={s.src}
-              style={{ y: reduced ? 0 : drift[i] }}
+              style={{ y: reduced ? 0 : drift[i], willChange: reduced ? undefined : "transform" }}
               className="w-[43%] max-w-[218px] sm:w-[29%] lg:w-[14.6%]"
             >
               <Device

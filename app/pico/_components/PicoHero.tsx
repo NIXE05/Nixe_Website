@@ -83,6 +83,7 @@ export function PicoHero({ onOpen, betaHref, betaLabel }: { onOpen: OpenShots; b
   const phonesRef = useRef<HTMLDivElement>(null);
   const [drawn, setDrawn] = useState(false);
   const [lensOn, setLensOn] = useState(false);
+  const [away, setAway] = useState(false);
 
   useEffect(() => {
     // One frame after mount, so the drawing's first state has painted and
@@ -95,6 +96,17 @@ export function PicoHero({ onOpen, betaHref, betaLabel }: { onOpen: OpenShots; b
     };
   }, []);
 
+  // The status pulse is a CSS animation, and Chrome keeps ticking those off
+  // screen: hold it while the hero is out of view, so a page at rest
+  // further down costs nothing.
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver((entries) => setAway(!entries[entries.length - 1].isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   // The idle lens wanders the phones, not the copy.
   const fit = useLensFit(stageRef, phonesRef, lensOn, { inset: 0.18 });
 
@@ -102,7 +114,7 @@ export function PicoHero({ onOpen, betaHref, betaLabel }: { onOpen: OpenShots; b
     <section
       ref={stageRef}
       data-tone="night"
-      className={`plate plate-night pk-hero relative flex min-h-[100svh] flex-col justify-center overflow-hidden ${drawn ? "is-drawn" : ""}`}
+      className={`plate plate-night pk-hero relative flex min-h-[100svh] flex-col justify-center overflow-hidden ${drawn ? "is-drawn" : ""} ${away ? "is-away" : ""}`}
       style={PICO_HERO_PAD}
     >
       <noscript
