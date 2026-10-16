@@ -17,7 +17,7 @@
 
 import { clamp01, easeInOut, easeOut, lerp, seg, smooth, type View } from "@/components/services/scene/engine";
 
-import { badNet, construct, DASH, dim, floorGrid, plotAllInked, TIP } from "./draw";
+import { badNet, construct, DASH, dim, floorFill, floorGrid, plotAllInked, TIP } from "./draw";
 import { BAD_CONS, BAD_DIMS, BAD_FOOT, BAD_LINES } from "./geometry";
 import type { Painter } from "./painter";
 import { BAD } from "./spec";
@@ -71,6 +71,11 @@ export function drawHeroCourt(f: HeroFrame): boolean {
   let busy = construct(p, view, BAD_CONS, build, lerp(1, 0.32, smooth(seg(b, 0.55, 0.8))));
   if (plotAllInked(p, view, BAD_LINES, build, 0.09, 0.82, 0.6)) busy = true;
 
+  // The court lit from inside once its paint is down, as the court below is
+  // (scene.ts): the drawing has become a place.
+  const lit = smooth(seg(b, 0.72, 1));
+  if (lit > 0) floorFill(p, view, BAD_FOOT.hx, BAD_FOOT.hz, 0.05 * lit, 0.3);
+
   // The net rises last.
   badNet(p, view, easeOut(seg(b, 0.7, 0.94)), 0.95, false);
 
@@ -114,7 +119,7 @@ export function heroLayout(
     const o = (window as unknown as { __heroCam?: { x: number; y: number; k: number; yaw: number; pitch: number } }).__heroCam;
     if (o) return { cx: w * o.x, cy: h * o.y, k: o.k, yaw: o.yaw, pitch: o.pitch };
   }
-  const narrow = w < 1280;
+  const narrow = w < 1024;
   if (narrow || !phone) {
     // Stacked layouts: the court lies behind the device, turned the same way.
     const k = Math.max(30, Math.min(w / 8, 58));

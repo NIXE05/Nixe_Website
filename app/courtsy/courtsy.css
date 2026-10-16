@@ -190,7 +190,7 @@
    ═════════════════════════════════════════════════════════════ */
 [data-theme="courtsy"] .courtsy-hero {
   overflow: clip;
-  min-height: min(100svh, 1100px);
+  min-height: 100svh;
 }
 /* Floodlight over the court behind the phone, a wash along the floor, and
    the night closing in at the edges. Static: painted once. */
@@ -223,11 +223,12 @@
   background:
     linear-gradient(90deg,
       color-mix(in srgb, var(--tone-bg) 86%, transparent) 0%,
-      color-mix(in srgb, var(--tone-bg) 62%, transparent) 34%,
-      transparent 58%),
+      color-mix(in srgb, var(--tone-bg) 68%, transparent) 36%,
+      color-mix(in srgb, var(--tone-bg) 30%, transparent) 50%,
+      transparent 60%),
     linear-gradient(0deg, color-mix(in srgb, var(--tone-bg) 50%, transparent) 0%, transparent 22%);
 }
-@media (max-width: 1279px) {
+@media (max-width: 1023px) {
   [data-theme="courtsy"] .courtsy-hero-veil {
     background:
       linear-gradient(180deg,
@@ -268,4 +269,13 @@
 
 [data-theme="courtsy"] .courtsy-hero-h1 {
   text-shadow: 0 0 42px color-mix(in srgb, var(--th-schem-lit) 24%, transparent);
+}
+/* The small type over the court: a halo of the night round each glyph, so a
+   court line crossing a word dims where the letters are and carries on
+   between the lines. Rasterised once; the text never moves after it lands. */
+[data-theme="courtsy"] .courtsy-hero-quiet {
+  text-shadow:
+    0 0 6px var(--tone-bg),
+    0 0 14px var(--tone-bg),
+    0 0 24px color-mix(in srgb, var(--tone-bg) 70%, transparent);
 }

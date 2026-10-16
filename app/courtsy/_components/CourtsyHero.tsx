@@ -93,7 +93,10 @@ export function CourtsyHero() {
     <section
       id="top"
       data-tone="night"
-      className="plate plate-night courtsy-hero relative"
+      // A full screen of night on every display, its content held in the
+      // middle of it: a tall monitor gets more court, not a strip of the next
+      // plate under a short hero.
+      className="plate plate-night courtsy-hero relative flex flex-col justify-center"
       style={{ paddingTop: "clamp(124px, 16vh, 176px)", paddingBottom: "clamp(64px, 9vh, 104px)" }}
     >
       <div aria-hidden className="courtsy-hero-atmos" />
@@ -124,8 +127,11 @@ export function CourtsyHero() {
         </div>
       </motion.div>
 
-      <PlateInner className="relative z-10">
-        <div className="grid grid-cols-1 items-center gap-14 xl:grid-cols-2 xl:gap-12">
+      <PlateInner className="relative z-10 w-full">
+        {/* Side by side from lg: a tablet held sideways (1024 to 1279) gets
+            the court, the claim and the app in its first screen, as a laptop
+            does. Stacked below that. */}
+        <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-2 lg:gap-10 xl:gap-12">
           {/* The claim */}
           <div>
             <motion.div
@@ -147,8 +153,9 @@ export function CourtsyHero() {
               lh={0.92}
               delay={0.1}
               // Sized so the longer line fills its column without wrapping:
-              // full width below xl, half the measure beside the phone above it.
-              className="courtsy-hero-h1 uppercase text-[length:clamp(2.3rem,11.4vw,5.7rem)] xl:text-[length:clamp(4rem,6.2vw,5.7rem)]"
+              // full width below lg, half the measure beside the phone above it
+              // ("TABS SETTLED." is 6.84 em: 434 px in the 448 px column at 1024).
+              className="courtsy-hero-h1 uppercase text-[length:clamp(2.3rem,11.4vw,5.7rem)] lg:text-[length:clamp(3.5rem,6.2vw,5.7rem)]"
               style={{
                 fontFamily: "var(--font-jakarta), system-ui, sans-serif",
                 fontWeight: 800,
@@ -158,7 +165,7 @@ export function CourtsyHero() {
             />
 
             <motion.p
-              className="mt-8 max-w-[46ch] leading-relaxed"
+              className="courtsy-hero-quiet mt-8 max-w-[46ch] leading-relaxed"
               style={{ fontSize: "1.08rem", color: "var(--tone-fg-2)" }}
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
@@ -181,8 +188,9 @@ export function CourtsyHero() {
 
             <motion.dl
               // Weighted to the two long values, so neither breaks on a "·"
-              // in the half-width column at 1280.
-              className="relative mt-12 grid grid-cols-1 gap-6 pt-8 sm:grid-cols-[1.2fr_1.2fr_0.75fr] sm:gap-5"
+              // in the half-width column at 1280; two to a row in the narrower
+              // half-width column of a tablet held sideways.
+              className="courtsy-hero-quiet relative mt-12 grid grid-cols-1 gap-6 pt-8 sm:grid-cols-[1.2fr_1.2fr_0.75fr] sm:gap-5 lg:grid-cols-2 xl:grid-cols-[1.2fr_1.2fr_0.75fr]"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.7, delay: 1.1 }}
