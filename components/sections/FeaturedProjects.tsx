@@ -132,24 +132,9 @@ function VisualPlaceholder({ project, hovered }: { project: Project; hovered: bo
             animate={{ y: hovered ? -5 : 0, scale: hovered ? 1.03 : 1 }}
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div
-              className="overflow-hidden rounded-[12px]"
-              style={{
-                background: "var(--th-raise)",
-                border: "1px solid var(--tone-line)",
-                boxShadow: `0 20px 44px ${tint(15)}, 0 4px 12px ${tint(8)}, inset 0 0 0 1px color-mix(in srgb, var(--th-raise) 60%, transparent)`,
-              }}
-            >
+            <div className="card-mock overflow-hidden rounded-[12px]">
               {/* Title bar */}
-              <div
-                className="flex items-center px-3.5"
-                style={{
-                  height: 34,
-                  borderBottom: "1px solid var(--tone-line-soft)",
-                  background:
-                    "linear-gradient(180deg, var(--th-raise) 0%, color-mix(in srgb, var(--th-bone) 62%, var(--th-raise)) 100%)",
-                }}
-              >
+              <div className="card-mock-bar flex items-center px-3.5" style={{ height: 34 }}>
                 {/* Traffic-light dots */}
                 <div className="flex items-center gap-[6px]" style={{ width: 40 }}>
                   {[0, 1, 2].map((i) => (
@@ -183,10 +168,7 @@ function VisualPlaceholder({ project, hovered }: { project: Project; hovered: bo
               </div>
 
               {/* Viewport */}
-              <div
-                className="flex items-center justify-center"
-                style={{ aspectRatio: "16 / 9", background: "var(--th-raise)" }}
-              >
+              <div className="card-mock-view flex items-center justify-center" style={{ aspectRatio: "16 / 9" }}>
                 {project.iconSrc ? (
                   <div className="relative" style={{ width: "62%", aspectRatio: "1947 / 808" }}>
                     <Image
@@ -233,15 +215,13 @@ function VisualPlaceholder({ project, hovered }: { project: Project; hovered: bo
           </motion.div>
         ) : project.iconSrc ? (
           <motion.div
-            className="relative overflow-hidden"
+            className="card-tile relative overflow-hidden"
             style={{
               // Scales with the 2:1 box: 176px on a desktop card, ~100px on a
               // phone, where a fixed size overflowed the box into the copy.
               width: "clamp(96px, 30%, 176px)",
               aspectRatio: "1 / 1",
               borderRadius: "26%",
-              background: "var(--th-raise)",
-              boxShadow: `0 18px 40px ${tint(19)}, 0 4px 10px ${tint(9)}, inset 0 0 0 1px var(--tone-line-soft)`,
             }}
             animate={{ y: hovered ? -6 : 0, scale: hovered ? 1.05 : 1 }}
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
@@ -261,8 +241,7 @@ function VisualPlaceholder({ project, hovered }: { project: Project; hovered: bo
               width: 110,
               height: 110,
               border: "1px solid var(--tone-line)",
-              background: "color-mix(in srgb, var(--tone-raise) 55%, transparent)",
-              backdropFilter: "blur(4px)",
+              background: "color-mix(in srgb, var(--tone-raise) 80%, transparent)",
             }}
             animate={{ rotate: hovered ? 8 : 0, scale: hovered ? 1.06 : 1 }}
             transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
@@ -284,15 +263,7 @@ function VisualPlaceholder({ project, hovered }: { project: Project; hovered: bo
 
       {/* Status ribbon */}
       {project.status && (
-        <div
-          className="absolute top-4 left-4 mono-label inline-flex items-center gap-2 px-2.5 py-1"
-          style={{
-            border: "1px solid var(--tone-line)",
-            color: "var(--tone-fg-3)",
-            background: "color-mix(in srgb, var(--tone-raise) 74%, transparent)",
-            backdropFilter: "blur(6px)",
-          }}
-        >
+        <div className="card-chip absolute top-4 left-4 mono-label inline-flex items-center gap-2 px-2.5 py-1">
           <span aria-hidden className="card-blip size-[5px] rounded-full shrink-0" />
           {project.status}
         </div>
@@ -300,11 +271,7 @@ function VisualPlaceholder({ project, hovered }: { project: Project; hovered: bo
 
       {/* Hover sheen */}
       <motion.div
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          background:
-            "linear-gradient(135deg, color-mix(in srgb, var(--th-raise) 42%, transparent) 0%, transparent 60%)",
-        }}
+        className="card-sheen absolute inset-0 pointer-events-none"
         initial={{ opacity: 0 }}
         animate={{ opacity: hovered ? 1 : 0 }}
         transition={{ duration: 0.4 }}
@@ -492,11 +459,15 @@ function CardBlueprint({ project }: { project: Project }) {
    THE EXPOSURE (2026-10-16). The plate arrives from the night hero still in
    the dark, as its own drawing, and rises out of it through a waterline held
    on screen: above the line the finished plate, below it the blueprint, so
-   the headline inks and the cards develop as they pass through. The drawing
-   is the same layout rendered a second time (WorkDrawing: SectionHeadDrawing,
-   the strip, a track of CardBlueprints), and the frame loop writes the
-   track's transform to both tracks, so the blueprint row moves with the real
-   one. See components/schematic/Exposure.tsx.
+   the headline inks and the cards develop as they pass through. Once the
+   hero has nearly gone the bath drains: the waterline runs down the cards and
+   out through the plate's foot, so the plate is finished by the time it fills
+   the screen (a visitor who lands on #work never meets half-developed
+   cards). The drawing is the same layout rendered a second time
+   (WorkDrawing: SectionHeadDrawing, the strip, a track of CardBlueprints),
+   and the frame loop writes the track's transform to both tracks, so the
+   blueprint row moves with the real one. At the foot, Services' night floods
+   in. See components/schematic/Exposure.tsx.
    ───────────────────────────────────────────────────────────────────────── */
 
 const AUTOPLAY_MS = 7000;
@@ -529,11 +500,9 @@ const PAN_BLEND = 3;
 const SPRING_STEP = 3.4;
 const SPRING_DRAG = 5.2;
 
-/** The plate's foot, deepened so the dark left at rest sits clear of the
- *  cards' shadows (it carries on into the night Services plate). */
-const WORK_PAD_BOTTOM = `calc(${PLATE_PAD} + 40px)`;
-/** Dark left at the foot once the plate has drained. */
-const BATH_REST = "64px";
+/** The plate's foot, deepened a little so the night rising into it from
+ *  Services (the flood) sits clear of the cards' shadows. */
+const WORK_PAD_BOTTOM = `calc(${PLATE_PAD} + 24px)`;
 
 const HEAD = {
   index: "01",
@@ -609,7 +578,10 @@ function WorkDrawing({
         >
           {slides.map((p, i) => (
             <div key={`${p.id}-${i}`} className="shrink-0" style={{ width: `${100 / total}%`, paddingRight: GAP_PX }}>
-              <CardBlueprint project={p} />
+              {/* The frame loop keeps the position inside the middle copy,
+                  so the first copy's cards, bar its last, never reach the
+                  screen: their slots stay empty. */}
+              {i >= count - 1 && <CardBlueprint project={p} />}
             </div>
           ))}
         </div>
@@ -1099,7 +1071,8 @@ export function FeaturedProjects() {
         from="var(--work-from)"
         fall="170px"
         surface={0.78}
-        rest={BATH_REST}
+        release={0.1}
+        label="Developing · Fig. 01–04"
       >
         <WorkDrawing
           current={current}
@@ -1110,6 +1083,9 @@ export function FeaturedProjects() {
           trackRef={drawTrackRef}
         />
       </Exposure>
+
+      {/* Services' night rises into the foot as Services comes up. */}
+      <Exposure edge="bottom" depth={`calc(${PLATE_PAD} - 18px)`} seed={7} />
     </Plate>
   );
 }
