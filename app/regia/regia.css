@@ -1,0 +1,1418 @@
+/* regia: owned by app/regia/** . Imported by app/regia/layout.tsx.
+
+   Regia's set pieces, on Regia's own palette: cream paper, a warm dark
+   night, the drawing in copper. Every selector is scoped under
+   [data-theme="regia"], the route's theme marker, so nothing here can reach
+   another page. Every colour is mixed from the theme primitives (--th-*) or
+   read through the plate's tone variables; there are no palette literals.
+
+   Everything that moves here moves by transform or opacity, or is drawn on
+   the hall's canvas, except the ledger drawing's one-shot clip-path. */
+
+/* ═════════════════════════════════════════════════════════════
+   FOCUS · a ring that reads on every ground
+   The site's ring is `1px dashed currentColor`. On a solid button that is
+   the button's own text colour, the plate's ground, so on Regia's night
+   the ring around a pale button was dark on dark, and the nav's wordmark
+   took the body's dark. Inside a plate the ring takes the plate's
+   foreground; in the nav, the bar's. X-ray keeps its own.
+   ═════════════════════════════════════════════════════════════ */
+html:not(.xray) [data-theme="regia"] .plate :focus-visible { outline-color: var(--tone-fg); }
+html:not(.xray) [data-theme="regia"] .rg-nav :focus-visible { outline-color: var(--th-fg); }
+html:not(.xray) [data-theme="regia"] .rg-nav[data-dark] :focus-visible { outline-color: var(--th-night-fg); }
+
+/* ═════════════════════════════════════════════════════════════
+   THE HERO · the ledger drafted on Regia's night
+   ═════════════════════════════════════════════════════════════ */
+
+/* Atmosphere: a lamp behind the ledger, a floor glow, a vignette, and the
+   construction grid fading out from the ledger. Static: rasterised once. */
+[data-theme="regia"] .rg-hero-atmos {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 36% 48% at 74% 50%, color-mix(in srgb, var(--th-schem-lit) 15%, transparent), transparent 72%),
+    radial-gradient(ellipse 18% 24% at 74% 48%, color-mix(in srgb, var(--th-schem-lit) 9%, transparent), transparent 70%),
+    /* The floor glow sits above the hero's foot and is gone before it: the
+       hall's plate starts on the bare night, and a glow at this edge ended
+       in a hard line across the page. */
+    radial-gradient(ellipse 80% 20% at 50% 80%, color-mix(in srgb, var(--th-schem-lit) 8%, transparent), transparent 75%),
+    radial-gradient(ellipse 120% 95% at 55% 50%, transparent 56%, color-mix(in srgb, var(--shadow-tint) 62%, transparent) 100%);
+}
+[data-theme="regia"] .rg-hero-atmos::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--th-schem-lit) 8%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--th-schem-lit) 8%, transparent) 1px, transparent 1px),
+    linear-gradient(color-mix(in srgb, var(--th-schem-lit) 3.5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--th-schem-lit) 3.5%, transparent) 1px, transparent 1px);
+  background-size: 160px 160px, 160px 160px, 32px 32px, 32px 32px;
+  background-position: center center;
+  -webkit-mask-image: radial-gradient(ellipse 62% 70% at 70% 50%, #000 18%, transparent 86%);
+  mask-image: radial-gradient(ellipse 62% 70% at 70% 50%, #000 18%, transparent 86%);
+}
+@media (max-width: 1023px) {
+  [data-theme="regia"] .rg-hero-atmos {
+    background:
+      radial-gradient(ellipse 70% 30% at 50% 74%, color-mix(in srgb, var(--th-schem-lit) 14%, transparent), transparent 72%),
+      radial-gradient(ellipse 120% 95% at 50% 50%, transparent 56%, color-mix(in srgb, var(--shadow-tint) 62%, transparent) 100%);
+  }
+  [data-theme="regia"] .rg-hero-atmos::before {
+    -webkit-mask-image: radial-gradient(ellipse 80% 50% at 50% 70%, #000 18%, transparent 86%);
+    mask-image: radial-gradient(ellipse 80% 50% at 50% 70%, #000 18%, transparent 86%);
+  }
+}
+
+[data-theme="regia"] .rg-corner { color: var(--schem-2); }
+
+/* A short laptop screen (lg, under 860px tall) has no room above the
+   ledger: its drawing's notes, the readout row and the inspect hint ran up
+   into the nav. They are framing, and the facts they carry are on the page
+   (the hero's rail, the modules), so they step aside there. */
+@media (min-width: 1024px) and (max-height: 859px) {
+  [data-theme="regia"] .rg-hero .rg-ledger-notes-above,
+  [data-theme="regia"] .rg-hero .rg-readout,
+  [data-theme="regia"] .rg-hero .rg-inspect { display: none !important; }
+}
+[data-theme="regia"] .rg-readout .mono-label {
+  color: var(--schem-2);
+  font-size: 0.54rem;
+}
+
+/* A phone's lens fills most of the width: its coordinate readout has no
+   side to hang off. */
+@media (max-width: 639px) {
+  [data-theme="regia"] .rg-hero .lens-readout { display: none; }
+}
+
+[data-theme="regia"] .rg-chip {
+  border: 1px solid var(--tone-line);
+  color: var(--tone-fg-2);
+  font-size: 0.58rem;
+}
+/* The live dot: the product's accent, lit. It pulses a few times and rests,
+   so an idle page is still. */
+[data-theme="regia"] .rg-chip-dot {
+  background: var(--th-accent);
+  box-shadow: 0 0 8px 1px color-mix(in srgb, var(--th-schem-lit) 70%, transparent);
+  animation: blipPulse 2.6s ease-in-out 6;
+}
+[data-theme="regia"] .plate-paper .rg-chip-dot,
+[data-theme="regia"] .plate-bone .rg-chip-dot { box-shadow: none; }
+
+[data-theme="regia"] .rg-hero-h1 {
+  text-shadow: 0 0 42px color-mix(in srgb, var(--th-schem-lit) 20%, transparent);
+}
+
+/* Lit headlines on the night (the hero, the hall's chapter titles, the CTA)
+   carry a soft glow, but a drafted line's ink is revealed through a
+   clip-path whose landed inset reaches only 0.3em past the type. The glow
+   was cut off at that inset, and every line sat in a faintly lit box with a
+   hard edge. These lines clip a glow's width out instead; the reveal still
+   starts with nothing showing and runs left to right. */
+[data-theme="regia"] :is(.rg-hero-h1, .rg-hall-title, .rg-cta-h2) .draft-ink {
+  clip-path: inset(-1.1em calc(100% + 1.1em) -1.1em -1.1em);
+}
+[data-theme="regia"] :is(.rg-hero-h1, .rg-hall-title, .rg-cta-h2).is-drafted .draft-ink {
+  clip-path: inset(-1.1em -1.1em -1.1em -1.1em);
+}
+
+/* ─── The month, then the ledger drafted over it ──────────────
+   0.05s  the month's sheet is drafted (month.ts, on its canvas)
+   1.00s  the booked dates rise; the 14th flares and sends a leader up
+   1.45s  the plotter sweeps the ledger's drawing in, left to right
+   1.95s  the ink follows: the finished ledger, wiped in behind it
+   3.30s  the drawing lifts off
+   Then the lens arrives (RegiaHero, LENS_DELAY). The month's canvas
+   reads this draw-in's start time, so the two share one clock.
+   ───────────────────────────────────────────────────────────── */
+
+/* The month: behind the content, over the atmosphere. */
+[data-theme="regia"] .rg-month {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+/* A point at the month's 14th: below lg, the month plays when this
+   scrolls into view. */
+[data-theme="regia"] .rg-month-sentinel {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+}
+[data-theme="regia"] .rg-month canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+/* flow-root: the ink slider's negative margins must not collapse through the
+   ledger, or the ink lands out of register with its drawing. */
+[data-theme="regia"] .rg-ledger { display: flow-root; isolation: isolate; }
+
+[data-theme="regia"] .rg-ledger-draw {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--th-schem-lit) 55%, transparent));
+  clip-path: inset(-140px 100% -110px -40px);
+  animation:
+    rgDrawIn 1.05s var(--ease-out) 1.45s both,
+    rgLift 0.7s var(--ease-io) 3.3s forwards;
+}
+@keyframes rgDrawIn {
+  from { clip-path: inset(-140px 100% -110px -40px); }
+  to   { clip-path: inset(-140px -40px -110px -40px); }
+}
+@keyframes rgLift {
+  from { opacity: 1; visibility: visible; }
+  to   { opacity: 0; visibility: hidden; }
+}
+
+/* The ink is a slider: a clipped box moving one way while its content moves
+   the other, so the wipe is two transforms the compositor runs. The padding
+   gives the frame's shadow room inside the clip. */
+[data-theme="regia"] .rg-ledger-ink {
+  --pad: 90px;
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  padding: var(--pad);
+  margin: calc(var(--pad) * -1);
+  animation: rgWipeOut 1.05s cubic-bezier(0.6, 0, 0.2, 1) 1.95s both;
+}
+[data-theme="regia"] .rg-ledger-in {
+  margin: 0 calc(var(--pad) * -1);
+  padding: 0 var(--pad);
+  animation: rgWipeIn 1.05s cubic-bezier(0.6, 0, 0.2, 1) 1.95s both;
+}
+/* The ink's leading edge, hot while it travels. */
+[data-theme="regia"] .rg-ledger-ink::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--pad) - 10px);
+  bottom: calc(var(--pad) - 10px);
+  right: var(--pad);
+  width: 2px;
+  margin-right: -1px;
+  background: linear-gradient(to bottom, transparent, var(--th-night-fg) 12%, var(--th-night-fg) 88%, transparent);
+  box-shadow:
+    0 0 8px 1px color-mix(in srgb, var(--th-schem-lit) 90%, transparent),
+    0 0 30px 6px color-mix(in srgb, var(--th-schem-lit) 40%, transparent);
+  opacity: 0;
+  animation: rgHeadFade 1.05s linear 1.95s both;
+}
+@keyframes rgWipeOut { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes rgWipeIn { from { transform: translateX(100%); } to { transform: none; } }
+
+/* The plotter head that draws the drawing: a track as wide as the ledger,
+   carrying the head on its right edge. */
+[data-theme="regia"] .rg-ledger-head {
+  position: absolute;
+  top: -16px;
+  bottom: -16px;
+  left: 0;
+  width: 100%;
+  z-index: 3;
+  pointer-events: none;
+  transform: translateX(-100%);
+  animation:
+    rgHeadMove 1.05s var(--ease-out) 1.45s both,
+    rgHeadFade 1.05s linear 1.45s both;
+}
+[data-theme="regia"] .rg-ledger-head::before,
+[data-theme="regia"] .rg-ledger-head::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+}
+[data-theme="regia"] .rg-ledger-head::before {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--schem);
+  box-shadow: 0 0 10px 1px color-mix(in srgb, var(--th-schem-lit) 85%, transparent);
+}
+[data-theme="regia"] .rg-ledger-head::after {
+  top: -5px;
+  width: 9px;
+  height: 9px;
+  margin-right: -4px;
+  border-radius: 50%;
+  background: var(--th-night-fg);
+  box-shadow: 0 0 10px 3px color-mix(in srgb, var(--th-schem-lit) 90%, transparent);
+}
+@keyframes rgHeadMove { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes rgHeadFade {
+  0% { opacity: 0; }
+  6% { opacity: 1; }
+  86% { opacity: 1; }
+  100% { opacity: 0; visibility: hidden; }
+}
+
+/* The app in its own dark mode, lit from behind on the night. */
+[data-theme="regia"] .plate-night .rg-frame[data-rg-tone="dark"] {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--th-schem-lit) 16%, transparent),
+    0 40px 90px -30px color-mix(in srgb, var(--shadow-tint) 90%, transparent),
+    0 0 90px -20px color-mix(in srgb, var(--th-schem-lit) 22%, transparent) !important;
+}
+
+/* ═════════════════════════════════════════════════════════════
+   01 · THE HALL
+   ═════════════════════════════════════════════════════════════ */
+
+/* Pinned on md and up; stacked below md, and stacked at every width under
+   reduced motion (nothing pins, nothing scrubs). */
+[data-theme="regia"] .rg-hall-track { display: none; }
+[data-theme="regia"] .rg-hall-stack { display: block; }
+@media (min-width: 768px) {
+  [data-theme="regia"] .rg-hall-track { display: block; }
+  [data-theme="regia"] .rg-hall-stack { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="regia"] .rg-hall-track { display: none !important; }
+  [data-theme="regia"] .rg-hall-stack { display: block !important; }
+}
+
+/* `clip`, not `hidden`: no scroll container for the sticky to trip on. */
+[data-theme="regia"] .rg-hall-stage {
+  overflow: clip;
+  touch-action: pan-y pinch-zoom;
+}
+[data-theme="regia"] .rg-hall-atmos {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 42% 46% at 66% 46%, color-mix(in srgb, var(--th-schem-lit) 11%, transparent), transparent 72%),
+    radial-gradient(ellipse 80% 20% at 55% 88%, color-mix(in srgb, var(--th-schem-lit) 6%, transparent), transparent 75%),
+    radial-gradient(ellipse 120% 95% at 55% 50%, transparent 58%, color-mix(in srgb, var(--shadow-tint) 66%, transparent) 100%);
+}
+[data-theme="regia"] .rg-hall-atmos::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--th-schem-lit) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--th-schem-lit) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(color-mix(in srgb, var(--th-schem-lit) 2.8%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--th-schem-lit) 2.8%, transparent) 1px, transparent 1px);
+  background-size: 200px 200px, 200px 200px, 40px 40px, 40px 40px;
+  background-position: center center;
+  -webkit-mask-image: radial-gradient(ellipse 66% 70% at 64% 46%, #000 20%, transparent 88%);
+  mask-image: radial-gradient(ellipse 66% 70% at 64% 46%, #000 20%, transparent 88%);
+}
+
+[data-theme="regia"] .rg-hall-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+[data-theme="regia"] .rg-hall-scene canvas,
+[data-theme="regia"] .rg-hall-still canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+[data-theme="regia"] .rg-hall-still {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 0.86;
+  touch-action: pan-y pinch-zoom;
+  background: radial-gradient(ellipse 60% 55% at 50% 50%, color-mix(in srgb, var(--th-schem-lit) 9%, transparent), transparent 72%);
+}
+
+/* ─── Copy ─── */
+[data-theme="regia"] .rg-hall-copy { max-width: min(25rem, 30vw); }
+[data-theme="regia"] .rg-hall-num { color: var(--schem); }
+/* The chapter's title: its lede, drafted, re-plotted at each takeover.
+   line-height must match the DraftHeadline's lh (0.95). */
+[data-theme="regia"] .rg-hall-title {
+  margin: 0 0 1.35rem;
+  font-family: var(--font-jakarta), system-ui, sans-serif;
+  font-size: clamp(2rem, 3.05vw, 3.1rem);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.035em;
+  color: var(--tone-fg);
+  text-shadow: 0 0 34px color-mix(in srgb, var(--th-schem-lit) 18%, transparent);
+}
+[data-theme="regia"] .rg-hall-body {
+  font-size: 0.98rem;
+  line-height: 1.65;
+  color: var(--tone-fg-2);
+  max-width: 40ch;
+}
+@media (max-width: 1023px) {
+  [data-theme="regia"] .rg-hall-copy { max-width: 22rem; }
+}
+/* A tablet held upright: the copy runs across the top of the stage and the
+   plan takes the band below it (HallPlate measure(), the same test). */
+@media (min-width: 768px) and (max-width: 1023px) and (max-aspect-ratio: 10 / 9) {
+  [data-theme="regia"] .rg-hall-copy { max-width: min(36rem, calc(100vw - 5rem)); }
+
+  [data-theme="regia"] .rg-hall-body { max-width: 52ch; }
+}
+/* Short screens: the pinned stage holds the copy, the plan and the books in
+   one viewport, so the body text goes. */
+@media (min-width: 768px) and (max-height: 760px) {
+  [data-theme="regia"] .rg-hall-track .rg-hall-body { display: none; }
+}
+
+/* ─── The ledger strip: the booking as the app keeps it ─── */
+[data-theme="regia"] .rg-strip {
+  display: grid;
+  grid-template-columns: 1.35fr repeat(5, 1fr);
+  border-top: 1px solid var(--tone-line);
+  background: color-mix(in srgb, var(--tone-bg) 86%, transparent);
+}
+[data-theme="regia"] .rg-cell {
+  min-width: 0;
+  padding: 14px 16px 14px;
+  border-left: 1px solid var(--tone-line-soft);
+}
+[data-theme="regia"] .rg-cell:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+[data-theme="regia"] .rg-cell-label {
+  color: var(--tone-fg-4);
+  font-size: 0.54rem;
+}
+[data-theme="regia"] .rg-cell-value {
+  margin-top: 6px;
+  font-family: var(--font-jakarta), system-ui, sans-serif;
+  font-size: clamp(1rem, 1.45vw, 1.42rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--tone-fg);
+  animation: rgPost 0.8s var(--ease-out) both;
+}
+[data-theme="regia"] .rg-cell-note {
+  margin-top: 5px;
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 0.55rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--tone-fg-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* A figure that closes the books is lit. */
+[data-theme="regia"] .rg-cell[data-strong] .rg-cell-value {
+  text-shadow: 0 0 22px color-mix(in srgb, var(--th-schem-lit) 60%, transparent);
+}
+[data-theme="regia"] .rg-strip[data-reconciled] .rg-cell:last-child {
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--th-schem-lit) 7%, transparent), transparent);
+}
+[data-theme="regia"] .rg-cell-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+[data-theme="regia"] .rg-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 6px;
+  border: 1px solid var(--tone-line);
+  color: var(--tone-fg-2);
+  font-size: 0.5rem;
+  line-height: 1.5;
+  animation: rgPost 0.6s var(--ease-out) both;
+}
+[data-theme="regia"] .rg-status::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  border: 1px solid var(--tone-fg-3);
+}
+[data-theme="regia"] .rg-status[data-done]::before {
+  border-color: var(--th-accent);
+  background: var(--th-accent);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--th-schem-lit) 80%, transparent);
+}
+@keyframes rgPost {
+  from { opacity: 0; transform: translateY(5px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ─── The timeline: the booking's life, chapter by chapter ─── */
+[data-theme="regia"] .rg-timeline {
+  position: relative;
+  height: 40px;
+}
+[data-theme="regia"] .rg-timeline-rule {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 6px;
+  height: 1px;
+  background: var(--tone-line);
+}
+[data-theme="regia"] .rg-timeline-fill {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transform-origin: 0 50%;
+  background: var(--schem);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--th-schem-lit) 75%, transparent);
+}
+[data-theme="regia"] .rg-tick {
+  position: absolute;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  padding: 0 6px 4px;
+  transform: translateX(-50%);
+  color: var(--tone-fg-4);
+  font-size: 0.55rem;
+  white-space: nowrap;
+  transition: color 0.4s var(--ease-io);
+}
+[data-theme="regia"] .rg-tick:first-of-type { transform: none; align-items: flex-start; padding-left: 0; }
+[data-theme="regia"] .rg-tick:last-of-type { transform: translateX(-100%); align-items: flex-end; padding-right: 0; }
+[data-theme="regia"] .rg-tick-mark {
+  display: block;
+  width: 1px;
+  height: 13px;
+  background: var(--tone-fg-4);
+  transition: background-color 0.4s, box-shadow 0.4s;
+}
+/* Narrow stages keep the numbers and name only the chapter being read. */
+@media (max-width: 1100px) {
+  [data-theme="regia"] .rg-tick:not([aria-selected="true"]) .rg-tick-name { display: none; }
+}
+@media (max-width: 1023px) {
+  [data-theme="regia"] .rg-hall-track .rg-cell-note {
+    white-space: normal;
+    overflow: visible;
+    line-height: 1.45;
+  }
+}
+[data-theme="regia"] .rg-tick:hover { color: var(--tone-fg-2); }
+[data-theme="regia"] .rg-tick[aria-selected="true"] { color: var(--tone-fg); }
+[data-theme="regia"] .rg-tick[aria-selected="true"] .rg-tick-mark {
+  background: var(--schem);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--th-schem-lit) 85%, transparent);
+}
+
+/* ─── Stacked (phones, and reduced motion) ─── */
+[data-theme="regia"] .rg-hall-stack { overflow-x: clip; }
+[data-theme="regia"] .rg-stack-chapter .rg-hall-title { font-size: clamp(1.9rem, 8.4vw, 2.6rem); }
+[data-theme="regia"] .rg-strip-stack {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-bottom: 1px solid var(--tone-line);
+}
+/* Phones: each chapter posts only the cells it changes (HallPlate, FOCUS),
+   the booking across the top and the figures two by two; the last chapter
+   posts them all. Placement comes from the markup (data-col, data-first),
+   because hidden cells would throw nth-child off. */
+[data-theme="regia"] .rg-strip-stack .rg-cell-value { animation: none; }
+@media (max-width: 767px) {
+  [data-theme="regia"] .rg-strip-stack .rg-cell {
+    padding: 12px 12px 12px 0;
+    border-left: 0;
+    border-top: 1px solid var(--tone-line-soft);
+  }
+  [data-theme="regia"] .rg-strip-stack .rg-cell[data-col="off"] { display: none; }
+  [data-theme="regia"] .rg-strip-stack .rg-cell[data-col="full"] { grid-column: 1 / -1; }
+  [data-theme="regia"] .rg-strip-stack .rg-cell[data-first] { border-top: 0; }
+  [data-theme="regia"] .rg-strip-stack .rg-cell[data-col="r"] {
+    padding-left: 12px;
+    border-left: 1px solid var(--tone-line-soft);
+  }
+}
+@media (min-width: 768px) {
+  [data-theme="regia"] .rg-stack-chapter {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: 24px 56px;
+    align-items: center;
+  }
+  [data-theme="regia"] .rg-stack-chapter .rg-strip-stack {
+    grid-column: 1 / -1;
+    grid-template-columns: 1.35fr repeat(5, minmax(0, 1fr));
+  }
+  [data-theme="regia"] .rg-strip-stack .rg-cell {
+    padding: 14px 16px;
+    border-top: 0;
+    border-left: 1px solid var(--tone-line-soft);
+  }
+  [data-theme="regia"] .rg-strip-stack .rg-cell:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+/* ═════════════════════════════════════════════════════════════
+   PLATES
+   ═════════════════════════════════════════════════════════════ */
+[data-theme="regia"] .rg-module { border-top: 1px solid var(--tone-line); }
+[data-theme="regia"] .rg-changed { border-top: 1px solid var(--tone-line); }
+
+/* ─── 02 · The two screens, drafted in (Drafted) ─────────────
+   Each screen's own drawing is plotted, the finished screen wipes in
+   behind the plotter, the drawing lifts off; the calendar a beat after the
+   dashboard (--d). Times from the screen coming into view:
+   +0.00s  the plotter draws the drawing in, left to right
+   +0.50s  the ink follows
+   +1.80s  the drawing lifts off
+   Every reveal is a slider (a clipped box one way, its content the other),
+   so it is two transforms the compositor runs while the page scrolls.
+   ───────────────────────────────────────────────────────────── */
+[data-theme="regia"] .rg-drafted {
+  position: relative;
+  isolation: isolate;
+  display: flow-root;
+}
+/* The ink's shadow room (--pad, below) runs 90px past each screen, so a
+   screen at the measure's edge reaches past the viewport once its wipe has
+   landed. Body's `overflow-x: clip` stops a scrollbar, but a phone's or a
+   tablet's layout viewport still widened to the content (456px on a 390
+   phone, 818 on a 768 tablet) and the fixed nav stretched with it, pushing
+   "Request a Demo" off the screen. The plate clips at its own edge, which is
+   the screen's edge. `clip`, not `hidden`: no scroll container. */
+[data-theme="regia"] .rg-modules { overflow-x: clip; }
+@supports not (overflow: clip) {
+  [data-theme="regia"] .rg-modules { overflow: hidden; }
+}
+/* The drawing overhangs the screen a little, so the frame's rule is not
+   clipped at the slider's edge; the inner box is as wide as the outer, so
+   the two moves cancel exactly. */
+[data-theme="regia"] .rg-drafted-draw {
+  position: absolute;
+  inset: -6px;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+  transform: translateX(-100%);
+}
+[data-theme="regia"] .rg-drafted-draw-in {
+  position: absolute;
+  inset: 0;
+  padding: 6px;
+  transform: translateX(100%);
+}
+/* The ink, padded so the frame's shadow has room inside the clip. */
+[data-theme="regia"] .rg-drafted-ink {
+  --pad: 90px;
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  padding: var(--pad);
+  margin: calc(var(--pad) * -1);
+  transform: translateX(-100%);
+}
+[data-theme="regia"] .rg-drafted-ink-in {
+  margin: 0 calc(var(--pad) * -1);
+  padding: 0 var(--pad);
+  transform: translateX(100%);
+}
+/* The plotter head: a track as wide as the screen, the head on its right
+   edge. Copper on the paper, with no glow: it is ink on a sheet here, not
+   light on the night. */
+[data-theme="regia"] .rg-drafted-head {
+  position: absolute;
+  top: -14px;
+  bottom: -14px;
+  left: 0;
+  width: 100%;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-100%);
+}
+[data-theme="regia"] .rg-drafted-head::before,
+[data-theme="regia"] .rg-drafted-head::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+}
+[data-theme="regia"] .rg-drafted-head::before {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--schem);
+}
+[data-theme="regia"] .rg-drafted-head::after {
+  top: -4px;
+  width: 7px;
+  height: 7px;
+  margin-right: -3px;
+  border-radius: 50%;
+  background: var(--schem);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--schem) 16%, transparent);
+}
+[data-theme="regia"] .rg-drafted.is-on .rg-drafted-draw {
+  animation:
+    rgWipeOut 0.95s var(--ease-out) var(--d, 0s) both,
+    rgLift 0.6s var(--ease-io) calc(var(--d, 0s) + 1.8s) forwards;
+}
+[data-theme="regia"] .rg-drafted.is-on .rg-drafted-draw-in { animation: rgWipeIn 0.95s var(--ease-out) var(--d, 0s) both; }
+[data-theme="regia"] .rg-drafted.is-on .rg-drafted-head {
+  animation:
+    rgHeadMove 0.95s var(--ease-out) var(--d, 0s) both,
+    rgHeadFade 0.95s linear var(--d, 0s) both;
+}
+[data-theme="regia"] .rg-drafted.is-on .rg-drafted-ink { animation: rgWipeOut 1s cubic-bezier(0.6, 0, 0.2, 1) calc(var(--d, 0s) + 0.5s) both; }
+[data-theme="regia"] .rg-drafted.is-on .rg-drafted-ink-in { animation: rgWipeIn 1s cubic-bezier(0.6, 0, 0.2, 1) calc(var(--d, 0s) + 0.5s) both; }
+
+/* ─── 03 · The form, as the owner revised it (RevisionsDrawing) ─
+   0.00s  the form's boxes are plotted
+   1.00s  a revision cloud scallops round each change, its delta lands
+   2.10s  the revision list
+   ───────────────────────────────────────────────────────────── */
+/* Beside the story on lg, its title level with the lede; below lg it follows
+   the facts. */
+[data-theme="regia"] .rg-rev-wrap { margin-top: 4px; }
+[data-theme="regia"] .rg-rev {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+[data-theme="regia"] .rg-rev-t {
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  fill: var(--schem-2);
+}
+[data-theme="regia"] .rg-rev-head { fill: var(--schem); }
+[data-theme="regia"] .rg-rev-v { fill: var(--tone-fg-2); letter-spacing: 0.9px; }
+[data-theme="regia"] .rg-rev-on { fill: var(--schem); }
+[data-theme="regia"] .rg-rev-dim { fill: var(--tone-fg-4); }
+[data-theme="regia"] .rg-rev-mid { text-anchor: middle; }
+[data-theme="regia"] .rg-rev-end { text-anchor: end; }
+/* No non-scaling-stroke here: with it, Chrome lays a pathLength dash out in
+   screen space, and the draw-in stopped at the drawing's scale (79%). */
+[data-theme="regia"] .rg-rev-box,
+[data-theme="regia"] .rg-rev-rule {
+  stroke: var(--schem-3);
+  stroke-width: 1;
+}
+[data-theme="regia"] .rg-rev-box { fill: var(--tone-fill); }
+[data-theme="regia"] .rg-rev-glyph { stroke: var(--schem-2); stroke-width: 1; }
+[data-theme="regia"] .rg-rev-blank { stroke: var(--tone-line); stroke-width: 6; stroke-linecap: round; }
+[data-theme="regia"] .rg-rev-cloud {
+  stroke: var(--schem);
+  stroke-width: 1.15;
+  stroke-linejoin: round;
+  filter: drop-shadow(var(--glow, 0 0 0 transparent));
+}
+[data-theme="regia"] .rg-rev-delta path { fill: var(--tone-bg); stroke: var(--schem); stroke-width: 1.2; }
+[data-theme="regia"] .rg-rev-delta text {
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 9px;
+  font-weight: 700;
+  fill: var(--schem);
+}
+
+/* Motion: plotted once in view. */
+[data-theme="regia"] .rg-rev-box,
+[data-theme="regia"] .rg-rev-rule {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.8s var(--ease-out) calc(var(--k, 2) * 0.09s);
+}
+[data-theme="regia"] .rg-rev-cloud {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.75s var(--ease-out) calc(1s + var(--k) * 0.32s);
+}
+[data-theme="regia"] .rg-rev-t,
+[data-theme="regia"] .rg-rev-glyph,
+[data-theme="regia"] .rg-rev-blank {
+  opacity: 0;
+  transition: opacity 0.6s var(--ease-io) 0.45s;
+}
+[data-theme="regia"] .rg-rev-delta {
+  opacity: 0;
+  transform: translateY(-4px);
+  transform-box: fill-box;
+  transition: opacity 0.4s var(--ease-io) calc(1.5s + var(--k) * 0.32s), transform 0.5s var(--ease-out) calc(1.5s + var(--k) * 0.32s);
+}
+[data-theme="regia"] .rg-rev-list .rg-rev-t { transition-delay: 2.4s; }
+[data-theme="regia"] .rg-rev.is-on .rg-rev-box,
+[data-theme="regia"] .rg-rev.is-on .rg-rev-rule,
+[data-theme="regia"] .rg-rev.is-on .rg-rev-cloud { stroke-dashoffset: 0; }
+[data-theme="regia"] .rg-rev.is-on .rg-rev-t,
+[data-theme="regia"] .rg-rev.is-on .rg-rev-glyph,
+[data-theme="regia"] .rg-rev.is-on .rg-rev-blank,
+[data-theme="regia"] .rg-rev.is-on .rg-rev-delta { opacity: 1; transform: none; }
+html.xray [data-theme="regia"] .rg-rev-cloud { filter: none; }
+
+/* ─── 04 · One hall, then many (ScaleDrawing) ────────────────
+   One canonical set of migrations, a project per venue, each venue
+   physically separate. The live venue is inked; the rest are the drawing.
+   0.00s  the canonical set stacks up
+   0.45s  the bus runs out; a drop falls into each venue
+   1.10s  the venues are plotted in turn, the live one inked
+   1.70s  the separations and the labels
+   ───────────────────────────────────────────────────────────── */
+[data-theme="regia"] .rg-many {
+  --gap: clamp(20px, 2.6vw, 44px);
+  /* The bus leaves the stack's right edge at its middle: the stack is the
+     source column's full width, and the line sits at its mid-height. */
+  --src: 128px;
+  --bus: 60px;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--src) minmax(0, 1fr);
+  column-gap: var(--gap);
+  row-gap: 26px;
+  align-items: start;
+  margin: 0 0 clamp(56px, 7vw, 96px);
+}
+[data-theme="regia"] .rg-many-t {
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 0.56rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  color: var(--tone-fg-3);
+}
+[data-theme="regia"] .rg-many-t-strong { color: var(--tone-fg); }
+[data-theme="regia"] .rg-many-faint-t { color: var(--tone-fg-4); }
+
+/* The canonical set */
+[data-theme="regia"] .rg-many-src {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+[data-theme="regia"] .rg-many-stack {
+  display: block;
+  width: var(--src);
+  height: auto;
+  overflow: visible;
+}
+[data-theme="regia"] .rg-many-sheet {
+  fill: var(--tone-raise);
+  stroke: var(--schem);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+[data-theme="regia"] .rg-many-src-label { display: flex; flex-direction: column; }
+
+/* The bus, and the drops into each venue */
+[data-theme="regia"] .rg-many-main { position: relative; padding-top: calc(var(--bus) + 30px); }
+[data-theme="regia"] .rg-many-bus {
+  position: absolute;
+  top: 0;
+  left: calc(var(--gap) * -1);
+  right: 12.5%;
+  height: var(--bus);
+}
+[data-theme="regia"] .rg-many-bus-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--schem);
+}
+[data-theme="regia"] .rg-many-bus-line::before {
+  /* The tap off the canonical set. */
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -3px;
+  width: 7px;
+  height: 7px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: var(--schem);
+}
+[data-theme="regia"] .rg-many-bus-label {
+  position: absolute;
+  left: calc(var(--gap) + 4px);
+  top: calc(var(--bus) - 24px);
+  white-space: nowrap;
+  color: var(--schem);
+}
+[data-theme="regia"] .rg-many-venues {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-theme="regia"] .rg-many-venue {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+[data-theme="regia"] .rg-many-drop {
+  position: absolute;
+  left: 50%;
+  top: -30px;
+  height: 30px;
+  width: 1px;
+  background: var(--schem);
+  transform-origin: 50% 0;
+}
+[data-theme="regia"] .rg-many-drop::after {
+  content: "";
+  position: absolute;
+  left: -3px;
+  bottom: -1px;
+  border: 3.5px solid transparent;
+  border-top: 5px solid var(--schem);
+  border-bottom: 0;
+}
+[data-theme="regia"] .rg-many-sep {
+  position: absolute;
+  left: calc(var(--gap) / -2);
+  top: -8px;
+  bottom: 0;
+  width: 0;
+  border-left: 1px dashed var(--schem-3);
+  transform-origin: 50% 0;
+}
+[data-theme="regia"] .rg-many-art {
+  width: 100%;
+  max-width: 150px;
+  margin-bottom: 8px;
+}
+[data-theme="regia"] .rg-many-hall {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+[data-theme="regia"] .rg-many-dash {
+  stroke: var(--schem);
+  stroke-width: 1;
+  stroke-dasharray: 3 2.4;
+  vector-effect: non-scaling-stroke;
+}
+[data-theme="regia"] .rg-many-faint { opacity: 0.5; }
+/* The live venue: a finished model, inked and shaded. */
+[data-theme="regia"] .rg-many-face,
+[data-theme="regia"] .rg-many-edge {
+  stroke: var(--tone-fg);
+  stroke-width: 1.15;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+[data-theme="regia"] .rg-many-face-t { fill: var(--tone-raise); }
+[data-theme="regia"] .rg-many-face-l { fill: color-mix(in srgb, var(--tone-fg) 8%, var(--tone-raise)); }
+[data-theme="regia"] .rg-many-face-r { fill: color-mix(in srgb, var(--tone-fg) 16%, var(--tone-raise)); }
+[data-theme="regia"] .rg-many-edge { fill: var(--tone-raise); }
+/* Its doorway lit in the product's accent: the one rare highlight here. */
+[data-theme="regia"] .rg-many-door { fill: var(--th-accent); stroke: var(--tone-fg); stroke-width: 1; vector-effect: non-scaling-stroke; }
+[data-theme="regia"] .rg-many-venue.is-live .rg-many-hall {
+  filter: drop-shadow(0 14px 18px color-mix(in srgb, var(--shadow-tint) 16%, transparent));
+}
+[data-theme="regia"] .rg-many-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+[data-theme="regia"] .rg-many-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--tone-fg-2);
+}
+[data-theme="regia"] .rg-many-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--th-accent);
+}
+[data-theme="regia"] .rg-many-venue.is-n { opacity: 0.55; }
+[data-theme="regia"] .rg-many-foot {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding-top: 14px;
+  border-top: 1px solid var(--tone-line);
+}
+
+/* Motion: plotted once in view. */
+[data-theme="regia"] .rg-many-sheet {
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 0.45s var(--ease-io) calc(var(--k) * 0.08s), transform 0.6s var(--ease-out) calc(var(--k) * 0.08s);
+}
+[data-theme="regia"] .rg-many-bus-line {
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.9s var(--ease-out-x) 0.45s;
+}
+[data-theme="regia"] .rg-many-bus-line::before { opacity: 0; transition: opacity 0.3s var(--ease-io) 0.45s; }
+[data-theme="regia"] .rg-many-bus-label { opacity: 0; transition: opacity 0.6s var(--ease-io) 0.9s; }
+[data-theme="regia"] .rg-many-drop {
+  transform: scaleY(0);
+  transition: transform 0.4s var(--ease-out) calc(0.85s + var(--i) * 0.12s);
+}
+[data-theme="regia"] .rg-many-drop::after { opacity: 0; transition: opacity 0.2s var(--ease-io) calc(1.15s + var(--i) * 0.12s); }
+[data-theme="regia"] .rg-many-art {
+  clip-path: inset(-12px 100% -12px -12px);
+  transition: clip-path 0.9s var(--ease-out) calc(1.1s + var(--i) * 0.16s);
+}
+[data-theme="regia"] .rg-many-sep {
+  transform: scaleY(0);
+  transition: transform 0.7s var(--ease-out) calc(1.6s + var(--i) * 0.1s);
+}
+[data-theme="regia"] .rg-many-name,
+[data-theme="regia"] .rg-many-own,
+[data-theme="regia"] .rg-many-foot {
+  opacity: 0;
+  transition: opacity 0.6s var(--ease-io) calc(1.5s + var(--i, 2) * 0.12s);
+}
+[data-theme="regia"] .rg-many.is-on .rg-many-sheet { opacity: 1; transform: none; }
+[data-theme="regia"] .rg-many.is-on .rg-many-bus-line { transform: none; }
+[data-theme="regia"] .rg-many.is-on .rg-many-bus-line::before,
+[data-theme="regia"] .rg-many.is-on .rg-many-bus-label,
+[data-theme="regia"] .rg-many.is-on .rg-many-drop::after,
+[data-theme="regia"] .rg-many.is-on .rg-many-name,
+[data-theme="regia"] .rg-many.is-on .rg-many-own,
+[data-theme="regia"] .rg-many.is-on .rg-many-foot { opacity: 1; }
+[data-theme="regia"] .rg-many.is-on .rg-many-drop,
+[data-theme="regia"] .rg-many.is-on .rg-many-sep { transform: none; }
+[data-theme="regia"] .rg-many.is-on .rg-many-art { clip-path: inset(-12px -12px -12px -12px); }
+[data-theme="regia"] .rg-many.is-on .rg-many-live-dot { animation: blipPulse 2.6s ease-in-out 2.4s 4; }
+
+/* Phones: three venues, the canonical set across the top. */
+@media (max-width: 767px) {
+  [data-theme="regia"] .rg-many {
+    --src: 84px;
+    --bus: 30px;
+    grid-template-columns: 1fr;
+    row-gap: 18px;
+  }
+  [data-theme="regia"] .rg-many-src {
+    flex-direction: row;
+    align-items: center;
+    gap: 16px;
+  }
+  /* The bus starts under the stack's middle and a riser joins them. */
+  [data-theme="regia"] .rg-many-bus { left: calc(var(--src) / 2); right: calc(100% / 6); }
+  [data-theme="regia"] .rg-many-bus-line::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 1px;
+    height: calc(var(--bus) + 18px);
+    background: var(--schem);
+  }
+  [data-theme="regia"] .rg-many-bus-label { left: 12px; top: 2px; }
+  [data-theme="regia"] .rg-many-venues { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  [data-theme="regia"] .rg-many-venue.is-n { display: none; }
+  [data-theme="regia"] .rg-many-name { flex-direction: column; gap: 2px; }
+  [data-theme="regia"] .rg-many-t { font-size: 0.5rem; letter-spacing: 0.12em; }
+}
+
+/* X-ray: the live venue is a drawing too, in solid line. */
+html.xray [data-theme="regia"] .rg-many-face,
+html.xray [data-theme="regia"] .rg-many-edge,
+html.xray [data-theme="regia"] .rg-many-door { fill: none; stroke: var(--schem); }
+html.xray [data-theme="regia"] .rg-many-venue.is-live .rg-many-hall { filter: none; }
+
+/* ─── 05 · Your own dates ─── */
+[data-theme="regia"] .rg-cta-atmos {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 34% 52% at 74% 52%, color-mix(in srgb, var(--th-schem-lit) 12%, transparent), transparent 72%),
+    radial-gradient(ellipse 120% 95% at 55% 50%, transparent 56%, color-mix(in srgb, var(--shadow-tint) 55%, transparent) 100%);
+}
+[data-theme="regia"] .rg-cta-h2 {
+  text-shadow: 0 0 36px color-mix(in srgb, var(--th-schem-lit) 18%, transparent);
+}
+
+[data-theme="regia"] .rg-dates {
+  display: block;
+  width: 100%;
+  max-width: 600px;
+  height: auto;
+  overflow: visible;
+  justify-self: end;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--th-schem-lit) 45%, transparent));
+}
+[data-theme="regia"] .rg-dates-t {
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 1.6px;
+  fill: var(--schem-2);
+}
+[data-theme="regia"] .rg-dates-head { fill: var(--schem); }
+[data-theme="regia"] .rg-dates-dow { fill: var(--schem-3); font-size: 10px; }
+[data-theme="regia"] .rg-dates-num { font-size: 12px; fill: var(--schem-2); }
+[data-theme="regia"] .rg-dates-num.is-booked { fill: var(--th-night-fg); }
+[data-theme="regia"] .rg-dates-yours { fill: var(--th-night-fg); }
+[data-theme="regia"] .rg-dates-grid path {
+  stroke: var(--schem-3);
+  stroke-width: 1;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 1.1s var(--ease-out-x);
+}
+[data-theme="regia"] .rg-dates-booked {
+  fill: color-mix(in srgb, var(--th-schem-lit) 26%, transparent);
+  stroke: var(--schem);
+  stroke-width: 1;
+}
+[data-theme="regia"] .rg-dates-held {
+  fill: none;
+  stroke: var(--schem-2);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+[data-theme="regia"] .rg-dates-day {
+  opacity: 0;
+  transition: opacity 0.5s var(--ease-io) calc(0.5s + var(--k, 0) * 0.025s);
+}
+[data-theme="regia"] .rg-dates-ring {
+  stroke: var(--th-night-fg);
+  stroke-width: 1.4;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: rotate(-90deg);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--th-schem-lit) 90%, transparent));
+  transition: stroke-dashoffset 0.9s var(--ease-out) 1.6s;
+}
+[data-theme="regia"] .rg-dates-lead {
+  stroke: var(--schem);
+  stroke-width: 1;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.6s var(--ease-out) 2.3s;
+}
+[data-theme="regia"] .rg-dates-yours,
+[data-theme="regia"] .rg-dates-legend {
+  opacity: 0;
+  transition: opacity 0.6s var(--ease-io) 2.6s;
+}
+[data-theme="regia"] .rg-dates-head,
+[data-theme="regia"] .rg-dates-dow {
+  opacity: 0;
+  transition: opacity 0.6s var(--ease-io) 0.2s;
+}
+[data-theme="regia"] .rg-dates.is-on .rg-dates-grid path,
+[data-theme="regia"] .rg-dates.is-on .rg-dates-ring,
+[data-theme="regia"] .rg-dates.is-on .rg-dates-lead { stroke-dashoffset: 0; }
+[data-theme="regia"] .rg-dates.is-on .rg-dates-day,
+[data-theme="regia"] .rg-dates.is-on .rg-dates-yours,
+[data-theme="regia"] .rg-dates.is-on .rg-dates-legend,
+[data-theme="regia"] .rg-dates.is-on .rg-dates-head,
+[data-theme="regia"] .rg-dates.is-on .rg-dates-dow { opacity: 1; }
+
+/* ═════════════════════════════════════════════════════════════
+   SEAMS · the house lights (Seam.tsx)
+   Where a dark plate meets a light one, the dark carries on into the
+   light plate's padding and the scroll moves its edge, so the plates
+   never meet on screen. The edge is a row of house lights: a lit
+   copper line, lamps on the hero grid's 160px pitch, and the scallop
+   of warm light each one throws onto the paper.
+
+   Geometry, per instance (`.rg-seam` is a zero-height box ON the
+   boundary: the plate's top, or its foot):
+     sensor  one viewport tall, its top on the boundary; its view
+             timeline's `entry` range is the boundary travelling from
+             the bottom of the screen to the top
+     win     the fixed clip: the band's depth plus the lamps' reach,
+             all on this plate's side of the boundary
+     slide   the dark band, translated; its ground counter-translated
+             inside it, so the dark stays registered to the plate
+     edge    the line, the lamps and their light, moving with the
+             slide but clipped only by the win
+   ═════════════════════════════════════════════════════════════ */
+[data-theme="regia"] .rg-seam {
+  --sm-d: clamp(56px, 10vh, 120px);
+  --sm-r: clamp(72px, 13vh, 150px);
+  --sm-pitch: 160px;
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+[data-theme="regia"] .rg-seam-top { top: 0; }
+[data-theme="regia"] .rg-seam-bottom { top: 100%; }
+
+[data-theme="regia"] .rg-seam-sensor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 100vh;
+  view-timeline: --rg-seam block;
+}
+[data-theme="regia"] .rg-seam-win {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: calc(var(--sm-d) + var(--sm-r));
+  overflow: clip;
+}
+[data-theme="regia"] .rg-seam-top .rg-seam-win { top: 0; }
+[data-theme="regia"] .rg-seam-bottom .rg-seam-win { bottom: 100%; }
+
+[data-theme="regia"] :is(.rg-seam-slide, .rg-seam-edge) {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--sm-d);
+}
+[data-theme="regia"] .rg-seam-slide { overflow: clip; }
+[data-theme="regia"] .rg-seam-top :is(.rg-seam-slide, .rg-seam-edge) { top: 0; }
+[data-theme="regia"] .rg-seam-bottom :is(.rg-seam-slide, .rg-seam-edge) { bottom: 0; }
+
+/* The ground is a piece of the dark plate: it carries that plate's tone
+   class, so it reads that plate's --tone-bg, --dot and --shadow-tint. */
+[data-theme="regia"] .rg-seam-ground {
+  position: absolute;
+  inset: 0;
+  background-color: var(--tone-bg);
+}
+
+/* The ink plate's dot lattice, carried on in phase. Above the ink plate the
+   lattice tiles up from the boundary, which is the ink's own origin; below
+   it, Seam.tsx measures the ink plate's height into --sm-dot-y. */
+[data-theme="regia"] .rg-seam-dots .rg-seam-ground::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, var(--dot) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+[data-theme="regia"] .rg-seam-top.rg-seam-dots .rg-seam-ground::after { background-position: 0 var(--sm-dot-y, 0px); }
+[data-theme="regia"] .rg-seam-bottom.rg-seam-dots .rg-seam-ground::after { background-position: 0 100%; }
+
+/* The neighbour's edge, continued, so the boundary itself draws no line.
+   The pinned hall's stage and the CTA both end in a vignette (an ellipse
+   120% × 95% at 55% 50%); these are its values along their edge, sampled
+   at every tenth of the width. The hall's stage exists from md up and not
+   under reduced motion; below that the hall stacks on its plain ground. */
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  [data-theme="regia"] .rg-seam-from-hall .rg-seam-ground {
+    background-image: linear-gradient(90deg,
+      color-mix(in srgb, var(--shadow-tint) 18.5%, transparent),
+      color-mix(in srgb, var(--shadow-tint) 10.4%, transparent) 10%,
+      color-mix(in srgb, var(--shadow-tint) 3.4%, transparent) 20%,
+      transparent 26%,
+      transparent 84%,
+      color-mix(in srgb, var(--shadow-tint) 3.4%, transparent) 90%,
+      color-mix(in srgb, var(--shadow-tint) 10.4%, transparent));
+  }
+}
+[data-theme="regia"] .rg-seam-from-cta .rg-seam-ground {
+  background-image: linear-gradient(90deg,
+    color-mix(in srgb, var(--shadow-tint) 17.2%, transparent),
+    color-mix(in srgb, var(--shadow-tint) 10.8%, transparent) 10%,
+    color-mix(in srgb, var(--shadow-tint) 5.2%, transparent) 20%,
+    color-mix(in srgb, var(--shadow-tint) 0.8%, transparent) 30%,
+    transparent 33%,
+    transparent 77%,
+    color-mix(in srgb, var(--shadow-tint) 0.8%, transparent) 80%,
+    color-mix(in srgb, var(--shadow-tint) 5.2%, transparent) 90%,
+    color-mix(in srgb, var(--shadow-tint) 10.8%, transparent));
+}
+
+/* The line: lit, brightest at the middle of the page. */
+[data-theme="regia"] .rg-seam-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--th-schem-lit) 24%, transparent),
+    color-mix(in srgb, var(--th-schem-lit) 62%, transparent) 50%,
+    color-mix(in srgb, var(--th-schem-lit) 24%, transparent));
+  box-shadow: 0 0 6px color-mix(in srgb, var(--th-schem-lit) 45%, transparent);
+}
+[data-theme="regia"] .rg-seam-top .rg-seam-line { bottom: 0; }
+[data-theme="regia"] .rg-seam-bottom .rg-seam-line { top: 0; }
+
+/* The lamps: a hot core, a copper ring, a halo; centred on the line and on
+   the page, so they fall on the hero grid's 160px lines. */
+[data-theme="regia"] .rg-seam-lamps {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 18px;
+  background-image: radial-gradient(circle at 50% 50%,
+    color-mix(in srgb, var(--th-night-fg) 90%, var(--th-schem-lit)) 0 1.6px,
+    color-mix(in srgb, var(--th-schem-lit) 90%, transparent) 2.6px,
+    color-mix(in srgb, var(--th-schem-lit) 32%, transparent) 4.2px,
+    transparent 9px);
+  background-size: var(--sm-pitch) 18px;
+  background-repeat: repeat-x;
+  background-position: center center;
+}
+[data-theme="regia"] .rg-seam-top .rg-seam-lamps { bottom: -9px; }
+[data-theme="regia"] .rg-seam-bottom .rg-seam-lamps { top: -9px; }
+
+/* Their light on the paper: a scallop under each lamp, as a wall-washer
+   throws it, over a faint warm band along the line. */
+[data-theme="regia"] .rg-seam-wash {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--sm-r);
+  background-repeat: repeat-x, no-repeat;
+}
+[data-theme="regia"] .rg-seam-top .rg-seam-wash {
+  top: 100%;
+  background-image:
+    radial-gradient(ellipse 46% 100% at 50% 0%,
+      color-mix(in srgb, var(--th-schem-lit) 15%, transparent),
+      color-mix(in srgb, var(--th-schem-lit) 5%, transparent) 44%,
+      transparent 80%),
+    linear-gradient(to bottom, color-mix(in srgb, var(--th-schem-lit) 7%, transparent), transparent 42%);
+  background-size: var(--sm-pitch) 100%, 100% 100%;
+  background-position: center top, 0 0;
+}
+[data-theme="regia"] .rg-seam-bottom .rg-seam-wash {
+  bottom: 100%;
+  background-image:
+    radial-gradient(ellipse 46% 100% at 50% 100%,
+      color-mix(in srgb, var(--th-schem-lit) 15%, transparent),
+      color-mix(in srgb, var(--th-schem-lit) 5%, transparent) 44%,
+      transparent 80%),
+    linear-gradient(to top, color-mix(in srgb, var(--th-schem-lit) 7%, transparent), transparent 42%);
+  background-size: var(--sm-pitch) 100%, 100% 100%;
+  background-position: center bottom, 0 0;
+}
+
+/* ─── The scroll moves it ─── */
+@supports (animation-timeline: view()) {
+  [data-theme="regia"] .rg-seam :is(.rg-seam-slide, .rg-seam-edge, .rg-seam-ground, .rg-seam-line, .rg-seam-lamps, .rg-seam-wash) {
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: --rg-seam;
+    animation-range: entry 0% entry 100%;
+  }
+  /* Below a dark plate: the dark drains back up into the boundary, and the
+     lamps go out with it just before it is gone. */
+  [data-theme="regia"] .rg-seam-top :is(.rg-seam-slide, .rg-seam-edge) { animation-name: rgSeamDrain; }
+  [data-theme="regia"] .rg-seam-top .rg-seam-ground { animation-name: rgSeamDrainCounter; }
+  [data-theme="regia"] .rg-seam-top :is(.rg-seam-line, .rg-seam-lamps, .rg-seam-wash) { animation-name: rgSeamOut; }
+  /* Above a dark plate: the dark rises into the foot, the lamps lit as it
+     comes up. */
+  [data-theme="regia"] .rg-seam-bottom :is(.rg-seam-slide, .rg-seam-edge) { animation-name: rgSeamRise; }
+  [data-theme="regia"] .rg-seam-bottom .rg-seam-ground { animation-name: rgSeamRiseCounter; }
+  [data-theme="regia"] .rg-seam-bottom :is(.rg-seam-line, .rg-seam-lamps, .rg-seam-wash) { animation-name: rgSeamIn; }
+}
+@keyframes rgSeamDrain { from { transform: translateY(0); } to { transform: translateY(-100%); } }
+@keyframes rgSeamDrainCounter { from { transform: translateY(0); } to { transform: translateY(100%); } }
+@keyframes rgSeamRise { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes rgSeamRiseCounter { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+@keyframes rgSeamOut { 0%, 84% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes rgSeamIn { 0% { opacity: 0; } 16%, 100% { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="regia"] .rg-seam * { animation: none !important; }
+}
+
+/* ═════════════════════════════════════════════════════════════
+   X-RAY · the set pieces as their own drawing
+   ═════════════════════════════════════════════════════════════ */
+/* Each plate is its own sheet in X-ray: no seams. Hidden, not removed, so
+   the nav's measurements keep their boxes. */
+html.xray [data-theme="regia"] .rg-seam { visibility: hidden; }
+/* The sheet draws its own grid: the atmospheres' grids would double it. */
+html.xray [data-theme="regia"] .rg-hero-atmos::before,
+html.xray [data-theme="regia"] .rg-hall-atmos::before { display: none; }
+/* The lens is laid over the whole stage: nothing left to invite. */
+html.xray [data-theme="regia"] .rg-inspect { visibility: hidden; }
+/* The entrance's drawing has lifted off; it stays gone. */
+html.xray [data-theme="regia"] .rg-ledger-draw,
+html.xray [data-theme="regia"] .rg-ledger-head { visibility: hidden !important; }
+/* The drafted screens: X-ray shows the finished screen its own way, so the
+   page's drawing of it steps aside and the screen is there at once. */
+html.xray [data-theme="regia"] .rg-drafted-draw,
+html.xray [data-theme="regia"] .rg-drafted-head { visibility: hidden !important; }
+html.xray [data-theme="regia"] .rg-drafted-ink,
+html.xray [data-theme="regia"] .rg-drafted-ink-in { transform: none !important; animation: none !important; }
+html.xray [data-theme="regia"] .rg-dates { filter: none; }
+html.xray [data-theme="regia"] .rg-dates-booked { fill: none; }
+
+/* ═════════════════════════════════════════════════════════════
+   REDUCED MOTION · every set piece as its finished, still frame
+   ═════════════════════════════════════════════════════════════ */
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="regia"] .rg-ledger-draw,
+  [data-theme="regia"] .rg-ledger-head,
+  [data-theme="regia"] .rg-ledger-ink::after { display: none; }
+  [data-theme="regia"] .rg-ledger-ink,
+  [data-theme="regia"] .rg-ledger-in { animation: none; transform: none; }
+  [data-theme="regia"] .rg-chip-dot { animation: none; }
+  [data-theme="regia"] .rg-cell-value,
+  [data-theme="regia"] .rg-status { animation: none; }
+  [data-theme="regia"] .rg-dates-grid path,
+  [data-theme="regia"] .rg-dates-ring,
+  [data-theme="regia"] .rg-dates-lead { stroke-dashoffset: 0; transition: none; }
+  [data-theme="regia"] .rg-dates-day,
+  [data-theme="regia"] .rg-dates-yours,
+  [data-theme="regia"] .rg-dates-legend,
+  [data-theme="regia"] .rg-dates-head,
+  [data-theme="regia"] .rg-dates-dow { opacity: 1; transition: none; }
+  [data-theme="regia"] .rg-many-sheet,
+  [data-theme="regia"] .rg-many-bus-line,
+  [data-theme="regia"] .rg-many-drop,
+  [data-theme="regia"] .rg-many-sep { transform: none; transition: none; }
+  [data-theme="regia"] .rg-many-sheet,
+  [data-theme="regia"] .rg-many-bus-line::before,
+  [data-theme="regia"] .rg-many-bus-label,
+  [data-theme="regia"] .rg-many-drop::after,
+  [data-theme="regia"] .rg-many-name,
+  [data-theme="regia"] .rg-many-own,
+  [data-theme="regia"] .rg-many-foot { opacity: 1; transition: none; }
+  [data-theme="regia"] .rg-many-art { clip-path: none; transition: none; }
+  [data-theme="regia"] .rg-rev-box,
+  [data-theme="regia"] .rg-rev-rule,
+  [data-theme="regia"] .rg-rev-cloud { stroke-dashoffset: 0; transition: none; }
+  [data-theme="regia"] .rg-rev-t,
+  [data-theme="regia"] .rg-rev-glyph,
+  [data-theme="regia"] .rg-rev-blank,
+  [data-theme="regia"] .rg-rev-delta { opacity: 1; transform: none; transition: none; }
+  [data-theme="regia"] .rg-many-live-dot { animation: none !important; }
+  [data-theme="regia"] .rg-drafted-draw,
+  [data-theme="regia"] .rg-drafted-head { display: none; }
+  [data-theme="regia"] .rg-drafted-ink,
+  [data-theme="regia"] .rg-drafted-ink-in { animation: none !important; transform: none; }
+}
