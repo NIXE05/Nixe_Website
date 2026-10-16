@@ -245,7 +245,7 @@ function Copy({ skin, ready }: { skin: Skin; ready: boolean }) {
  * lens skin is the same box with none of that: no wrapper here adds a size,
  * so the lens stays registered.
  */
-function Figure({ skin, ready }: { skin: Skin; ready: boolean }) {
+function Figure({ skin, lit }: { skin: Skin; lit: boolean }) {
   const d = skin === "drawing";
   if (d) {
     return (
@@ -263,7 +263,7 @@ function Figure({ skin, ready }: { skin: Skin; ready: boolean }) {
     <div className="relative" data-hero-figure="">
       <Dimension axis="h" label={DIM_TOP} delay={2.1} style={{ left: 0, right: 0, top: -30 }} />
       <Dimension axis="v" label={DIM_SIDE} delay={2.25} className="hidden lg:block" style={{ top: 0, bottom: 0, left: -30 }} />
-      <div className={`ch-instrument ${ready ? "is-on" : ""}`}>
+      <div className={`ch-instrument ${lit ? "is-on" : ""}`}>
         <span aria-hidden className="ch-cons">
           <span className="ch-c ch-c-t" />
           <span className="ch-c ch-c-r" />
@@ -337,10 +337,13 @@ function Rail({ skin, ready, lensOn }: { skin: Skin; ready: boolean; lensOn: boo
 const HeroLayout = memo(function HeroLayout({
   skin,
   ready,
+  lit = false,
   lensOn = false,
 }: {
   skin: Skin;
   ready: boolean;
+  /** The instrument has come into view: plot it, then ink it. */
+  lit?: boolean;
   lensOn?: boolean;
 }) {
   return (
@@ -352,7 +355,7 @@ const HeroLayout = memo(function HeroLayout({
         <PlateInner className="w-full">
           <div className="grid grid-cols-1 items-center gap-16 lg:grid-cols-[0.9fr_1.1fr]">
             <Copy skin={skin} ready={ready} />
-            <Figure skin={skin} ready={ready} />
+            <Figure skin={skin} lit={lit} />
           </div>
         </PlateInner>
       </div>
@@ -389,6 +392,7 @@ type LensFit = { radius: number; wander: { x: [number, number]; y: [number, numb
 export function ClavisHero() {
   const ref = useRef<HTMLElement>(null);
   const [ready, setReady] = useState(false);
+  const [lit, setLit] = useState(false);
   const [lensOn, setLensOn] = useState(false);
   const [fit, setFit] = useState<LensFit>({ radius: 150, wander: { x: [0.62, 0.86], y: [0.36, 0.66] } });
 
@@ -398,13 +402,34 @@ export function ClavisHero() {
     return () => cancelAnimationFrame(id);
   }, []);
 
+  // The instrument is plotted and inked when it is on screen: at once beside
+  // the claim on a wide screen, and on a phone, where it sits below the
+  // claim, as it scrolls up into view rather than unseen at load.
+  useEffect(() => {
+    if (!ready) return;
+    const fig = ref.current?.querySelector<HTMLElement>("[data-hero-figure]");
+    if (!fig) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        const e = entries[entries.length - 1];
+        if (e.isIntersecting && e.intersectionRatio >= 0.3) {
+          setLit(true);
+          io.disconnect();
+        }
+      },
+      { threshold: [0, 0.3] },
+    );
+    io.observe(fig);
+    return () => io.disconnect();
+  }, [ready]);
+
   // The lens arrives once the screen is inked: the claim and the finished
   // instrument first, then what is underneath it.
   useEffect(() => {
-    if (!ready) return;
+    if (!lit) return;
     const t = window.setTimeout(() => setLensOn(true), 2900);
     return () => window.clearTimeout(t);
-  }, [ready]);
+  }, [lit]);
 
   // Keep the idle lens over the dashboard wherever the layout puts it.
   useEffect(() => {
@@ -458,7 +483,7 @@ export function ClavisHero() {
       <Corner pos="bl" />
       <Corner pos="br" />
 
-      <HeroLayout skin="ui" ready={ready} lensOn={lensOn} />
+      <HeroLayout skin="ui" ready={ready} lit={lit} lensOn={lensOn} />
 
       <HeroLens active={lensOn} radius={fit.radius} wander={fit.wander} label="Schematic · the pipeline">
         <HeroLayout skin="drawing" ready />
