@@ -73,7 +73,8 @@ export function StatusChip({
         style={
           drawing
             ? { border: "1px solid var(--schem)" }
-            : { background: "var(--th-accent)", animation: "blipPulse 2.6s ease-in-out infinite" }
+            : // Four beats, then still: a resting page schedules nothing.
+              { background: "var(--th-accent)", animation: "blipPulse 2.6s ease-in-out 4" }
         }
       />
       {children}

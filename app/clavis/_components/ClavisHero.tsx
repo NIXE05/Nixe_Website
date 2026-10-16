@@ -8,11 +8,11 @@ import { ClavisWaitlistButton } from "@/components/ClavisWaitlistButton";
 import { PlateInner } from "@/components/Plate";
 import { Dimension } from "@/components/schematic/Dimension";
 import { DraftHeadline } from "@/components/schematic/DraftHeadline";
-import { Lens } from "@/components/schematic/Lens";
 
 import { StatusChip, Tag } from "./brand";
 import { HERO_HEADLINE, HERO_LEDE, HERO_STATUS, HERO_TAGS, META_ITEMS } from "./content";
 import { Dashboard, type Skin } from "./Dashboard";
+import { HeroLens } from "./HeroLens";
 import { PipelineOverlay } from "./Pipeline";
 
 /**
@@ -460,9 +460,9 @@ export function ClavisHero() {
 
       <HeroLayout skin="ui" ready={ready} lensOn={lensOn} />
 
-      <Lens active={lensOn} radius={fit.radius} wander={fit.wander} label="Schematic · the pipeline">
+      <HeroLens active={lensOn} radius={fit.radius} wander={fit.wander} label="Schematic · the pipeline">
         <HeroLayout skin="drawing" ready />
-      </Lens>
+      </HeroLens>
     </section>
   );
 }

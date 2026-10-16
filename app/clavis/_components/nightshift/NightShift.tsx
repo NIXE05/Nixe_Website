@@ -10,7 +10,7 @@ import { scrollToY } from "@/lib/scroll";
 
 import { NIGHT_CHAPTERS, NIGHT_SHIFT_LABEL, NIGHT_SHIFT_NOTE, type NightChapter } from "../content";
 import { drawNight, type NightFrame } from "./scene";
-import { CHAPTER_COUNT, chapterAt, chapterEnd, chapterStart, CUTS, stillOf } from "./timeline";
+import { CHAPTER_COUNT, chapterAt, chapterEnd, chapterStart, CUTS, dawnAt, stillOf } from "./timeline";
 import { useNightCanvas } from "./useNightCanvas";
 
 /**
@@ -84,6 +84,7 @@ type Region = {
 
 function NightStage({ trackRef }: { trackRef: RefObject<HTMLDivElement | null> }) {
   const wrapRef = useRef<HTMLDivElement>(null);
+  const dawnRef = useRef<HTMLDivElement>(null);
   const crispRef = useRef<HTMLCanvasElement>(null);
   const glowRef = useRef<HTMLCanvasElement>(null);
   const geo = useRef({ top: 0, run: 1, vh: 1, at: 0 });
@@ -101,6 +102,7 @@ function NightStage({ trackRef }: { trackRef: RefObject<HTMLDivElement | null> }
     pokeAt: -1,
     pokeX: NaN,
     pokeY: NaN,
+    dawn: -1,
   });
 
   const measureTrack = () => {
@@ -288,6 +290,17 @@ function NightStage({ trackRef }: { trackRef: RefObject<HTMLDivElement | null> }
       F.figure = true;
       const tapping = drawNight(F);
 
+      // The morning on the plate itself, from the same playhead as the
+      // scene's, so the plate warms as the bead rises. Hidden at zero, so
+      // the night holds no layer for it.
+      const dawn = dawnAt(F.prog);
+      const dl = dawnRef.current;
+      if (dl && Math.abs(dawn - S.dawn) > 0.006) {
+        S.dawn = dawn;
+        dl.style.opacity = dawn.toFixed(3);
+        dl.style.visibility = dawn > 0.004 ? "visible" : "hidden";
+      }
+
       // The word stands in front of the drawing.
       if (R.band1 > R.band0) h.p.dimBand(R.band0, R.band1, readable(p) ? 0.34 : 0.7);
       if (R.ox > 0 && R.fadeL > 0) h.p.fadeLeft(R.ox, R.fadeL);
@@ -298,10 +311,13 @@ function NightStage({ trackRef }: { trackRef: RefObject<HTMLDivElement | null> }
   });
 
   return (
-    <div ref={wrapRef} className="ns-scene" aria-hidden>
-      <canvas ref={glowRef} className="ns-glow" />
-      <canvas ref={crispRef} className="ns-crisp" />
-    </div>
+    <>
+      <div ref={dawnRef} className="ns-dawn" aria-hidden />
+      <div ref={wrapRef} className="ns-scene" aria-hidden>
+        <canvas ref={glowRef} className="ns-glow" />
+        <canvas ref={crispRef} className="ns-crisp" />
+      </div>
+    </>
   );
 }
 

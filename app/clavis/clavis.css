@@ -289,6 +289,25 @@ html.xray [data-theme="clavis"] .cw-mark {
   mask-image: radial-gradient(ellipse 70% 72% at 60% 44%, #000 20%, transparent 88%);
 }
 
+/* The morning, on the plate: a low warm light rising under the title and
+   toward the east of the dial as the bead comes up as the sun. Its opacity
+   is the scene's dawn (timeline.ts dawnAt), written by the scene host; the
+   gradient itself is painted once. It also carries the warmth down to the
+   plate's foot, where the day's bone plate follows. */
+[data-theme="clavis"] .ns-dawn {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  will-change: opacity;
+  background:
+    radial-gradient(ellipse 46% 40% at 74% 64%, color-mix(in srgb, var(--th-schem-lit) 11%, transparent), transparent 72%),
+    radial-gradient(ellipse 90% 36% at 62% 100%, color-mix(in srgb, var(--th-schem-lit) 13%, transparent), transparent 74%),
+    linear-gradient(to top, color-mix(in srgb, color-mix(in srgb, var(--th-schem-lit) 55%, var(--th-night-fg)) 7%, transparent), transparent 40%);
+}
+
 /* Scene canvases: the wrapper is placed by the scene host (left, top and
    bottom follow the copy and the rails); crisp over glow. */
 [data-theme="clavis"] .ns-scene {
@@ -412,6 +431,7 @@ html.xray [data-theme="clavis"] .cw-mark {
 
 /* X-ray: the sheet's own grid replaces the atmosphere. */
 html.xray [data-theme="clavis"] .ns-atmos,
+html.xray [data-theme="clavis"] .ns-dawn,
 html.xray [data-theme="clavis"] .ns-motif-bleed {
   display: none;
 }

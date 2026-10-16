@@ -1,3 +1,5 @@
+import type { Viewport } from "next";
+
 import { Footer } from "@/components/Footer";
 import { SmoothScroll } from "@/components/SmoothScroll";
 
@@ -48,6 +50,10 @@ import { ClavisShowcase } from "./_components/Showcase";
    sparingly as an accent: the wordmark dot, the status chip, the
    one highlight on 01. It is never a button or body copy.
    ───────────────────────────────────────────────────────────── */
+
+/** This page opens on Clavis's night (--th-night, app/globals.css), so the
+ *  browser chrome does too. The privacy policy keeps the layout's paper. */
+export const viewport: Viewport = { themeColor: "#0B1120" };
 
 export default function ClavisPage() {
   return (

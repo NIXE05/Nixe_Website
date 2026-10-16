@@ -381,16 +381,23 @@ function EarlyAccessModal({ onClose }: { onClose: () => void }) {
               </button>
 
               {status === "error" && (
+                // Marked the way Clavis marks what needs you: an accent
+                // beat beside the words, the words in the plate's ink.
                 <p
                   role="alert"
-                  className="mono-label"
+                  className="mono-label flex items-start gap-2.5"
                   style={{
-                    color: "#B0413E",
+                    color: "var(--tone-fg)",
                     lineHeight: 1.5,
                     textTransform: "none",
                     letterSpacing: "0.02em",
                   }}
                 >
+                  <span
+                    aria-hidden
+                    className="mt-[0.45em] size-[6px] shrink-0 rounded-full"
+                    style={{ background: "var(--th-accent)" }}
+                  />
                   {errorMsg}
                 </p>
               )}
