@@ -78,6 +78,8 @@ type Region = {
   band0: number;
   band1: number;
   layout: "side" | "band";
+  /** Band layout: the left edge the ledger column may take, beside the copy. */
+  colX: number;
   fadeL: number;
   fadeTop: number;
 };
@@ -90,7 +92,7 @@ function NightStage({ trackRef }: { trackRef: RefObject<HTMLDivElement | null> }
   const geo = useRef({ top: 0, run: 1, vh: 1, at: 0 });
   const region = useRef<Region>({
     ox: 0, oy: 0, ob: 0, x0: 0, x1: 1, y0: 0, y1: 1, top: 0, bottom: 1, edge: 1,
-    band0: NaN, band1: NaN, layout: "side", fadeL: 0, fadeTop: 0,
+    band0: NaN, band1: NaN, layout: "side", colX: 0, fadeL: 0, fadeTop: 0,
   });
   const st = useRef({
     F: null as NightFrame | null,
@@ -162,17 +164,21 @@ function NightStage({ trackRef }: { trackRef: RefObject<HTMLDivElement | null> }
       R.fadeTop = 36;
     } else {
       // Portrait, or a narrower landscape: the band below the copy.
+      // Portrait, or a narrower landscape: the dial and the hotel take the
+      // band below the copy, its whole width; the figure block and the
+      // ledger (and later the briefing) take the column beside the copy.
       R.layout = "band";
       const band0 = copyBottom + 14;
       R.x0 = head.left - s.left;
       R.x1 = x1;
       R.y0 = band0;
       R.y1 = baseY;
-      R.top = band0;
+      R.top = head.bottom - s.top + 14;
       R.bottom = legible;
       R.edge = x1;
+      R.colX = copyRight + 32;
       R.ox = 0;
-      R.oy = Math.max(0, Math.round(band0 - 40));
+      R.oy = Math.max(0, Math.round(head.bottom - s.top - 40));
       R.ob = Math.max(0, Math.round(h - (foot.top - s.top) - 6));
       R.fadeL = 0;
       R.fadeTop = 40;
@@ -206,7 +212,7 @@ function NightStage({ trackRef }: { trackRef: RefObject<HTMLDivElement | null> }
         (S.F = {
           p: h.p, view: h.view, t: 0, prog: 0, x0: 0, x1: 1, y0: 0, y1: 1, bottom: 1, top: 0, edge: 1,
           px: 0, py: 0, mx: NaN, my: NaN, poke: Infinity, pokeX: NaN, pokeY: NaN, xray: false,
-          layout: "side", figure: true,
+          layout: "side", figure: true, colX: 0,
         });
 
       const first = !(S.prevY === S.prevY);
@@ -287,6 +293,7 @@ function NightStage({ trackRef }: { trackRef: RefObject<HTMLDivElement | null> }
       F.pokeY = S.pokeY;
       F.xray = h.xray;
       F.layout = R.layout;
+      F.colX = R.colX;
       F.figure = true;
       const tapping = drawNight(F);
 
@@ -351,7 +358,7 @@ function NightMotif({ index }: { index: number }) {
         (S.F = {
           p: h.p, view: h.view, t: 0, prog: 0, x0: 0, x1: 1, y0: 0, y1: 1, bottom: 1, top: 0, edge: 1,
           px: 0, py: 0, mx: NaN, my: NaN, poke: Infinity, pokeX: NaN, pokeY: NaN, xray: false,
-          layout: "phone", figure: false,
+          layout: "phone", figure: false, colX: 0,
         });
       const vh = window.innerHeight;
       const sy = window.scrollY;

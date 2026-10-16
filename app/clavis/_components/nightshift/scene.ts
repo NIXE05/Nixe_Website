@@ -115,6 +115,8 @@ export interface NightFrame {
   layout: NightLayout;
   /** Draw the figure block (the pinned plate does; a phone's chapters say it in HTML). */
   figure: boolean;
+  /** Band layout: the leftmost x of the ledger column beside the copy. */
+  colX: number;
 }
 
 /* ─── The hotel, in world units: 8 bays of 0.3, ground floor + 3 ─── */
@@ -1280,6 +1282,10 @@ function drawFigure(f: NightFrame, a: number): void {
 
 function layout(f: NightFrame): void {
   const W = f.x1 - f.x0;
+  // A band layout can hold the ledger column beside the copy, above the
+  // band, when that column is wide enough; the dial then has the band's
+  // whole width to itself.
+  const column = f.layout === "band" && f.x1 - f.colX >= 170 && f.y0 - f.top > 200;
   if (f.layout === "phone") {
     L.strip = true;
     L.row = 15;
@@ -1293,6 +1299,21 @@ function layout(f: NightFrame): void {
     L.ly0 = L.rcy + R + 30;
     L.ly1 = f.y1 - 6;
     L.floor = f.y1;
+  } else if (column) {
+    L.strip = false;
+    L.row = 19;
+    const LW = Math.min(228, f.x1 - f.colX);
+    L.lx0 = f.x1 - LW;
+    L.lx1 = f.x1;
+    L.ly0 = f.top + (f.figure ? 84 : 20);
+    L.ly1 = f.y0 - 18;
+    L.floor = f.y0 - 6;
+    const hAvail = f.bottom - f.y0 - 64;
+    const R = Math.max(80, Math.min(W * 0.42, (hAvail + 6) / 1.74));
+    L.R = R;
+    L.rcx = (f.x0 + f.x1) / 2 + 10;
+    L.rcy = f.y0 + 34 + R;
+    L.gy = L.rcy + 0.74 * R;
   } else {
     L.strip = false;
     L.row = 19;
