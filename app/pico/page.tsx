@@ -21,6 +21,7 @@ import { DraftedDevice, KEYPAD_UI } from "./_components/DraftedDevice";
 import { PicoGlobe } from "./_components/PicoGlobe";
 import { PicoHero } from "./_components/PicoHero";
 import { ParseFigure } from "./_components/ParseFigure";
+import { NightScreens } from "./_components/NightScreens";
 import { PicoNav } from "./_components/PicoNav";
 
 /* ─────────────────────────────────────────────────────────────
@@ -87,7 +88,8 @@ import { PicoNav } from "./_components/PicoNav";
    plate 06 and the datasheet already say, and leaves FX out.
    Every phone opens the lightbox on its own set of captures.
 
-   Sheets: hero, 01–08, then the shared Footer as 09 / 09.
+   Sheets: hero, 01–08 with 03 in two (day, then night), then the shared
+   Footer as 10 / 10.
    ───────────────────────────────────────────────────────────── */
 
 /** Drop the public TestFlight link here when the build is up; it takes over
@@ -582,115 +584,71 @@ function PicoScreens({ onOpen }: { onOpen: OpenShots }) {
   ];
 
   return (
-    <Plate id="screens" tone="bone" index="03" className="overflow-hidden">
-      <PlateInner>
-        <SectionHead
-          index="03"
-          label="Screens"
-          headline={["Light by day.", "Black by night."]}
-          kicker="Real screenshots from the build, not renders. Tap any one to see the set full size."
-          className="mb-14 md:mb-20"
-        />
-
-        {/* Wraps rather than scrolls. An `overflow-x-auto` rail this wide swallows
-            the wheel: with lenis driving the page, a visitor scrolling with the
-            cursor over the phones stops dead. Percentage widths give 2 / 3 / 5
-            phones per row instead. */}
-        <div
-          ref={railRef}
-          className="relative flex flex-wrap items-start justify-center gap-x-5 gap-y-12 pb-14 md:gap-x-7"
-        >
-          {/* What the row is, measured across it: from xl the six sit on one
-              line (6 × 14.6% + 5 × 28px), so the dimension spans exactly
-              them. The phones drift vertically; across, they hold. */}
-          <Dimension
-            axis="h"
-            label="Six captures · iPhone 17 Pro · iOS 26.5 · light mode"
-            className="hidden xl:block"
-            style={{ left: "calc(6.2% - 70px)", right: "calc(6.2% - 70px)", top: -46 }}
+    <>
+      {/* No watermark numeral: the plate runs on into the dusk, and the
+          numeral's drift would be cut by the edge the dusk hides. */}
+      <Plate
+        id="screens"
+        tone="bone"
+        className="overflow-hidden"
+        style={{ paddingBottom: "clamp(24px, 4vh, 56px)" }}
+      >
+        <PlateInner>
+          <SectionHead
+            index="03"
+            label="Screens"
+            headline={["Light by day.", "Black by night."]}
+            kicker="Real screenshots from the build, not renders. Tap any one to see the set full size."
+            className="mb-14 md:mb-20"
           />
-          {SCREENS.map((s, i) => (
-            <motion.div
-              key={s.src}
-              style={{ y: reduced ? 0 : drift[i], willChange: reduced ? undefined : "transform" }}
-              className="w-[43%] max-w-[218px] sm:w-[29%] lg:w-[14.6%]"
-            >
-              <Device
-                src={s.src}
-                alt={`Pico ${s.label}`}
-                width="100%"
-                sizes="(max-width: 640px) 43vw, (max-width: 1024px) 29vw, 190px"
-                onClick={() => onOpen("screens", i)}
-              />
-              <div className="mt-5">
-                <div className="mono-label" style={{ color: "var(--tone-fg-2)", fontSize: "0.58rem" }}>
-                  {s.label}
+
+          {/* Wraps rather than scrolls. An `overflow-x-auto` rail this wide swallows
+              the wheel: with lenis driving the page, a visitor scrolling with the
+              cursor over the phones stops dead. Percentage widths give 2 / 3 / 5
+              phones per row instead. */}
+          <div
+            ref={railRef}
+            className="relative flex flex-wrap items-start justify-center gap-x-5 gap-y-12 pb-14 md:gap-x-7"
+          >
+            {/* What the row is, measured across it: from xl the six sit on one
+                line (6 × 14.6% + 5 × 28px), so the dimension spans exactly
+                them. The phones drift vertically; across, they hold. */}
+            <Dimension
+              axis="h"
+              label="Six captures · iPhone 17 Pro · iOS 26.5 · light mode · canvas #ECECEC"
+              className="hidden xl:block"
+              style={{ left: "calc(6.2% - 70px)", right: "calc(6.2% - 70px)", top: -46 }}
+            />
+            {SCREENS.map((s, i) => (
+              <motion.div
+                key={s.src}
+                style={{ y: reduced ? 0 : drift[i], willChange: reduced ? undefined : "transform" }}
+                className="w-[43%] max-w-[218px] sm:w-[29%] lg:w-[14.6%]"
+              >
+                <Device
+                  src={s.src}
+                  alt={`Pico ${s.label}`}
+                  width="100%"
+                  sizes="(max-width: 640px) 43vw, (max-width: 1024px) 29vw, 190px"
+                  onClick={() => onOpen("screens", i)}
+                />
+                <div className="mt-5">
+                  <div className="mono-label" style={{ color: "var(--tone-fg-2)", fontSize: "0.58rem" }}>
+                    {s.label}
+                  </div>
+                  <p className="mt-1.5 leading-snug" style={{ fontSize: "0.82rem", color: "var(--tone-fg-4)" }}>
+                    {s.note}
+                  </p>
                 </div>
-                <p className="mt-1.5 leading-snug" style={{ fontSize: "0.82rem", color: "var(--tone-fg-4)" }}>
-                  {s.note}
-                </p>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-
-        {/* Dark mode is a first-class citizen, not a filter over the light one. */}
-        <motion.div
-          className="mt-20 grid grid-cols-1 items-center gap-12 pt-14 md:mt-24 lg:grid-cols-[0.9fr_1.1fr]"
-          style={{ borderTop: "1px solid var(--tone-line)" }}
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-80px" }}
-          transition={{ duration: 0.8, ease: EASE }}
-        >
-          <div>
-            <div className="mono-label mb-5" style={{ color: "var(--tone-fg-4)", fontSize: "0.58rem" }}>
-              Dark mode
-            </div>
-            <h3
-              className="mb-5"
-              style={{
-                fontFamily: "var(--font-jakarta), system-ui, sans-serif",
-                fontSize: "clamp(1.5rem, 2.6vw, 2.2rem)",
-                fontWeight: 800,
-                letterSpacing: "-0.025em",
-                lineHeight: 1.05,
-                color: "var(--tone-fg)",
-              }}
-            >
-              True black, warm ink
-            </h3>
-            <p className="max-w-[46ch] leading-relaxed" style={{ fontSize: "1rem", color: "var(--tone-fg-2)" }}>
-              Dark mode is drawn, not inverted. The canvas goes to true black so an OLED
-              screen actually switches those pixels off, while surfaces lift in a navy that
-              is mixed from the same ink as the light palette. The money colours hold their
-              meaning in both: sage for in, clay for out.
-            </p>
+              </motion.div>
+            ))}
           </div>
-
-          <div className="flex items-start justify-center gap-4 sm:gap-5 lg:justify-end">
-            <div className="w-[45%] max-w-[210px]">
-              <Device
-                src={DARK_SHOTS[0].src}
-                alt={DARK_SHOTS[0].alt}
-                width="100%"
-                sizes="(max-width: 640px) 45vw, 210px"
-                onClick={() => onOpen("dark", 0)}
-              />
-            </div>
-            <div className="w-[45%] max-w-[210px]" style={{ marginTop: 48 }}>
-              <Device
-                src={DARK_SHOTS[1].src}
-                alt={DARK_SHOTS[1].alt}
-                width="100%"
-                sizes="(max-width: 640px) 45vw, 210px"
-                onClick={() => onOpen("dark", 1)}
-              />
-            </div>
-          </div>
-        </motion.div>
-      </PlateInner>
-    </Plate>
+        </PlateInner>
+      </Plate>
+      {/* …and Black by night: the same plate after dark, on the app's own
+          black, running on into the globe. */}
+      <NightScreens shots={DARK_SHOTS} onOpen={(at) => onOpen("dark", at)} />
+    </>
   );
 }
 
@@ -1180,7 +1138,7 @@ export default function PicoPage() {
         <PicoCTA onOpen={open} />
       </main>
       <ProductRow />
-      <Footer sheet="09 / 09" />
+      <Footer sheet="10 / 10" />
 
       {/* Portal: the lightbox is position:fixed and must not be trapped by the
           transformed ancestors the parallax phones create. */}
