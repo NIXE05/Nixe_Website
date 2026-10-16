@@ -979,16 +979,28 @@ function drawDrafts(f: NightFrame): void {
   const compact = f.layout === "phone";
   const replay = f.poke < 1.2 && prog > DRAFT_REPLIES[0] + 0.02 ? Math.sin(Math.PI * clamp01(f.poke / 1.2)) : 0;
 
+  /* The sky over the roof is shared: the replies on the west, the rate tag
+     on the east. The tag's place comes from the roof, so it is settled
+     first, and on a smaller dial the replies (drawn a little smaller) move
+     west to keep clear of it rather than run under it. */
+  pt(HW * 0.72, PARAPET, ZF, P);
+  const ax = P[0];
+  const ay = P[1];
+  const tw = 138;
+  const tagX = Math.min(ax - tw * 0.35, rcx + R * 0.74 - tw);
+  const sk = compact ? 1 : Math.max(0.78, Math.min(1, R / 205));
+
   /* Replies: six pre-arrival check-ins rising from the front desk into the
      night on the left, then sent. */
   const tr = seg(prog, DRAFT_REPLIES[0], DRAFT_REPLIES[1]);
   if (tr > 0) {
     const ink = inkOf(prog, 2);
-    const bw = compact ? 24 : 30;
-    const bh = compact ? 15 : 17;
-    const gx = compact ? 6 : 8;
-    const gyy = compact ? 9 : 10;
-    const cx0 = rcx - R * (compact ? 0.6 : 0.55);
+    const bw = compact ? 24 : 30 * sk;
+    const bh = compact ? 15 : 17 * sk;
+    const gx = compact ? 6 : 8 * sk;
+    const gyy = compact ? 9 : 10 * sk;
+    const blockW = 3 * bw + 2 * gx;
+    const cx0 = compact ? rcx - R * 0.6 : Math.min(rcx - R * 0.55, tagX - 16 - blockW);
     const cy0 = rcy - R * (compact ? 0.7 : 0.8);
     ANCH[4] = cx0 + (3 * bw + 2 * gx) / 2;
     ANCH[5] = cy0 + bh + gyy / 2;
@@ -1027,12 +1039,9 @@ function drawDrafts(f: NightFrame): void {
   const tt = seg(prog, DRAFT_RATE[0], DRAFT_RATE[1]);
   if (tt > 0 && !compact) {
     const ink = inkOf(prog, 1);
-    pt(HW * 0.72, PARAPET, ZF, P);
-    const ax = P[0];
-    const ay = P[1];
-    const w = 138;
+    const w = tw;
     const h = 46;
-    const x = Math.min(ax - w * 0.35, rcx + R * 0.74 - w);
+    const x = tagX;
     const y = ay - h - 26;
     // Leader from the roof.
     const lk = easeOut(seg(tt, 0, 0.3));
