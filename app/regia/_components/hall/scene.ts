@@ -465,13 +465,19 @@ const ADV_NAME = ADVANCES.map((a) => `ADV ${a.n} · ${a.method.toUpperCase()}`);
 const ADV_AMT = ADVANCES.map((a) => rupees(a.amount));
 const ADV_SUM = [0, 1, 2, 3].map((n) => rupees(ADVANCES.slice(0, n).reduce((s, x) => s + x.amount, 0)));
 const ADV_COUNT = [0, 1, 2, 3].map((n) => `ADVANCES · ${n} OF 3`);
+/* `short` is the row's name on a narrow schedule (a tablet held upright),
+   where the long one ran into its own amount. */
 const BILL_ROWS = [
-  { name: "HALL RENT · ON THE BOOKING", amt: rupees(RENT), src: AT.hallCorner, also: null },
-  { name: `AC · ${BILL_ITEMS[0].unit.toUpperCase()}`, amt: rupees(BILL_ITEMS[0].amount), src: AT.acEast, also: null },
-  { name: `GENERATOR · ${BILL_ITEMS[1].unit.toUpperCase()}`, amt: rupees(BILL_ITEMS[1].amount), src: AT.gen, also: null },
-  { name: "CLEANING", amt: rupees(BILL_ITEMS[2].amount), src: AT.floor, also: null },
-  { name: "EB AND WATER", amt: rupees(BILL_ITEMS[3].amount), src: AT.waterAt, also: AT.eb },
+  { name: "HALL RENT · ON THE BOOKING", short: "HALL RENT", amt: rupees(RENT), src: AT.hallCorner, also: null },
+  { name: `AC · ${BILL_ITEMS[0].unit.toUpperCase()}`, short: "", amt: rupees(BILL_ITEMS[0].amount), src: AT.acEast, also: null },
+  { name: `GENERATOR · ${BILL_ITEMS[1].unit.toUpperCase()}`, short: "", amt: rupees(BILL_ITEMS[1].amount), src: AT.gen, also: null },
+  { name: "CLEANING", short: "", amt: rupees(BILL_ITEMS[2].amount), src: AT.floor, also: null },
+  { name: "EB AND WATER", short: "", amt: rupees(BILL_ITEMS[3].amount), src: AT.waterAt, also: AT.eb },
 ];
+const DEPOSIT_NAME = "DEPOSIT · BANK ACCOUNT";
+const DEPOSIT_SHORT = "BANK DEPOSIT";
+/** Below this schedule width the long names give way to the short ones. */
+const SCHEDULE_FULL = 248;
 const TOTAL_TXT = rupees(TOTAL_BILL);
 const DEPOSIT_TXT = `+${rupees(DEPOSIT)}`;
 const EXP_NAME = EXPENSES.map((e) => e.label.toUpperCase());
@@ -1158,6 +1164,7 @@ export function drawHall(f: HallFrame): void {
 
   /* ── 04 · The bill: each line led off the thing that used it ── */
   const showCol = !f.compact;
+  const narrow = f.edge - f.colX < SCHEDULE_FULL;
   if (bill > 0) {
     const colA = 1 - 0.45 * smooth(seg(books, 0, 0.3));
     const x0 = f.colX;
@@ -1187,7 +1194,7 @@ export function drawHall(f: HallFrame): void {
             leader(p, P[0], P[1], x0, y, lt, (active ? 0.8 : 0.35) * colA * (1 - fold), active);
           }
         }
-        p.label(row.name, x0, y, la * colA * (active ? 1 : 0.8), { hot: active, size: 9 });
+        p.label(narrow && row.short ? row.short : row.name, x0, y, la * colA * (active ? 1 : 0.8), { hot: active, size: 9 });
         p.label(row.amt, x1, y, la * colA, { align: "r", hot: true, size: 9 });
       } else {
         at(view, row.src);
@@ -1259,7 +1266,7 @@ export function drawHall(f: HallFrame): void {
         if (showCol) {
           view.pt(7.6, 0.05, 9.4, P);
           leader(p, P[0], P[1], bx0, by, seg(dt, 0.55, 1), dt < 1 ? 1 : 0.45, dt < 1);
-          p.label("DEPOSIT · BANK ACCOUNT", bx0, by, la, { hot: dt < 1, size: 9 });
+          p.label(narrow ? DEPOSIT_SHORT : DEPOSIT_NAME, bx0, by, la, { hot: dt < 1, size: 9 });
           p.label(DEPOSIT_TXT, x1, by, la, { align: "r", hot: true, size: 9 });
         }
       }
@@ -1376,13 +1383,15 @@ export function primeLabels(p: Painter, compact: boolean): void {
   p.prime("BILL · SAT 14 NOV 2026", 9);
   for (const r of BILL_ROWS) {
     both(r.name, 9);
+    if (r.short) both(r.short, 9);
     p.prime(r.amt, 9, true);
   }
   p.prime("TOTAL BILL", 9, true);
   p.prime(TOTAL_TXT, 10, true);
   p.prime("BILL → PDF", 9);
   p.prime("BOOKS · THE BOOKING", 9);
-  both("DEPOSIT · BANK ACCOUNT", 9);
+  both(DEPOSIT_NAME, 9);
+  both(DEPOSIT_SHORT, 9);
   p.prime(DEPOSIT_TXT, 9, true);
   for (const t of EXP_NAME) both(t, 9);
   for (const t of EXP_AMT) p.prime(t, 9);

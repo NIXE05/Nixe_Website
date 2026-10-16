@@ -263,7 +263,7 @@ function HallPinned() {
     R.x1 = right;
     R.y1 = strip.top - s.top - 22;
     R.edge = right;
-    R.colX = right - Math.min(250, Math.max(200, s.width * 0.18));
+    R.colX = right - Math.min(250, Math.max(220, s.width * 0.18));
     R.ob = Math.max(0, Math.round(s.height - (strip.top - s.top) - 2));
     if (s.width >= 1024 || s.height < s.width * 0.9) {
       // Beside the copy: the canvas reaches a little under the copy's right
