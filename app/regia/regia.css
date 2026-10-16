@@ -534,6 +534,90 @@
 [data-theme="regia"] .rg-module { border-top: 1px solid var(--tone-line); }
 [data-theme="regia"] .rg-changed { border: 1px solid var(--tone-line); }
 
+/* ─── 03 · The form, as the owner revised it (RevisionsDrawing) ─
+   0.00s  the form's boxes are plotted
+   1.00s  a revision cloud scallops round each change, its delta lands
+   2.10s  the revision list
+   ───────────────────────────────────────────────────────────── */
+[data-theme="regia"] .rg-rev-wrap { margin-top: 28px; }
+[data-theme="regia"] .rg-rev {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+[data-theme="regia"] .rg-rev-t {
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  fill: var(--schem-2);
+}
+[data-theme="regia"] .rg-rev-head { fill: var(--schem); }
+[data-theme="regia"] .rg-rev-v { fill: var(--tone-fg-2); letter-spacing: 0.9px; }
+[data-theme="regia"] .rg-rev-on { fill: var(--schem); }
+[data-theme="regia"] .rg-rev-dim { fill: var(--tone-fg-4); }
+[data-theme="regia"] .rg-rev-mid { text-anchor: middle; }
+[data-theme="regia"] .rg-rev-end { text-anchor: end; }
+/* No non-scaling-stroke here: with it, Chrome lays a pathLength dash out in
+   screen space, and the draw-in stopped at the drawing's scale (79%). */
+[data-theme="regia"] .rg-rev-box,
+[data-theme="regia"] .rg-rev-rule {
+  stroke: var(--schem-3);
+  stroke-width: 1;
+}
+[data-theme="regia"] .rg-rev-box { fill: var(--tone-fill); }
+[data-theme="regia"] .rg-rev-glyph { stroke: var(--schem-2); stroke-width: 1; }
+[data-theme="regia"] .rg-rev-blank { stroke: var(--tone-line); stroke-width: 6; stroke-linecap: round; }
+[data-theme="regia"] .rg-rev-cloud {
+  stroke: var(--schem);
+  stroke-width: 1.15;
+  stroke-linejoin: round;
+  filter: drop-shadow(var(--glow, 0 0 0 transparent));
+}
+[data-theme="regia"] .rg-rev-delta path { fill: var(--tone-bg); stroke: var(--schem); stroke-width: 1.2; }
+[data-theme="regia"] .rg-rev-delta text {
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 9px;
+  font-weight: 700;
+  fill: var(--schem);
+}
+
+/* Motion: plotted once in view. */
+[data-theme="regia"] .rg-rev-box,
+[data-theme="regia"] .rg-rev-rule {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.8s var(--ease-out) calc(var(--k, 2) * 0.09s);
+}
+[data-theme="regia"] .rg-rev-cloud {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.75s var(--ease-out) calc(1s + var(--k) * 0.32s);
+}
+[data-theme="regia"] .rg-rev-t,
+[data-theme="regia"] .rg-rev-glyph,
+[data-theme="regia"] .rg-rev-blank {
+  opacity: 0;
+  transition: opacity 0.6s var(--ease-io) 0.45s;
+}
+[data-theme="regia"] .rg-rev-delta {
+  opacity: 0;
+  transform: translateY(-4px);
+  transform-box: fill-box;
+  transition: opacity 0.4s var(--ease-io) calc(1.5s + var(--k) * 0.32s), transform 0.5s var(--ease-out) calc(1.5s + var(--k) * 0.32s);
+}
+[data-theme="regia"] .rg-rev-list .rg-rev-t { transition-delay: 2.4s; }
+[data-theme="regia"] .rg-rev.is-on .rg-rev-box,
+[data-theme="regia"] .rg-rev.is-on .rg-rev-rule,
+[data-theme="regia"] .rg-rev.is-on .rg-rev-cloud { stroke-dashoffset: 0; }
+[data-theme="regia"] .rg-rev.is-on .rg-rev-t,
+[data-theme="regia"] .rg-rev.is-on .rg-rev-glyph,
+[data-theme="regia"] .rg-rev.is-on .rg-rev-blank,
+[data-theme="regia"] .rg-rev.is-on .rg-rev-delta { opacity: 1; transform: none; }
+html.xray [data-theme="regia"] .rg-rev-cloud { filter: none; }
+
 /* ─── 04 · One hall, then many (ScaleDrawing) ────────────────
    One canonical set of migrations, a project per venue, each venue
    physically separate. The live venue is inked; the rest are the drawing.
@@ -952,5 +1036,12 @@ html.xray [data-theme="regia"] .rg-dates-booked { fill: none; }
   [data-theme="regia"] .rg-many-own,
   [data-theme="regia"] .rg-many-foot { opacity: 1; transition: none; }
   [data-theme="regia"] .rg-many-art { clip-path: none; transition: none; }
+  [data-theme="regia"] .rg-rev-box,
+  [data-theme="regia"] .rg-rev-rule,
+  [data-theme="regia"] .rg-rev-cloud { stroke-dashoffset: 0; transition: none; }
+  [data-theme="regia"] .rg-rev-t,
+  [data-theme="regia"] .rg-rev-glyph,
+  [data-theme="regia"] .rg-rev-blank,
+  [data-theme="regia"] .rg-rev-delta { opacity: 1; transform: none; transition: none; }
   [data-theme="regia"] .rg-many-live-dot { animation: none !important; }
 }

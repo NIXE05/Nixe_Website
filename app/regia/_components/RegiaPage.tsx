@@ -16,6 +16,7 @@ import { HallPlate } from "./hall/HallPlate";
 import { ScaleDrawing } from "./ScaleDrawing";
 import { RegiaHero } from "./RegiaHero";
 import { RegiaNav, RegiaWordmark } from "./RegiaNav";
+import { RevisionsDrawing } from "./RevisionsDrawing";
 
 /* ─────────────────────────────────────────────────────────────
    Regia. Built on the venue-management system already running at
@@ -247,6 +248,7 @@ function RegiaProof() {
             </dl>
           </div>
 
+          <div className="flex flex-col">
           <motion.blockquote
             className="rg-changed m-0 p-8"
             initial={{ opacity: 0, y: 20 }}
@@ -270,6 +272,11 @@ function RegiaProof() {
               ))}
             </ul>
           </motion.blockquote>
+          {/* The same story, drawn: the form, as the owner revised it. */}
+          <div className="rg-rev-wrap">
+            <RevisionsDrawing />
+          </div>
+          </div>
         </div>
       </PlateInner>
     </Plate>
