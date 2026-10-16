@@ -1591,6 +1591,18 @@ html.xray [data-theme="pico"] .pk-ds-grid { background: var(--xr-line-2); }
 [data-theme="pico"] .pk-next-end {
   border-top: 1px dashed var(--schem-2);
 }
+/* Plate 01's modules are built: the same balloon, solid (PicoModules). */
+[data-theme="pico"] .pk-mod-n {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--schem-2);
+  border-radius: 50%;
+  font-size: 0.58rem;
+  letter-spacing: 0.04em;
+  color: var(--schem);
+}
 [data-theme="pico"] .pk-next-n {
   display: inline-grid;
   place-items: center;

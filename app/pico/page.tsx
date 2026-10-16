@@ -337,11 +337,13 @@ function PicoModules() {
               viewport={{ once: true, margin: "-60px" }}
               transition={{ duration: 0.6, delay: (i % 3) * 0.08, ease: EASE }}
             >
-              <div
-                className="mono-label mb-5"
-                style={{ color: "var(--tone-fg-4)", fontSize: "0.58rem" }}
-              >
-                {m.num} / Module
+              {/* A part of the app, numbered as a parts list numbers one: a
+                  solid balloon, where plate 07's unbuilt ones are dashed. */}
+              <div className="mb-5 flex items-center gap-3">
+                <span className="pk-mod-n mono-label">{m.num}</span>
+                <span className="mono-label" style={{ color: "var(--tone-fg-4)", fontSize: "0.58rem" }}>
+                  Module
+                </span>
               </div>
               <h3
                 className="mb-4"
