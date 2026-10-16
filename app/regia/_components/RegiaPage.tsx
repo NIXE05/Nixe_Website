@@ -15,6 +15,7 @@ import { DatesDrawing } from "./DatesDrawing";
 import { Drafted } from "./Drafted";
 import { HallPlate } from "./hall/HallPlate";
 import { ScaleDrawing } from "./ScaleDrawing";
+import { SEAM_PAD, Seam } from "./Seam";
 import { RegiaHero } from "./RegiaHero";
 import { RegiaNav, RegiaWordmark } from "./RegiaNav";
 import { RevisionsDrawing } from "./RevisionsDrawing";
@@ -33,6 +34,9 @@ import { RevisionsDrawing } from "./RevisionsDrawing";
      04 next      bone    from one hall to many
      05 demo      night   your own dates
      footer       ink     06 / 06
+   Where a dark plate meets a light one the two never meet on screen:
+   the dark carries on into the light plate's padding with the house
+   lights along its edge, and the scroll moves it (Seam.tsx).
    ───────────────────────────────────────────────────────────── */
 
 const DEMO_HREF = "/?intent=regia#contact";
@@ -130,7 +134,11 @@ function ProductRow() {
 
 function RegiaModules() {
   return (
-    <Plate id="modules" tone="paper" index="02" className="rg-modules">
+    <Plate id="modules" tone="paper" index="02" className="rg-modules" style={{ paddingTop: SEAM_PAD, paddingBottom: SEAM_PAD }}>
+      {/* The hall's night drains up out of the top; the office's ink rises
+          into the foot. */}
+      <Seam edge="top" dark="night" from="hall" />
+      <Seam edge="bottom" dark="ink" dots />
       <PlateInner>
         <SectionHead
           index="02"
@@ -287,7 +295,9 @@ function RegiaProof() {
 
 function RegiaNext() {
   return (
-    <Plate id="next" tone="bone" index="04">
+    <Plate id="next" tone="bone" index="04" style={{ paddingTop: SEAM_PAD, paddingBottom: SEAM_PAD }}>
+      <Seam edge="top" dark="ink" dots />
+      <Seam edge="bottom" dark="night" from="cta" />
       <PlateInner>
         <SectionHead
           index="04"

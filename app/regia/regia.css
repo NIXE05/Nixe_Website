@@ -1140,8 +1140,220 @@ html.xray [data-theme="regia"] .rg-many-venue.is-live .rg-many-hall { filter: no
 [data-theme="regia"] .rg-dates.is-on .rg-dates-dow { opacity: 1; }
 
 /* ═════════════════════════════════════════════════════════════
+   SEAMS · the house lights (Seam.tsx)
+   Where a dark plate meets a light one, the dark carries on into the
+   light plate's padding and the scroll moves its edge, so the plates
+   never meet on screen. The edge is a row of house lights: a lit
+   copper line, lamps on the hero grid's 160px pitch, and the scallop
+   of warm light each one throws onto the paper.
+
+   Geometry, per instance (`.rg-seam` is a zero-height box ON the
+   boundary: the plate's top, or its foot):
+     sensor  one viewport tall, its top on the boundary; its view
+             timeline's `entry` range is the boundary travelling from
+             the bottom of the screen to the top
+     win     the fixed clip: the band's depth plus the lamps' reach,
+             all on this plate's side of the boundary
+     slide   the dark band, translated; its ground counter-translated
+             inside it, so the dark stays registered to the plate
+     edge    the line, the lamps and their light, moving with the
+             slide but clipped only by the win
+   ═════════════════════════════════════════════════════════════ */
+[data-theme="regia"] .rg-seam {
+  --sm-d: clamp(56px, 10vh, 120px);
+  --sm-r: clamp(72px, 13vh, 150px);
+  --sm-pitch: 160px;
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+[data-theme="regia"] .rg-seam-top { top: 0; }
+[data-theme="regia"] .rg-seam-bottom { top: 100%; }
+
+[data-theme="regia"] .rg-seam-sensor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 100vh;
+  view-timeline: --rg-seam block;
+}
+[data-theme="regia"] .rg-seam-win {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: calc(var(--sm-d) + var(--sm-r));
+  overflow: clip;
+}
+[data-theme="regia"] .rg-seam-top .rg-seam-win { top: 0; }
+[data-theme="regia"] .rg-seam-bottom .rg-seam-win { bottom: 100%; }
+
+[data-theme="regia"] :is(.rg-seam-slide, .rg-seam-edge) {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--sm-d);
+}
+[data-theme="regia"] .rg-seam-slide { overflow: clip; }
+[data-theme="regia"] .rg-seam-top :is(.rg-seam-slide, .rg-seam-edge) { top: 0; }
+[data-theme="regia"] .rg-seam-bottom :is(.rg-seam-slide, .rg-seam-edge) { bottom: 0; }
+
+/* The ground is a piece of the dark plate: it carries that plate's tone
+   class, so it reads that plate's --tone-bg, --dot and --shadow-tint. */
+[data-theme="regia"] .rg-seam-ground {
+  position: absolute;
+  inset: 0;
+  background-color: var(--tone-bg);
+}
+
+/* The ink plate's dot lattice, carried on in phase. Above the ink plate the
+   lattice tiles up from the boundary, which is the ink's own origin; below
+   it, Seam.tsx measures the ink plate's height into --sm-dot-y. */
+[data-theme="regia"] .rg-seam-dots .rg-seam-ground::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, var(--dot) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+[data-theme="regia"] .rg-seam-top.rg-seam-dots .rg-seam-ground::after { background-position: 0 var(--sm-dot-y, 0px); }
+[data-theme="regia"] .rg-seam-bottom.rg-seam-dots .rg-seam-ground::after { background-position: 0 100%; }
+
+/* The neighbour's edge, continued, so the boundary itself draws no line.
+   The pinned hall's stage and the CTA both end in a vignette (an ellipse
+   120% × 95% at 55% 50%); these are its values along their edge, sampled
+   at every tenth of the width. The hall's stage exists from md up and not
+   under reduced motion; below that the hall stacks on its plain ground. */
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  [data-theme="regia"] .rg-seam-from-hall .rg-seam-ground {
+    background-image: linear-gradient(90deg,
+      color-mix(in srgb, var(--shadow-tint) 18.5%, transparent),
+      color-mix(in srgb, var(--shadow-tint) 10.4%, transparent) 10%,
+      color-mix(in srgb, var(--shadow-tint) 3.4%, transparent) 20%,
+      transparent 26%,
+      transparent 84%,
+      color-mix(in srgb, var(--shadow-tint) 3.4%, transparent) 90%,
+      color-mix(in srgb, var(--shadow-tint) 10.4%, transparent));
+  }
+}
+[data-theme="regia"] .rg-seam-from-cta .rg-seam-ground {
+  background-image: linear-gradient(90deg,
+    color-mix(in srgb, var(--shadow-tint) 17.2%, transparent),
+    color-mix(in srgb, var(--shadow-tint) 10.8%, transparent) 10%,
+    color-mix(in srgb, var(--shadow-tint) 5.2%, transparent) 20%,
+    color-mix(in srgb, var(--shadow-tint) 0.8%, transparent) 30%,
+    transparent 33%,
+    transparent 77%,
+    color-mix(in srgb, var(--shadow-tint) 0.8%, transparent) 80%,
+    color-mix(in srgb, var(--shadow-tint) 5.2%, transparent) 90%,
+    color-mix(in srgb, var(--shadow-tint) 10.8%, transparent));
+}
+
+/* The line: lit, brightest at the middle of the page. */
+[data-theme="regia"] .rg-seam-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--th-schem-lit) 24%, transparent),
+    color-mix(in srgb, var(--th-schem-lit) 62%, transparent) 50%,
+    color-mix(in srgb, var(--th-schem-lit) 24%, transparent));
+  box-shadow: 0 0 6px color-mix(in srgb, var(--th-schem-lit) 45%, transparent);
+}
+[data-theme="regia"] .rg-seam-top .rg-seam-line { bottom: 0; }
+[data-theme="regia"] .rg-seam-bottom .rg-seam-line { top: 0; }
+
+/* The lamps: a hot core, a copper ring, a halo; centred on the line and on
+   the page, so they fall on the hero grid's 160px lines. */
+[data-theme="regia"] .rg-seam-lamps {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 18px;
+  background-image: radial-gradient(circle at 50% 50%,
+    color-mix(in srgb, var(--th-night-fg) 90%, var(--th-schem-lit)) 0 1.6px,
+    color-mix(in srgb, var(--th-schem-lit) 90%, transparent) 2.6px,
+    color-mix(in srgb, var(--th-schem-lit) 32%, transparent) 4.2px,
+    transparent 9px);
+  background-size: var(--sm-pitch) 18px;
+  background-repeat: repeat-x;
+  background-position: center center;
+}
+[data-theme="regia"] .rg-seam-top .rg-seam-lamps { bottom: -9px; }
+[data-theme="regia"] .rg-seam-bottom .rg-seam-lamps { top: -9px; }
+
+/* Their light on the paper: a scallop under each lamp, as a wall-washer
+   throws it, over a faint warm band along the line. */
+[data-theme="regia"] .rg-seam-wash {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--sm-r);
+  background-repeat: repeat-x, no-repeat;
+}
+[data-theme="regia"] .rg-seam-top .rg-seam-wash {
+  top: 100%;
+  background-image:
+    radial-gradient(ellipse 46% 100% at 50% 0%,
+      color-mix(in srgb, var(--th-schem-lit) 15%, transparent),
+      color-mix(in srgb, var(--th-schem-lit) 5%, transparent) 44%,
+      transparent 80%),
+    linear-gradient(to bottom, color-mix(in srgb, var(--th-schem-lit) 7%, transparent), transparent 42%);
+  background-size: var(--sm-pitch) 100%, 100% 100%;
+  background-position: center top, 0 0;
+}
+[data-theme="regia"] .rg-seam-bottom .rg-seam-wash {
+  bottom: 100%;
+  background-image:
+    radial-gradient(ellipse 46% 100% at 50% 100%,
+      color-mix(in srgb, var(--th-schem-lit) 15%, transparent),
+      color-mix(in srgb, var(--th-schem-lit) 5%, transparent) 44%,
+      transparent 80%),
+    linear-gradient(to top, color-mix(in srgb, var(--th-schem-lit) 7%, transparent), transparent 42%);
+  background-size: var(--sm-pitch) 100%, 100% 100%;
+  background-position: center bottom, 0 0;
+}
+
+/* ─── The scroll moves it ─── */
+@supports (animation-timeline: view()) {
+  [data-theme="regia"] .rg-seam :is(.rg-seam-slide, .rg-seam-edge, .rg-seam-ground, .rg-seam-line, .rg-seam-lamps, .rg-seam-wash) {
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: --rg-seam;
+    animation-range: entry 0% entry 100%;
+  }
+  /* Below a dark plate: the dark drains back up into the boundary, and the
+     lamps go out with it just before it is gone. */
+  [data-theme="regia"] .rg-seam-top :is(.rg-seam-slide, .rg-seam-edge) { animation-name: rgSeamDrain; }
+  [data-theme="regia"] .rg-seam-top .rg-seam-ground { animation-name: rgSeamDrainCounter; }
+  [data-theme="regia"] .rg-seam-top :is(.rg-seam-line, .rg-seam-lamps, .rg-seam-wash) { animation-name: rgSeamOut; }
+  /* Above a dark plate: the dark rises into the foot, the lamps lit as it
+     comes up. */
+  [data-theme="regia"] .rg-seam-bottom :is(.rg-seam-slide, .rg-seam-edge) { animation-name: rgSeamRise; }
+  [data-theme="regia"] .rg-seam-bottom .rg-seam-ground { animation-name: rgSeamRiseCounter; }
+  [data-theme="regia"] .rg-seam-bottom :is(.rg-seam-line, .rg-seam-lamps, .rg-seam-wash) { animation-name: rgSeamIn; }
+}
+@keyframes rgSeamDrain { from { transform: translateY(0); } to { transform: translateY(-100%); } }
+@keyframes rgSeamDrainCounter { from { transform: translateY(0); } to { transform: translateY(100%); } }
+@keyframes rgSeamRise { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes rgSeamRiseCounter { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+@keyframes rgSeamOut { 0%, 84% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes rgSeamIn { 0% { opacity: 0; } 16%, 100% { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="regia"] .rg-seam * { animation: none !important; }
+}
+
+/* ═════════════════════════════════════════════════════════════
    X-RAY · the set pieces as their own drawing
    ═════════════════════════════════════════════════════════════ */
+/* Each plate is its own sheet in X-ray: no seams. Hidden, not removed, so
+   the nav's measurements keep their boxes. */
+html.xray [data-theme="regia"] .rg-seam { visibility: hidden; }
 /* The sheet draws its own grid: the atmospheres' grids would double it. */
 html.xray [data-theme="regia"] .rg-hero-atmos::before,
 html.xray [data-theme="regia"] .rg-hall-atmos::before { display: none; }

@@ -15,6 +15,9 @@ import { NixeMark } from "@/components/brand/NixeMark";
  * plate on every scroll event; this one measures them once (and again when
  * the page's size changes) as document offsets, and on scroll only compares
  * those numbers with scrollY. No layout is read while the page scrolls.
+ * Where a seam carries a dark plate on into a light one (Seam.tsx), the bar
+ * reads the band's reach with the seam's own arithmetic, so it turns dark
+ * over the band and not only once the plate itself arrives.
  *
  * Colours come from the theme primitives (--th-*), not from a plate: the nav
  * sits outside every plate. Regia has no logo file, so the name is type.
@@ -26,6 +29,9 @@ const PROBE_Y = 42;
 const THRESHOLD = 50;
 
 type Span = { top: number; bottom: number; dark: boolean; pinned: boolean };
+/** A seam's boundary (document y), its band's full depth, and which side of
+ *  the boundary its dark lies in (Seam.tsx). */
+type SeamAt = { at: number; depth: number; top: boolean };
 
 export function RegiaWordmark({ size = 1.15, color = "var(--tone-fg)" }: { size?: number; color?: string }) {
   return (
@@ -55,8 +61,15 @@ export function RegiaNav() {
 
   useEffect(() => {
     let spans: Span[] = [];
+    let seams: SeamAt[] = [];
     let max = 1;
     let last = window.scrollY;
+    // The seams move with the scroll only where scroll-driven animations run
+    // and motion is welcome; elsewhere each band sits at its full depth.
+    const moving =
+      typeof CSS !== "undefined" &&
+      CSS.supports("animation-timeline: view()") &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const measure = () => {
       const y = window.scrollY;
@@ -70,6 +83,11 @@ export function RegiaNav() {
           pinned: el.dataset.pinned !== undefined,
         };
       });
+      seams = Array.from(document.querySelectorAll<HTMLElement>("[data-rg-seam]")).map((el) => ({
+        at: el.getBoundingClientRect().top + y,
+        depth: el.querySelector<HTMLElement>(".rg-seam-slide")?.offsetHeight ?? 0,
+        top: el.dataset.rgSeam === "top",
+      }));
       max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     };
 
@@ -91,6 +109,14 @@ export function RegiaNav() {
           isDark = s.dark;
         }
         if (s.pinned && s.top <= y && s.bottom >= y + vh) pinned = true;
+      }
+      // A seam's dark reaches into the light plate beside it: the band's
+      // reach, by the same arithmetic as its view timeline (the boundary's
+      // travel up the screen, 0 at the foot to 1 at the top).
+      for (const s of seams) {
+        const p = moving ? Math.min(1, Math.max(0, (vh - (s.at - y)) / vh)) : s.top ? 0 : 1;
+        const reach = s.depth * (s.top ? 1 - p : p);
+        if (s.top ? probe >= s.at && probe < s.at + reach : probe < s.at && probe >= s.at - reach) isDark = true;
       }
       setDark((prev) => (prev === isDark ? prev : isDark));
 
