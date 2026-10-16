@@ -27,8 +27,8 @@
  * - The aperture: just before the film opens its X onto the page, the
  *   overlay's own backstop colour is dropped, so the canvas's cut-out shows
  *   the page and not the overlay.
- * - Input: any key, click, wheel or touch skips (a 0.3 s fade and an
- *   immediate handover). Until the page is released nothing scrolls it:
+ * - Input: any key, click, wheel or touch skips (an immediate handover, a
+ *   0.24 s fade, the page released at 0.26 s). Until then nothing scrolls it:
  *   scroll keys, wheel and touch moves are cancelled, and the wheel never
  *   reaches lenis. The click a tap synthesises after its touchstart is
  *   swallowed, so the tap that skips never also presses whatever was under
@@ -114,13 +114,16 @@ export function coBoot(engine: any, cfg: any) {
     if (E) { E.stop(); E = null; }
     if (url) URL.revokeObjectURL(url);
   }
-  // Skip: hand over now, fade fast, release.
+  // Skip: hand over now, fade fast (0.24 s, cold-open.css), release just
+  // after. The hero starts on the same event, so the main thread is busy
+  // while the timer waits: it is set short enough that the page is usable
+  // within ~0.4 s of the input even then.
   function skip(external?: boolean) {
     if (state !== "play") return;
     state = "skip";
     if (d.getAttribute("data-intro") === "play") d.setAttribute("data-intro", "skip");
+    timers.push(setTimeout(release, 260) as any);
     if (!external) dispatchEvent(new Event(cfg.ev));
-    timers.push(setTimeout(release, 320) as any);
   }
   function onExternalSkip() { skip(true); }
   // Declared before the try, so cleanup() can always name them.

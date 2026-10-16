@@ -59,6 +59,12 @@
  * scaled up; the ground, its light pool and the vignette are one image
  * (ground()). A full-screen pass is the unit of cost on a slow GPU, and the
  * film keeps them to a handful per frame.
+ *
+ * Sources. Every word and number it draws arrives in cfg: markup.ts lists
+ * where each comes from (the slate, the sheet's margin, the mark's
+ * dimensions), and system.ts does the same for the layers and their tags.
+ * Nothing is invented here; the scale readout, the frame counter and the
+ * "W × H" measurements are computed live from the camera and the clock.
  */
 export function coFilm() {
   var M = Math;
@@ -1359,7 +1365,10 @@ export function coFilm() {
     A.clearRect(0, 0, S.bw, S.bh);
     A.setTransform(1 / q, 0, 0, 1 / q, 0, 0);
     if (which !== 2) {
-      A.fillStyle = rgba(mix(pal.hot, pal.sc, 0.3), 1);
+      // Through the punch the letters are light going past, not matter: a
+      // fainter wake, more of the drawing's colour, so the X's lit window
+      // stays the brightest thing on the screen.
+      A.fillStyle = which === 3 ? rgba(mix(pal.hot, pal.sc, 0.5), 0.62) : rgba(mix(pal.hot, pal.sc, 0.3), 1);
       inkPath(A, t, which === 3 ? 1 : which);
       A.fill("nonzero");
     }
@@ -1920,13 +1929,15 @@ export function coFilm() {
           head(tx0 + (cnt - 0.6) * adv, tyT, 26, 1 - since / 0.1);
         }
       }
-      // The cells.
+      // The cells divide and fill while the title is still being plotted,
+      // so the whole block is up by ~1.5 s and holds, complete, for most of
+      // half a second before it shuts.
       var ci = 0;
       for (var r = 0; r < nr; r++) {
         var row = L.rows[r], cx = x0, ry = ym + rh * r;
         var sc = w / row.reduce(function (a: number, b: number) { return a + b; }, 0);
         if (r > 0) {
-          var er = eTrace(ph(u, 0.36 + r * 0.06, 0.22));
+          var er = eTrace(ph(u, 0.27 + r * 0.05, 0.2));
           if (er > 0) {
             g.beginPath();
             g.moveTo(x0, ry); g.lineTo(x0 + w * er, ry);
@@ -1936,7 +1947,7 @@ export function coFilm() {
         }
         for (var j = 0; j < row.length; j++, ci++) {
           var cwid = row[j] * sc;
-          var pc = ph(u, 0.34 + ci * 0.05, 0.16);
+          var pc = ph(u, 0.26 + ci * 0.04, 0.14);
           if (j > 0 && pc > 0) {
             g.beginPath();
             g.moveTo(cx, ry); g.lineTo(cx, ry + rh * eTrace(pc));
@@ -1945,8 +1956,8 @@ export function coFilm() {
           }
           var cell = sd.cells[ci];
           if (cell) {
-            text(cell[0], cx + 12, ry + rh * 0.33, "small", 0.62, 0, 0, typed(u, 0.36 + ci * 0.04, 90));
-            text(cell[1], cx + 12, ry + rh * 0.67, "hud", 1, 1 - ph(u, 0.56 + ci * 0.04, 0.4), 0, typed(u, 0.4 + ci * 0.04, 130));
+            text(cell[0], cx + 12, ry + rh * 0.33, "small", 0.62, 0, 0, typed(u, 0.28 + ci * 0.035, 110));
+            text(cell[1], cx + 12, ry + rh * 0.67, "hud", 1, 1 - ph(u, 0.46 + ci * 0.035, 0.4), 0, typed(u, 0.31 + ci * 0.035, 150));
           }
           cx += cwid;
         }
@@ -1977,7 +1988,7 @@ export function coFilm() {
       }
       // Registration brackets close on the block (the cursor's target box),
       // and close with it.
-      var rg0 = oX(ph(u, 0.36, 0.3)), rg = rg0 * sm(0, 0.7, op);
+      var rg0 = oX(ph(u, 0.3, 0.3)), rg = rg0 * sm(0, 0.7, op);
       if (rg > 0.01) {
         var m = 12 + 18 * (1 - rg0);
         brackets(x0 - m, y0 - m, x1 + m, y1 + m, 11);

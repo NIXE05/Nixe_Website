@@ -76,15 +76,16 @@ html[data-intro="skip"] {
 /* Skipped by a key, click, wheel or touch: a fast fade, the hero already
    going. The overlay keeps catching pointer events while it fades, so the
    click a tap synthesises lands on it rather than on the page; the script
-   releases the page at 0.32 s, and coSkipGone is the backstop if it cannot.
-   The backstop must not reuse coGone's name: an animation that keeps its
-   name across the state change keeps its start time too, so with the new
-   0.7 s delay it would already be over, and the overlay would vanish (and
-   stop catching the tap) the instant it was skipped. */
+   releases the page at 0.26 s, just after the fade, and coSkipGone is the
+   backstop if it cannot. The backstop must not reuse coGone's name: an
+   animation that keeps its name across the state change keeps its start
+   time too, so with the new 0.7 s delay it would already be over, and the
+   overlay would vanish (and stop catching the tap) the instant it was
+   skipped. */
 html[data-intro="skip"] .cold-open {
   display: block;
   pointer-events: auto;
-  animation: coSkip 0.3s var(--ease-io) both, coSkipGone 0.01s linear 0.7s both;
+  animation: coSkip 0.24s var(--ease-io) both, coSkipGone 0.01s linear 0.7s both;
 }
 @keyframes coSkip { to { opacity: 0; } }
 @keyframes coSkipGone { to { visibility: hidden; pointer-events: none; } }

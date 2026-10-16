@@ -24,6 +24,19 @@ import { LANDSCAPE, PORTRAIT, type SysLayout } from "./system";
  * (boot.ts runs it, film.ts is the engine it hands to a worker), followed by
  * the film's data as JSON: the mark's geometry from lib/mark.ts, the timeline,
  * the sheet's labels and the system layouts from system.ts.
+ *
+ * Sources. Every word and number the film sets is the site's own:
+ * - "NIXE LABS": the name the three privacy policies use (app/clavis/privacy,
+ *   app/courtsy/privacy, app/pico/privacy).
+ * - The slate's cells: the footer's title block (components/Footer.tsx):
+ *   Project nixe.in, Drawn Bangalore · Markham, Rev 2.0 · 2026. Its sheet is
+ *   00 / 06 (see SLATE below for why).
+ * - The dimensions the film draws (345, CAP 100, STEM 21, ∠ 32.6°): the
+ *   mark's measured geometry (lib/mark.ts: MARK_W, MARK_H, STEM, the X's
+ *   strokes), the same figures the footer prints under its wordmark.
+ * - The layers and their tags: system.ts lists its own sources.
+ * - The scale readout and the frame counter are computed from the camera and
+ *   the clock; they claim nothing.
  */
 
 /** Absolute M/L/H/V path data to a flat [x0, y0, x1, y1, …] polyline. */
