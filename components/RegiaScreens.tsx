@@ -12,13 +12,55 @@ import type { CSSProperties, ReactNode } from "react";
  * invented, the structure is not. Marked aria-hidden throughout — they are
  * decoration, and the surrounding copy carries the meaning.
  *
+ * Two layers of colour, kept apart on purpose:
+ *
+ *   the product   everything inside a frame is Regia's own interface, so it
+ *                 wears the app's own palette (smb-hall-management,
+ *                 src/style.css: `:root` for light, `[data-theme="dark"]` for
+ *                 dark). `tone` picks which, and the colours reach the markup
+ *                 as --rg-* variables set on the frame.
+ *   the chrome    the mock browser window around it is ours, not the
+ *                 product's, so it is drawn from the plate it sits on
+ *                 (--tone-*, --shadow-tint): the same frame reads right on
+ *                 NIXE's cool paper, on Regia's cream and on Regia's night.
+ *
  * `BookingLedgerDrawing` is the ledger's own DRAWING, for the /regia hero lens.
  * It shares every metric below with `BookingLedger`, which is what keeps it
  * registered under the lens: change one and you must change the other.
  */
 
-const INK = "#0A0A0A";
-const dim = (a: number) => `rgba(10,10,10,${a})`;
+export type ScreenTone = "light" | "dark";
+
+/** The app's palette, light and dark (src/style.css in the app). */
+const APP: Record<ScreenTone, Record<string, string>> = {
+  light: {
+    "--rg-paper": "#FAF8F3",
+    "--rg-paper-2": "#F2EFE7",
+    "--rg-ink": "#1A1A1A",
+    "--rg-ink-2": "#3D3D3D",
+    "--rg-ash": "#7A766D",
+    "--rg-ash-2": "#A8A498",
+    "--rg-hair": "#D6D2C5",
+    "--rg-hair-2": "#E8E4D9",
+    "--rg-accent": "#B5651D",
+    "--rg-accent-soft": "#F5E6D3",
+    "--rg-accent-ink": "#8B4E15",
+  },
+  dark: {
+    "--rg-paper": "#161513",
+    "--rg-paper-2": "#1C1B18",
+    "--rg-ink": "#F5F0E6",
+    "--rg-ink-2": "#BFBAB0",
+    "--rg-ash": "#8A857C",
+    "--rg-ash-2": "#605C54",
+    "--rg-hair": "#2A2926",
+    "--rg-hair-2": "#222220",
+    "--rg-accent": "#B5651D",
+    "--rg-accent-soft": "#3A2A1A",
+    "--rg-accent-ink": "#D4844A",
+  },
+};
+
 const EASE = [0.22, 1, 0.36, 1] as const;
 const JAKARTA = "var(--font-jakarta), system-ui, sans-serif";
 
@@ -27,26 +69,37 @@ const FRAME_RADIUS = 14;
 const TITLE_H = 34;
 const TITLE_SIDE_W = 44;
 
+/** The chrome's ink: a fraction of the plate's text colour. */
+const chrome = (pct: number) => `color-mix(in srgb, var(--tone-fg, #1A1A1A) ${pct}%, transparent)`;
+
 export function BrowserFrame({
   label,
   children,
   className,
   style,
+  tone = "light",
 }: {
   label: string;
   children: ReactNode;
   className?: string;
   style?: CSSProperties;
+  tone?: ScreenTone;
 }) {
+  const dark = tone === "dark";
   return (
     <div
       aria-hidden
-      className={`overflow-hidden ${className ?? ""}`}
+      data-rg-tone={tone}
+      className={`rg-frame overflow-hidden ${className ?? ""}`}
       style={{
+        ...(APP[tone] as CSSProperties),
         borderRadius: FRAME_RADIUS,
-        background: "#FFFFFF",
-        border: `1px solid ${dim(0.1)}`,
-        boxShadow: "0 24px 60px rgba(10,10,10,0.16), 0 4px 12px rgba(10,10,10,0.07)",
+        background: "var(--rg-paper)",
+        border: `1px solid ${chrome(dark ? 14 : 10)}`,
+        // A shadow is the plate's own tint (black on the dark plates).
+        boxShadow: dark
+          ? "0 30px 80px -24px color-mix(in srgb, var(--shadow-tint, #000) 80%, transparent), 0 6px 16px color-mix(in srgb, var(--shadow-tint, #000) 40%, transparent)"
+          : "0 24px 60px color-mix(in srgb, var(--shadow-tint, #0A0A0A) 15%, transparent), 0 4px 12px color-mix(in srgb, var(--shadow-tint, #0A0A0A) 7%, transparent)",
         ...style,
       }}
     >
@@ -54,29 +107,29 @@ export function BrowserFrame({
         className="flex items-center px-4"
         style={{
           height: TITLE_H,
-          borderBottom: `1px solid ${dim(0.07)}`,
-          background: "linear-gradient(180deg, #FBFBF9 0%, #F2F1EC 100%)",
+          borderBottom: `1px solid ${chrome(dark ? 10 : 7)}`,
+          background: `linear-gradient(180deg, var(--tone-raise, #FFFFFF) 0%, color-mix(in srgb, var(--tone-fg, #1A1A1A) ${dark ? 3 : 4.5}%, var(--tone-raise, #FFFFFF)) 100%)`,
         }}
       >
         <div className="flex items-center gap-[6px]" style={{ width: TITLE_SIDE_W }}>
           {[0, 1, 2].map((i) => (
             <span
               key={i}
-              style={{ width: 9, height: 9, borderRadius: "50%", background: dim(0.14) }}
+              style={{ width: 9, height: 9, borderRadius: "50%", background: chrome(dark ? 18 : 14) }}
             />
           ))}
         </div>
         <div className="flex flex-1 justify-center">
           <span
             className="mono-label"
-            style={{ color: dim(0.4), fontSize: "0.55rem", letterSpacing: "0.1em" }}
+            style={{ color: chrome(dark ? 52 : 42), fontSize: "0.55rem", letterSpacing: "0.1em" }}
           >
             {label}
           </span>
         </div>
         <div style={{ width: TITLE_SIDE_W }} />
       </div>
-      <div style={{ background: "#FFFFFF" }}>{children}</div>
+      <div style={{ background: "var(--rg-paper)" }}>{children}</div>
     </div>
   );
 }
@@ -108,13 +161,22 @@ const T = {
   advances: "0.55rem",
 } as const;
 
-export function BookingLedger({ compact = false }: { compact?: boolean }) {
+export function BookingLedger({
+  compact = false,
+  tone = "light",
+  animate = true,
+}: {
+  compact?: boolean;
+  tone?: ScreenTone;
+  /** Rows rise in when first seen. Off where something else stages the ledger. */
+  animate?: boolean;
+}) {
   return (
-    <BrowserFrame label={LEDGER_TITLE}>
+    <BrowserFrame label={LEDGER_TITLE} tone={tone}>
       <div className={compact ? "p-5" : "p-6"}>
         <div className="flex items-baseline justify-between mb-5">
           <div>
-            <div className="mono-label mb-1.5" style={{ color: dim(0.42), fontSize: T.event }}>
+            <div className="mono-label mb-1.5" style={{ color: "var(--rg-ash)", fontSize: T.event }}>
               {LEDGER_EVENT}
             </div>
             <div
@@ -123,7 +185,7 @@ export function BookingLedger({ compact = false }: { compact?: boolean }) {
                 fontSize: compact ? T.balanceCompact : T.balance,
                 fontWeight: 800,
                 letterSpacing: "-0.02em",
-                color: INK,
+                color: "var(--rg-ink)",
               }}
             >
               {LEDGER_BALANCE}
@@ -131,7 +193,7 @@ export function BookingLedger({ compact = false }: { compact?: boolean }) {
           </div>
           <span
             className="mono-label px-2 py-1"
-            style={{ fontSize: T.status, color: dim(0.55), border: `1px solid ${dim(0.14)}` }}
+            style={{ fontSize: T.status, color: "var(--rg-accent-ink)", border: "1px solid var(--rg-hair)" }}
           >
             {LEDGER_STATUS}
           </span>
@@ -142,26 +204,26 @@ export function BookingLedger({ compact = false }: { compact?: boolean }) {
             <motion.div
               key={label}
               className="flex items-center justify-between py-2.5"
-              style={{ borderTop: `1px solid ${dim(0.07)}` }}
-              initial={{ opacity: 0, x: -8 }}
+              style={{ borderTop: "1px solid var(--rg-hair-2)" }}
+              initial={animate ? { opacity: 0, x: -8 } : false}
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true, margin: "-40px" }}
               transition={{ duration: 0.45, delay: 0.1 + i * 0.07, ease: EASE }}
             >
-              <span style={{ fontSize: T.line, color: dim(0.7) }}>{label}</span>
-              <span className="mono-label" style={{ fontSize: T.amount, color: dim(0.85) }}>
+              <span style={{ fontSize: T.line, color: "var(--rg-ink-2)" }}>{label}</span>
+              <span className="mono-label" style={{ fontSize: T.amount, color: "var(--rg-ink)" }}>
                 {amount}
               </span>
             </motion.div>
           ))}
           <div
             className="flex items-center justify-between py-3 mt-1"
-            style={{ borderTop: `1px solid ${dim(0.18)}` }}
+            style={{ borderTop: "1px solid var(--rg-hair)" }}
           >
-            <span className="mono-label" style={{ fontSize: T.advances, color: dim(0.5) }}>
+            <span className="mono-label" style={{ fontSize: T.advances, color: "var(--rg-ash)" }}>
               {LEDGER_ADVANCES[0]}
             </span>
-            <span className="mono-label" style={{ fontSize: T.amount, color: dim(0.5) }}>
+            <span className="mono-label" style={{ fontSize: T.amount, color: "var(--rg-ash)" }}>
               {LEDGER_ADVANCES[1]}
             </span>
           </div>
@@ -473,9 +535,9 @@ const UPCOMING = [
   ["03 Dec", "Reception · Main hall"],
 ] as const;
 
-export function RegiaDashboard() {
+export function RegiaDashboard({ tone = "light" }: { tone?: ScreenTone }) {
   return (
-    <BrowserFrame label="Dashboard · 2026">
+    <BrowserFrame label="Dashboard · 2026" tone={tone}>
       <div className="p-6">
         {/* KPI row */}
         <div className="grid grid-cols-4 gap-3 mb-6">
@@ -483,13 +545,13 @@ export function RegiaDashboard() {
             <motion.div
               key={k}
               className="px-3 py-3"
-              style={{ border: `1px solid ${dim(0.08)}`, borderRadius: 8 }}
+              style={{ border: "1px solid var(--rg-hair-2)", borderRadius: 8 }}
               initial={{ opacity: 0, y: 10 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-40px" }}
               transition={{ duration: 0.45, delay: 0.08 * i, ease: EASE }}
             >
-              <div className="mono-label mb-1.5" style={{ color: dim(0.4), fontSize: "0.46rem" }}>
+              <div className="mono-label mb-1.5" style={{ color: "var(--rg-ash)", fontSize: "0.46rem" }}>
                 {k}
               </div>
               <div
@@ -498,7 +560,7 @@ export function RegiaDashboard() {
                   fontSize: "0.95rem",
                   fontWeight: 800,
                   letterSpacing: "-0.02em",
-                  color: INK,
+                  color: "var(--rg-ink)",
                 }}
               >
                 {v}
@@ -507,9 +569,9 @@ export function RegiaDashboard() {
           ))}
         </div>
 
-        {/* Monthly revenue */}
+        {/* Monthly revenue: the selected month in the app's accent */}
         <div className="mb-6">
-          <div className="mono-label mb-3" style={{ color: dim(0.4), fontSize: "0.46rem" }}>
+          <div className="mono-label mb-3" style={{ color: "var(--rg-ash)", fontSize: "0.46rem" }}>
             Monthly revenue
           </div>
           <div className="flex items-end gap-[6px]" style={{ height: 74 }}>
@@ -517,7 +579,10 @@ export function RegiaDashboard() {
               <motion.span
                 key={i}
                 className="flex-1 block"
-                style={{ background: dim(i === 9 ? 0.78 : 0.16), borderRadius: 2 }}
+                style={{
+                  background: i === 9 ? "var(--rg-accent)" : "color-mix(in srgb, var(--rg-ash-2) 45%, transparent)",
+                  borderRadius: 2,
+                }}
                 initial={{ height: 0 }}
                 whileInView={{ height: `${h}%` }}
                 viewport={{ once: true, margin: "-40px" }}
@@ -528,7 +593,7 @@ export function RegiaDashboard() {
         </div>
 
         {/* Upcoming */}
-        <div className="mono-label mb-2" style={{ color: dim(0.4), fontSize: "0.46rem" }}>
+        <div className="mono-label mb-2" style={{ color: "var(--rg-ash)", fontSize: "0.46rem" }}>
           Upcoming
         </div>
         <div className="flex flex-col">
@@ -536,12 +601,12 @@ export function RegiaDashboard() {
             <div
               key={date + what}
               className="flex items-center justify-between py-2"
-              style={{ borderTop: `1px solid ${dim(0.07)}` }}
+              style={{ borderTop: "1px solid var(--rg-hair-2)" }}
             >
-              <span className="mono-label" style={{ fontSize: "0.55rem", color: dim(0.75) }}>
+              <span className="mono-label" style={{ fontSize: "0.55rem", color: "var(--rg-ink)" }}>
                 {date}
               </span>
-              <span style={{ fontSize: "0.78rem", color: dim(0.6) }}>{what}</span>
+              <span style={{ fontSize: "0.78rem", color: "var(--rg-ink-2)" }}>{what}</span>
             </div>
           ))}
         </div>
@@ -554,23 +619,29 @@ export function RegiaDashboard() {
 
 const BOOKED = new Set([3, 9, 14, 15, 21, 27]);
 const HELD = new Set([6, 18]);
+/** 1 November 2026 is a Sunday: six blank cells ahead of it in a week that
+ *  starts on Monday. */
+const LEAD = 6;
 
-export function RegiaCalendar() {
+export function RegiaCalendar({ tone = "light" }: { tone?: ScreenTone }) {
   return (
-    <BrowserFrame label="Calendar · Nov 2026">
+    <BrowserFrame label="Calendar · Nov 2026" tone={tone}>
       <div className="p-5">
         <div className="grid grid-cols-7 gap-1.5 mb-2">
           {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
             <div
               key={i}
               className="mono-label text-center"
-              style={{ color: dim(0.32), fontSize: "0.46rem" }}
+              style={{ color: "var(--rg-ash)", fontSize: "0.46rem" }}
             >
               {d}
             </div>
           ))}
         </div>
         <div className="grid grid-cols-7 gap-1.5">
+          {Array.from({ length: LEAD }, (_, i) => (
+            <div key={`lead-${i}`} style={{ aspectRatio: "1 / 1" }} />
+          ))}
           {Array.from({ length: 30 }, (_, i) => i + 1).map((day) => {
             const booked = BOOKED.has(day);
             const held = HELD.has(day);
@@ -581,11 +652,11 @@ export function RegiaCalendar() {
                 style={{
                   aspectRatio: "1 / 1",
                   borderRadius: 5,
-                  background: booked ? INK : held ? dim(0.09) : "transparent",
-                  border: booked ? "none" : `1px solid ${dim(0.07)}`,
-                  color: booked ? "#F5F4EF" : dim(0.5),
+                  background: booked ? "var(--rg-ink)" : held ? "var(--rg-accent-soft)" : "transparent",
+                  border: booked ? "none" : `1px solid ${held ? "transparent" : "var(--rg-hair-2)"}`,
+                  color: booked ? "var(--rg-paper)" : held ? "var(--rg-accent-ink)" : "var(--rg-ash)",
                   fontSize: "0.6rem",
-                  fontWeight: booked ? 700 : 400,
+                  fontWeight: booked || held ? 700 : 400,
                 }}
                 initial={{ opacity: 0, scale: 0.9 }}
                 whileInView={{ opacity: 1, scale: 1 }}
@@ -597,14 +668,14 @@ export function RegiaCalendar() {
             );
           })}
         </div>
-        <div className="flex items-center gap-5 mt-4 pt-3" style={{ borderTop: `1px solid ${dim(0.07)}` }}>
+        <div className="flex items-center gap-5 mt-4 pt-3" style={{ borderTop: "1px solid var(--rg-hair-2)" }}>
           {[
-            ["Booked", INK],
-            ["Held", dim(0.18)],
+            ["Booked", "var(--rg-ink)"],
+            ["Held", "var(--rg-accent-soft)"],
           ].map(([label, colour]) => (
             <span key={label} className="flex items-center gap-2">
               <span style={{ width: 8, height: 8, borderRadius: 2, background: colour }} />
-              <span className="mono-label" style={{ fontSize: "0.46rem", color: dim(0.5) }}>
+              <span className="mono-label" style={{ fontSize: "0.46rem", color: "var(--rg-ash)" }}>
                 {label}
               </span>
             </span>

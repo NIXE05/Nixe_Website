@@ -32,11 +32,11 @@ export const REGIA_HERO_LEDE =
   "Regia is the system a marriage hall actually runs on. Bookings and advances, itemised bills, the expenses against each event and the deposits that follow, all in one place, with the books reconciled as you go.";
 export const REGIA_HERO_PAD: CSSProperties = {
   paddingTop: "clamp(140px, 18vh, 210px)",
-  paddingBottom: "clamp(80px, 10vh, 120px)",
+  paddingBottom: "clamp(120px, 15vh, 170px)",
 };
 export const REGIA_HERO_GRID =
   "grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-14 lg:gap-20 items-center";
-export const REGIA_HERO_CTAS = ["Request a Demo", "What it runs"] as const;
+export const REGIA_HERO_CTAS = ["Request a Demo", "Follow a booking"] as const;
 export const REGIA_LEDGER_DIM = "Illustrative · drawn in code";
 
 function Note({ children, style }: { children: ReactNode; style?: CSSProperties }) {

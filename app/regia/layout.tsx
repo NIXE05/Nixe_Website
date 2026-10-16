@@ -1,6 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
+// Regia's set pieces. Every selector in it is scoped under
+// [data-theme="regia"], so it can never reach another route.
+import "./regia.css";
+
 export const metadata: Metadata = {
   title: "Regia · Run the venue, not the paperwork",
   description:
