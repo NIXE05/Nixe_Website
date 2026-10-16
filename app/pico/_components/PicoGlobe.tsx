@@ -29,7 +29,9 @@ import { useGlobeCanvas, type GlobeHostFrame } from "./useGlobeCanvas";
  *
  * Desktop with motion: a pinned track, the scroll drives the story (and
  * scrolling back un-draws it), with Services' grammar: rails, a cut between
- * the copy beats, arrow keys and tabs. Phones and reduced motion: no pin;
+ * the copy beats, arrow keys and tabs. Held upright (portrait, a tablet) the
+ * same stage turns: headline above, beats below, the earth between them.
+ * Phones and reduced motion: no pin;
  * the globe plays when it comes into view (one complete still under reduced
  * motion) above the beats as a list. CSS picks the layout, so there is no
  * hydration flip.
