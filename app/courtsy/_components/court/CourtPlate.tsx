@@ -149,20 +149,35 @@ function Stage({ trackRef, pressed }: { trackRef: RefObject<HTMLDivElement | nul
     const x1 = head.right - s.left;
     R.band0 = capY - 0.03 * fs;
     R.band1 = baseY + 0.03 * fs;
-    R.x0 = Math.max(copyRight + 24, w * 0.34);
-    R.x1 = x1;
-    R.y0 = head.bottom - s.top + 22;
     // The court runs on behind the word, dimmed there, as Services'
     // assemblies stand behind their titles.
     R.y1 = baseY;
     R.top = head.bottom - s.top + 14;
     R.bottom = legible;
     R.edge = x1;
-    R.compact = w < 1180 || R.bottom - R.top < 380;
-    R.ox = Math.max(0, Math.round(copyRight - 160));
     R.oy = Math.max(0, Math.round(head.bottom - s.top - 30));
     R.ob = Math.max(0, Math.round(h - (foot.top - s.top) - 6));
-    R.fadeL = 200;
+    const copyBottom = Math.max(0, ...q("[data-court-copywrap]").map((r) => r.bottom - s.top));
+    const band = copyBottom + 18;
+    if ((w < 1024 || h > w * 1.02) && capY - band > 220) {
+      // A tablet held upright, or a narrow landscape: beside the copy the
+      // court would get a third of the width. It takes the band below the
+      // copy instead, edge to edge, as Services' assemblies do there; the
+      // figure block stays where it is, top right, beside the copy.
+      R.x0 = head.left - s.left;
+      R.x1 = x1;
+      R.y0 = band;
+      R.compact = true;
+      R.ox = 0;
+      R.fadeL = 0;
+    } else {
+      R.x0 = Math.max(copyRight + 24, w * 0.34);
+      R.x1 = x1;
+      R.y0 = head.bottom - s.top + 22;
+      R.compact = w < 1180 || R.bottom - R.top < 380;
+      R.ox = Math.max(0, Math.round(copyRight - 160));
+      R.fadeL = 200;
+    }
     const css = { left: `${R.ox}px`, top: `${R.oy}px`, bottom: `${R.ob}px` };
     if (wrap.style.left !== css.left) wrap.style.left = css.left;
     if (wrap.style.top !== css.top) wrap.style.top = css.top;
