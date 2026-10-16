@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
+import "./courtsy.css";
+
 export const metadata: Metadata = {
   title: "Courtsy · Game on. Tabs settled.",
   description:
@@ -21,8 +23,10 @@ export const metadata: Metadata = {
   },
 };
 
-/** The browser chrome takes this theme's paper (--th-paper, app/globals.css). */
-export const viewport: Viewport = { themeColor: "#F2F2F7" };
+/** The browser chrome takes the ground the page opens on: Courtsy's night
+ *  (--th-night, app/globals.css), as the homepage takes NIXE's. The privacy
+ *  policy opens on paper and sets its own (privacy/layout.tsx). */
+export const viewport: Viewport = { themeColor: "#04152E" };
 
 /**
  * Every Courtsy page, its privacy policy included, wears Courtsy's theme. The

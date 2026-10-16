@@ -15,9 +15,13 @@ interface WaitlistButtonProps {
   /** "md" (default) = section CTA. "sm" = nav-pill size. */
   size?: "sm" | "md";
   /**
-   * "tone" = reads the enclosing plate's --tone-* variables, so it is ink on
-   * paper and pearl on ink with no overrides (the same rule as Button).
-   * "light" (default) = pearl bg / dark text. "dark" = ink bg / pearl text.
+   * "tone" = reads the enclosing plate's --tone-* variables, so it is the
+   * page's ink on light plates and the night's pale on dark ones, with no
+   * overrides (the same rule as Button).
+   * "light" (default) = the night's pale with the page's ink on it, for dark
+   * grounds outside a plate. "dark" = the page's ink with its paper on it.
+   * Both come from the theme (--th-*), so every product's page draws them in
+   * its own palette.
    */
   variant?: "tone" | "dark" | "light";
   className?: string;
@@ -25,9 +29,9 @@ interface WaitlistButtonProps {
 }
 
 const SKINS = {
-  tone: { bg: "var(--tone-fg, #0A0A0A)", fg: "var(--tone-bg, #FAFAF7)" },
-  dark: { bg: "var(--color-nixe-ink)", fg: "var(--color-nixe-pearl)" },
-  light: { bg: "var(--color-nixe-pearl)", fg: "var(--color-nixe-ink)" },
+  tone: { bg: "var(--tone-fg, var(--th-fg))", fg: "var(--tone-bg, var(--th-paper))" },
+  dark: { bg: "var(--th-fg)", fg: "var(--th-paper)" },
+  light: { bg: "var(--th-night-fg)", fg: "var(--th-fg)" },
 } as const;
 
 /**
@@ -186,7 +190,8 @@ function WaitlistModal({ onClose }: { onClose: () => void }) {
       aria-labelledby="waitlist-title"
       className="fixed inset-0 z-[9500] flex items-center justify-center overflow-y-auto p-5"
       style={{
-        background: "rgba(10,10,10,0.58)",
+        // The theme's own dark, so the page falls back into its night.
+        background: "color-mix(in srgb, var(--th-ink) 62%, transparent)",
         backdropFilter: "blur(8px)",
         WebkitBackdropFilter: "blur(8px)",
       }}
@@ -204,7 +209,7 @@ function WaitlistModal({ onClose }: { onClose: () => void }) {
           background: "var(--tone-bg)",
           color: "var(--tone-fg)",
           padding: "0 32px 32px",
-          boxShadow: "0 32px 80px rgba(10,10,10,0.35), 0 0 0 1px var(--tone-line)",
+          boxShadow: "0 32px 80px color-mix(in srgb, var(--shadow-tint) 35%, transparent), 0 0 0 1px var(--tone-line)",
         }}
         initial={{ opacity: 0, y: 20, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}

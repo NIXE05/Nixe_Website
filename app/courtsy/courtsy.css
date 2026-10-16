@@ -1,0 +1,307 @@
+/* courtsy: owned by app/courtsy/**. Imported by app/courtsy/layout.tsx.
+
+   Every selector is scoped under [data-theme="courtsy"], the route's theme
+   marker, so nothing here can reach another page even after a client-side
+   navigation has loaded it. Colours are mixed from the theme primitives
+   (--th-*, globals.css "Courtsy"), never written out. */
+
+/* ═════════════════════════════════════════════════════════════
+   GIANT DRAFTED TITLES, in Courtsy's light
+   services.css draws them in NIXE's blueprint blue from literals; on this
+   route the glow, the plotter head and the guides take system blue and the
+   night's own pale instead.
+   ═════════════════════════════════════════════════════════════ */
+[data-theme="courtsy"] .gt-ink {
+  text-shadow:
+    0 0 1px color-mix(in srgb, var(--th-night-fg) 40%, transparent),
+    0 0 0.12em color-mix(in srgb, var(--th-schem-lit) 34%, transparent);
+}
+[data-theme="courtsy"] .gt-outline {
+  -webkit-text-stroke: 1.5px color-mix(in srgb, var(--th-schem-lit) 70%, var(--th-night-fg));
+  filter:
+    drop-shadow(0 0 5px color-mix(in srgb, var(--th-schem-lit) 95%, transparent))
+    drop-shadow(0 0 18px color-mix(in srgb, var(--th-schem-lit) 55%, transparent));
+}
+[data-theme="courtsy"] .gt-head {
+  background: linear-gradient(to bottom, transparent, var(--th-night-fg) 16%, var(--th-night-fg) 84%, transparent);
+  box-shadow:
+    0 0 8px 1px color-mix(in srgb, var(--th-schem-lit) 90%, transparent),
+    0 0 30px 6px color-mix(in srgb, var(--th-schem-lit) 45%, transparent);
+}
+[data-theme="courtsy"] .gt-nib {
+  background: var(--th-night-fg);
+  box-shadow:
+    0 0 10px 3px color-mix(in srgb, var(--th-schem-lit) 95%, transparent),
+    0 0 34px 10px color-mix(in srgb, var(--th-schem-lit) 50%, transparent);
+}
+[data-theme="courtsy"] .gt-g {
+  box-shadow: 0 0 8px color-mix(in srgb, var(--th-schem-lit) 70%, transparent);
+}
+
+/* ═════════════════════════════════════════════════════════════
+   02 · THE COURT (court/CourtPlate.tsx)
+   ═════════════════════════════════════════════════════════════ */
+[data-theme="courtsy"] .court-plate {
+  overflow: clip;
+}
+/* `clip`, never hidden: no scroll container for sticky to trip on. Vertical
+   drags and pinch stay the page's. */
+[data-theme="courtsy"] .court-stage {
+  overflow: clip;
+  touch-action: pan-y pinch-zoom;
+}
+
+/* Floodlight over the court, a glow along the floor under the title, a
+   vignette, and the construction grid fading out from the court. Static:
+   rasterised once. */
+[data-theme="courtsy"] .court-atmos {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 42% 46% at 66% 46%, color-mix(in srgb, var(--th-schem-lit) 15%, transparent), transparent 72%),
+    radial-gradient(ellipse 20% 24% at 64% 44%, color-mix(in srgb, var(--th-schem-lit) 9%, transparent), transparent 70%),
+    radial-gradient(ellipse 80% 22% at 50% 100%, color-mix(in srgb, var(--th-schem-lit) 10%, transparent), transparent 75%),
+    radial-gradient(ellipse 120% 95% at 55% 50%, transparent 58%, color-mix(in srgb, var(--th-night) 55%, black) 100%);
+}
+[data-theme="courtsy"] .court-atmos::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--th-schem-lit) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--th-schem-lit) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(color-mix(in srgb, var(--th-schem-lit) 3.2%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--th-schem-lit) 3.2%, transparent) 1px, transparent 1px);
+  background-size: 200px 200px, 200px 200px, 40px 40px, 40px 40px;
+  background-position: center center;
+  -webkit-mask-image: radial-gradient(ellipse 70% 72% at 62% 46%, #000 20%, transparent 88%);
+  mask-image: radial-gradient(ellipse 70% 72% at 62% 46%, #000 20%, transparent 88%);
+}
+
+/* The scene's canvas pair: crisp lines over a quarter-resolution glow the
+   compositor upscales into bloom. The stage positions the wrap (left, top,
+   bottom) to the part of the plate the court uses. */
+[data-theme="courtsy"] .court-scene {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+[data-theme="courtsy"] .court-scene canvas,
+[data-theme="courtsy"] .court-beat canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+[data-theme="courtsy"] .court-beat {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1.04;
+  touch-action: pan-y pinch-zoom;
+}
+[data-theme="courtsy"] .court-beat-bleed {
+  background: radial-gradient(ellipse 60% 55% at 50% 50%, color-mix(in srgb, var(--th-schem-lit) 14%, transparent), transparent 72%);
+}
+[data-theme="courtsy"] .court-mobile {
+  overflow-x: clip;
+}
+
+/* ─── Copy ─── */
+[data-theme="courtsy"] .court-copy {
+  max-width: min(29rem, 34vw);
+}
+[data-theme="courtsy"] .court-num {
+  color: var(--schem);
+}
+[data-theme="courtsy"] .court-lede {
+  font-size: clamp(1.25rem, 1.85vw, 1.75rem);
+  font-weight: 500;
+  line-height: 1.28;
+  letter-spacing: -0.012em;
+  color: var(--tone-fg);
+  max-width: 24ch;
+}
+[data-theme="courtsy"] .court-body {
+  font-size: 0.98rem;
+  line-height: 1.65;
+  color: var(--tone-fg-2);
+  max-width: 44ch;
+}
+[data-theme="courtsy"] .court-tag {
+  color: var(--tone-fg-2);
+  border: 1px solid var(--tone-line);
+  background: color-mix(in srgb, var(--tone-bg) 62%, transparent);
+}
+@media (max-width: 1023px) {
+  [data-theme="courtsy"] .court-copy {
+    max-width: 24rem;
+  }
+}
+/* Short screens: copy, court and title share one viewport. */
+@media (min-width: 768px) and (max-height: 780px) {
+  [data-theme="courtsy"] .court-lede {
+    font-size: clamp(1.1rem, 1.5vw, 1.4rem);
+  }
+  [data-theme="courtsy"] .court-body {
+    font-size: 0.9rem;
+    line-height: 1.55;
+  }
+  [data-theme="courtsy"] .court-stage .gt-dim {
+    display: none;
+  }
+}
+
+/* ─── Rails ─── */
+[data-theme="courtsy"] .court-tab-dash {
+  background: var(--tone-fg-4);
+  transition: width 0.5s var(--ease-out), background-color 0.4s, box-shadow 0.4s;
+}
+[data-theme="courtsy"] .court-tab[aria-selected="true"] .court-tab-dash {
+  background: var(--schem);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--th-schem-lit) 85%, transparent);
+}
+[data-theme="courtsy"] .court-tab:hover .court-tab-dash {
+  background: var(--tone-fg-2);
+}
+[data-theme="courtsy"] .court-tab[aria-selected="true"]:hover .court-tab-dash {
+  background: var(--th-night-fg);
+}
+[data-theme="courtsy"] .court-rail-fill {
+  background: var(--schem);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--th-schem-lit) 80%, transparent);
+}
+[data-theme="courtsy"] .court-next {
+  color: var(--tone-fg-3);
+  transition: color 0.3s;
+}
+[data-theme="courtsy"] .court-next:hover {
+  color: var(--tone-fg);
+}
+
+/* ═════════════════════════════════════════════════════════════
+   THE HERO (CourtsyHero.tsx), on deep court
+   ═════════════════════════════════════════════════════════════ */
+[data-theme="courtsy"] .courtsy-hero {
+  overflow: clip;
+  min-height: 100svh;
+}
+/* Floodlight over the court behind the phone, a wash along the floor, and
+   the night closing in at the edges. Static: painted once. */
+[data-theme="courtsy"] .courtsy-hero-atmos {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 34% 48% at 74% 46%, color-mix(in srgb, var(--th-schem-lit) 17%, transparent), transparent 72%),
+    radial-gradient(ellipse 60% 30% at 62% 92%, color-mix(in srgb, var(--th-schem-lit) 11%, transparent), transparent 74%),
+    radial-gradient(ellipse 120% 100% at 60% 50%, transparent 55%, color-mix(in srgb, var(--th-night) 55%, black) 100%);
+}
+[data-theme="courtsy"] .courtsy-hero-court {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+[data-theme="courtsy"] .courtsy-hero-court canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+/* Keeps the copy legible where the court runs under it. */
+[data-theme="courtsy"] .courtsy-hero-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg,
+      color-mix(in srgb, var(--tone-bg) 86%, transparent) 0%,
+      color-mix(in srgb, var(--tone-bg) 68%, transparent) 36%,
+      color-mix(in srgb, var(--tone-bg) 30%, transparent) 50%,
+      transparent 60%),
+    linear-gradient(0deg, color-mix(in srgb, var(--tone-bg) 50%, transparent) 0%, transparent 22%);
+}
+@media (max-width: 1023px) {
+  [data-theme="courtsy"] .courtsy-hero-veil {
+    background:
+      linear-gradient(180deg,
+        color-mix(in srgb, var(--tone-bg) 82%, transparent) 0%,
+        color-mix(in srgb, var(--tone-bg) 70%, transparent) 46%,
+        transparent 62%);
+  }
+}
+/* "How it works": the plotter head on the line through the four stops. */
+[data-theme="courtsy"] .courtsy-step-head {
+  position: absolute;
+  right: -4px;
+  top: -4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--schem);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--schem) 14%, transparent);
+}
+[data-theme="courtsy"] .courtsy-step-head::before,
+[data-theme="courtsy"] .courtsy-step-head::after {
+  content: "";
+  position: absolute;
+  background: var(--schem);
+}
+[data-theme="courtsy"] .courtsy-step-head::before {
+  left: 4px;
+  top: -9px;
+  width: 1px;
+  height: 27px;
+}
+[data-theme="courtsy"] .courtsy-step-head::after {
+  top: 4px;
+  left: -9px;
+  height: 1px;
+  width: 27px;
+}
+
+[data-theme="courtsy"] .courtsy-hero-h1 {
+  text-shadow: 0 0 42px color-mix(in srgb, var(--th-schem-lit) 24%, transparent);
+}
+/* The small type over the court: a halo of the night round each glyph, so a
+   court line crossing a word dims where the letters are and carries on
+   between the lines. Rasterised once; the text never moves after it lands. */
+[data-theme="courtsy"] .courtsy-hero-quiet {
+  text-shadow:
+    0 0 6px var(--tone-bg),
+    0 0 14px var(--tone-bg),
+    0 0 24px color-mix(in srgb, var(--tone-bg) 70%, transparent);
+}
+
+/* ═════════════════════════════════════════════════════════════
+   01 · FEATURES: the detail views (FeatureDetails.tsx)
+   ═════════════════════════════════════════════════════════════ */
+/* The plotter head riding the wipe's edge: a hairline with a nib. */
+[data-theme="courtsy"] .courtsy-detail-head {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  right: 0;
+  width: 1px;
+  background: var(--schem);
+  box-shadow: 0 0 0 2px var(--schem-4), 0 0 14px 1px var(--schem-3);
+}
+[data-theme="courtsy"] .courtsy-detail-head::after {
+  content: "";
+  position: absolute;
+  left: -3px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -3.5px;
+  border-radius: 50%;
+  background: var(--schem);
+  box-shadow: 0 0 0 3px var(--schem-4);
+}

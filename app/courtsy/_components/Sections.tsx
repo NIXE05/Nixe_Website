@@ -25,6 +25,7 @@ import {
   STEPS_KICKER,
 } from "./content";
 import { CourtsyWordmark } from "./CourtsyWordmark";
+import { FeatureDetail } from "./FeatureDetails";
 import { PhoneShot, SHOT_RATIO } from "./Phone";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -60,7 +61,7 @@ function Rule({ delay = 0, className }: { delay?: number; className?: string }) 
 
 export function Features() {
   return (
-    <Plate id="features" tone="bone" index="01">
+    <Plate id="features" tone="paper" index="01">
       <PlateInner>
         <SectionHead
           index="01"
@@ -70,7 +71,11 @@ export function Features() {
           className="mb-14 md:mb-20"
         />
 
-        <div className="grid grid-cols-1 gap-x-10 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
+        {/* A sheet of details: each feature drawn as the part of the app
+            that does it (FeatureDetails.tsx), its caption carrying the
+            feature's number. Two to a row until xl, where three still leave
+            each drawing legible. */}
+        <div className="grid grid-cols-1 gap-x-10 gap-y-16 md:grid-cols-2 xl:grid-cols-3">
           {FEATURES.map((f, i) => (
             <motion.article
               key={f.num}
@@ -81,9 +86,9 @@ export function Features() {
               transition={{ duration: 0.7, delay: (i % 3) * 0.08, ease: EASE }}
             >
               <Rule delay={(i % 3) * 0.08} />
-              <div className="mono-label mb-5" style={{ color: "var(--tone-fg-4)", fontSize: "0.58rem" }}>
-                {f.num} / Feature
-              </div>
+              {/* Plotted left to right along a row, the second row after the
+                  first when a tall screen shows both at once. */}
+              <FeatureDetail index={i} delay={0.2 + (i % 3) * 0.12 + Math.floor(i / 3) * 0.22} />
               <h3
                 className="mb-4"
                 style={{
@@ -119,11 +124,11 @@ export function Screens() {
   useEffect(() => setMounted(true), []);
 
   return (
-    <Plate id="screens" tone="ink" index="02" className="overflow-hidden">
+    <Plate id="screens" tone="bone" index="03" className="overflow-hidden">
       <div aria-hidden className="blueprint-dot pointer-events-none absolute inset-0" />
       <PlateInner className="relative z-10">
         <SectionHead
-          index="02"
+          index="03"
           label="In the app"
           headline={["Five taps to", "match day."]}
           kicker={SCREENS_KICKER}
@@ -160,7 +165,7 @@ export function Screens() {
                     <PhoneShot
                       src={s.src}
                       alt={s.alt}
-                      onInk
+                      ground="paper"
                       load={i === 0 ? "echo" : "lazy"}
                       sizes="(max-width: 640px) 43vw, (max-width: 1024px) 29vw, 228px"
                     />
@@ -240,7 +245,7 @@ function Lightbox({
       aria-label="Courtsy screenshots"
       className="plate-paper fixed inset-0 z-[9500] flex flex-col"
       style={{
-        background: "rgba(250,250,247,0.97)",
+        background: "color-mix(in srgb, var(--th-paper) 97%, transparent)",
         backdropFilter: "blur(20px)",
         WebkitBackdropFilter: "blur(20px)",
         color: "var(--tone-fg)",
@@ -330,10 +335,10 @@ function Lightbox({
 
 export function HowItWorks() {
   return (
-    <Plate id="how" tone="paper" index="03">
+    <Plate id="how" tone="paper" index="04">
       <PlateInner>
         <SectionHead
-          index="03"
+          index="04"
           label="How it works"
           headline={["From booking to", "bragging rights."]}
           kicker={STEPS_KICKER}
@@ -351,6 +356,20 @@ export function HowItWorks() {
             viewport={SEEN}
             transition={{ duration: 1.5, ease: DRAW }}
           />
+          {/* The plotter head riding the line's end as it draws: a full-width
+              slider carrying the head at its right edge, so it moves by
+              transform alone and lands exactly where the line stops. */}
+          <motion.span
+            aria-hidden
+            className="pointer-events-none absolute left-0 right-0 hidden md:block"
+            style={{ top: 5, height: 0 }}
+            initial={{ x: "-100%", opacity: 0 }}
+            whileInView={{ x: "0%", opacity: [0, 1, 1, 0] }}
+            viewport={SEEN}
+            transition={{ x: { duration: 1.5, ease: DRAW }, opacity: { duration: 1.5, times: [0, 0.04, 0.8, 1] } }}
+          >
+            <span className="courtsy-step-head" />
+          </motion.span>
           {STEPS.map((s, i) => (
             <motion.li
               key={s.num}
@@ -406,6 +425,30 @@ export function HowItWorks() {
 
 /* ─── 04 · Download ─── */
 
+/** Drafting corner marks at the four corners of the parent box, in the
+ *  drawing colour, as the hero's frame carries. */
+function SheetCorners() {
+  const at = ["left-0 top-0", "right-0 top-0 rotate-90", "right-0 bottom-0 rotate-180", "left-0 bottom-0 -rotate-90"];
+  return (
+    <>
+      {at.map((pos) => (
+        <svg
+          key={pos}
+          aria-hidden
+          className={`pointer-events-none absolute ${pos}`}
+          width="14"
+          height="14"
+          viewBox="0 0 14 14"
+          fill="none"
+          style={{ color: "var(--schem-2)" }}
+        >
+          <path d="M0.5 13V0.5H13" stroke="currentColor" strokeWidth="1" />
+        </svg>
+      ))}
+    </>
+  );
+}
+
 const SPECS = [
   ["Platform", "iOS 26+"],
   ["Price", META[2].label],
@@ -415,11 +458,11 @@ const SPECS = [
 
 export function Download() {
   return (
-    <Plate id="download" tone="ink" index="04" className="overflow-hidden">
+    <Plate id="download" tone="ink" index="05" className="overflow-hidden">
       <div aria-hidden className="blueprint-dot pointer-events-none absolute inset-0" />
       <PlateInner className="relative z-10">
         <SectionHead
-          index="04"
+          index="05"
           label="Download"
           headline={["Get Courtsy", "for iOS."]}
           kicker={DOWNLOAD_NOTE}
@@ -445,12 +488,14 @@ export function Download() {
 
           <motion.dl
             className="relative m-0 grid grid-cols-1 gap-x-8 gap-y-6 p-7 sm:grid-cols-2"
-            style={{ border: "1px solid var(--tone-line)" }}
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-60px" }}
             transition={{ duration: 0.8, delay: 0.1, ease: EASE }}
           >
+            {/* A datasheet on a drawing: its extent marked at the corners, not
+                boxed in a hairline. */}
+            <SheetCorners />
             {SPECS.map(([k, v]) => (
               <div key={k} className="flex flex-col gap-1.5">
                 <dt className="mono-label" style={{ color: "var(--tone-fg-4)", fontSize: "0.55rem" }}>
@@ -479,7 +524,7 @@ export function ProductRow() {
           style={{ borderTop: "1px solid var(--tone-line)" }}
         >
           <a href="#top" aria-label="Courtsy, back to top" className="block">
-            <CourtsyWordmark height={18} onInk echo />
+            <CourtsyWordmark height={18} echo />
           </a>
           <span className="mono-label" style={{ color: "var(--tone-fg-3)" }}>
             A NIXE product · iOS 26+

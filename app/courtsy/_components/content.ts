@@ -111,4 +111,67 @@ export const STEPS_KICKER =
 
 export const DOWNLOAD_NOTE = "Free during beta. iOS 26+.";
 
+/**
+ * 02 · The court: the signature scene (court/scene.ts). The first three beats
+ * are the three courts the app logs, set out and drawn to their governing
+ * bodies' dimensions (court/spec.ts lists the documents: BWF Law 1 and
+ * Diagram A, ITF Rule 1 and Appendix X, World Squash 4.01 and 5.00); the last
+ * two are the page's own feature copy. "Over three times" is 260.76 m²
+ * against 81.74 m²; squash's 62.40 m² is the smallest floor of the three.
+ *
+ * `em` is each title's advance width in ems (Plus Jakarta Sans 800, uppercase,
+ * -0.04em), measured in the browser, which lets GiantTitle fit it in CSS.
+ */
+export const COURT = {
+  label: "The court",
+  note: "Three courts, one scale. Every line to regulation.",
+  beats: [
+    {
+      title: "Badminton",
+      em: 5.884,
+      tab: "Badminton",
+      dim: "01 · BADMINTON · 13.40 × 6.10 M · BWF LAW 1",
+      lede: "13.40 × 6.10 m. One court for singles and doubles.",
+      body: "Set out by its diagonals, 14.723 m each, then plotted to the BWF's Laws line by line: the short service line 1.98 m from the net, the long service line for doubles 0.76 m inside the back. The posts stand on the doubles side lines, 1.55 m tall.",
+      tags: ["Singles 5.18 m", "Net 1.524 m", "BWF Law 1"],
+    },
+    {
+      title: "Tennis",
+      em: 3.319,
+      tab: "Tennis",
+      dim: "02 · TENNIS · 23.77 × 10.97 M · ITF RULE 1",
+      lede: "23.77 × 10.97 m. Over three times the floor, at the same scale.",
+      body: "Set out as the ITF's Appendix X has it: the net's line first, then two tapes pegged on it and pulled taut to 16.18 m and 11.89 m, meeting at each corner. Measured to the outside of the lines, with servicelines 6.40 m either side of the net.",
+      tags: ["Singles 8.23 m", "Net 0.914 m", "ITF Rule 1"],
+    },
+    {
+      title: "Squash",
+      em: 4.09,
+      tab: "Squash",
+      dim: "03 · SQUASH · 9.75 × 6.40 M · WORLD SQUASH",
+      lede: "9.75 × 6.40 m, and the walls are in play.",
+      body: "World Squash's singles court: the short line 4.26 m from the back wall, service boxes 1.60 m square, and lines up the walls. The tin at 0.48 m, the service line at 1.78 m, the front wall line at 4.57 m, falling to 2.13 m at the back.",
+      tags: ["Smallest floor", "Four walls", "World Squash"],
+    },
+    {
+      title: "Game on.",
+      em: 4.915,
+      tab: "The match",
+      dim: "04 · TAP A SCORE · ONE PER TEAM",
+      lede: FEATURES[1].title,
+      body: FEATURES[1].desc,
+      tags: ["Singles", "Doubles", "Mixed"],
+    },
+    {
+      title: "Tabs settled.",
+      em: 6.854,
+      tab: "The split",
+      dim: "05 · EQUAL · SHARES · % · CUSTOM",
+      lede: FEATURES[2].title,
+      body: FEATURES[2].desc,
+      tags: ["Equal", "Shares", "%", "Custom"],
+    },
+  ],
+} as const;
+
 export const CONTACT = "nixe.cxt@gmail.com";
