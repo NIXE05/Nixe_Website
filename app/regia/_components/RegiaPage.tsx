@@ -13,6 +13,7 @@ import { SmoothScroll } from "@/components/SmoothScroll";
 
 import { DatesDrawing } from "./DatesDrawing";
 import { HallPlate } from "./hall/HallPlate";
+import { ScaleDrawing } from "./ScaleDrawing";
 import { RegiaHero } from "./RegiaHero";
 import { RegiaNav, RegiaWordmark } from "./RegiaNav";
 
@@ -286,6 +287,8 @@ function RegiaNext() {
           kicker="Regia is being taken from a system that runs one venue to a product that runs many."
           className="mb-14 md:mb-20"
         />
+
+        <ScaleDrawing />
 
         <div className="flex flex-col">
           {NEXT_UP.map((n, i) => (
