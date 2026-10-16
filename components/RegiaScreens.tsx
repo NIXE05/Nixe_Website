@@ -321,7 +321,7 @@ export function BookingLedgerDrawing() {
           which no single screen shows. On lg+ the floor under the ledger's
           foot belongs to the /regia hero's month, so the model sits up here. */}
       <div
-        className="absolute left-0 right-0 hidden flex-col items-start gap-2 lg:flex"
+        className="rg-ledger-notes-above absolute left-0 right-0 hidden flex-col items-start gap-2 lg:flex"
         style={{ bottom: "calc(100% + 44px)" }}
       >
         <span className="schem-label" style={{ fontSize: "0.5rem", opacity: 0.8 }}>
