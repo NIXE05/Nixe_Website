@@ -442,11 +442,14 @@ function GlobeStage() {
           </div>
         </div>
 
-        {/* Copy column: the headline holds, the beats cut */}
-        <div className="relative z-[3] flex-1 px-6 md:px-10">
+        {/* Copy column: the headline holds, the beats cut. The row spans the
+            stage above the globe's grab, so it lets the pointer through and
+            only the words take it back (the headline, and the beat on show,
+            BeatPanel); otherwise the globe could not be taken in hand. */}
+        <div className="pointer-events-none relative z-[3] flex-1 px-6 md:px-10">
           <div className="relative mx-auto h-full max-w-[1440px]">
             <div data-pk-copy className="pk-globe-copy absolute left-0 top-[5vh] bottom-0">
-              <DraftHeadline as="h2" lines={HEADLINE} lh={0.95} className="pk-globe-h uppercase" style={{ color: "var(--tone-fg)" }} />
+              <DraftHeadline as="h2" lines={HEADLINE} lh={0.95} className="pk-globe-h pointer-events-auto uppercase" style={{ color: "var(--tone-fg)" }} />
               <div data-pk-beats className="pk-globe-beats relative mt-[4.5vh]">
                 {BEAT_COPY.map((_, i) => (
                   <BeatPanel key={i} i={i} progress={storyP} active={active === i} />

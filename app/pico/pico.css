@@ -1579,3 +1579,32 @@ html.xray [data-theme="pico"] :is(.pk-dusk, .pk-night-atmos) { visibility: hidde
 /* X-ray: the sheet is construction already; its ground gives way. */
 html.xray [data-theme="pico"] :is(.pk-ds, .pk-ds-cell) { background: transparent; }
 html.xray [data-theme="pico"] .pk-ds-grid { background: var(--xr-line-2); }
+
+/* ═════════════════════════════════════════════════════════════
+   07 · PLANNED, NOT SHIPPED (PicoNext in app/pico/page.tsx)
+   Everything on the site exists twice, as a drawing and as the finished
+   thing; what is not built yet exists only as the drawing. So these rows
+   are drawn and never inked: dashed rules, the number in a dashed
+   balloon, the title in the drawing's colour.
+   ═════════════════════════════════════════════════════════════ */
+[data-theme="pico"] .pk-next-row,
+[data-theme="pico"] .pk-next-end {
+  border-top: 1px dashed var(--schem-2);
+}
+[data-theme="pico"] .pk-next-n {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px dashed var(--schem-2);
+  border-radius: 50%;
+  font-size: 0.58rem;
+  letter-spacing: 0.04em;
+  color: var(--schem);
+}
+[data-theme="pico"] .pk-next-title { color: var(--schem); }
+[data-theme="pico"] .pk-next-tag {
+  margin-top: 12px;
+  font-size: 0.54rem;
+  color: var(--tone-fg-4);
+}

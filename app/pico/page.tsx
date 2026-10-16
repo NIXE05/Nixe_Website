@@ -922,38 +922,41 @@ function PicoNext() {
           className="mb-14 md:mb-20"
         />
 
+        {/* What is not built yet exists only as a drawing, so it is drawn
+            rather than inked (pico.css, "07"): dashed rules, the number in a
+            dashed balloon, the title in the drawing's colour. */}
         <div className="flex flex-col">
           {NEXT_UP.map((n, i) => (
             <motion.div
               key={n.num}
-              className="grid grid-cols-1 items-baseline gap-6 py-9 md:grid-cols-[auto_1fr_1.4fr] md:gap-12"
-              style={{ borderTop: "1px solid var(--tone-line)" }}
+              className="pk-next-row grid grid-cols-1 items-baseline gap-6 py-9 md:grid-cols-[auto_1fr_1.4fr] md:gap-12"
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-50px" }}
               transition={{ duration: 0.6, delay: i * 0.09, ease: EASE }}
             >
-              <span className="mono-label" style={{ color: "var(--tone-fg-4)", fontSize: "0.58rem" }}>
-                {n.num}
-              </span>
-              <h3
-                style={{
-                  fontFamily: "var(--font-jakarta), system-ui, sans-serif",
-                  fontSize: "clamp(1.2rem, 2vw, 1.7rem)",
-                  fontWeight: 800,
-                  letterSpacing: "-0.025em",
-                  lineHeight: 1.08,
-                  color: "var(--tone-fg)",
-                }}
-              >
-                {n.title}
-              </h3>
+              <span className="pk-next-n mono-label">{n.num}</span>
+              <div>
+                <h3
+                  className="pk-next-title"
+                  style={{
+                    fontFamily: "var(--font-jakarta), system-ui, sans-serif",
+                    fontSize: "clamp(1.2rem, 2vw, 1.7rem)",
+                    fontWeight: 800,
+                    letterSpacing: "-0.025em",
+                    lineHeight: 1.08,
+                  }}
+                >
+                  {n.title}
+                </h3>
+                <div className="pk-next-tag mono-label">Planned · not in the beta</div>
+              </div>
               <p className="leading-relaxed" style={{ fontSize: "0.98rem", color: "var(--tone-fg-2)" }}>
                 {n.body}
               </p>
             </motion.div>
           ))}
-          <div style={{ borderTop: "1px solid var(--tone-line)" }} />
+          <div className="pk-next-end" />
         </div>
       </PlateInner>
     </Plate>
