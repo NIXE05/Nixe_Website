@@ -59,10 +59,10 @@ export const PICO_HERO = {
 
 /* ─── Interface regions, as % of the phone (measured off the captures) ─── */
 
-type Box = { x: number; y: number; w: number; h: number; r?: number | string };
+export type Box = { x: number; y: number; w: number; h: number; r?: number | string };
 type Label = { x: number; y: number; t: string; right?: boolean };
 
-const HOME_UI: Box[] = [
+export const HOME_UI: Box[] = [
   { x: 36.3, y: 8.6, w: 28, h: 2.4, r: 4 }, // ledger picker
   { x: 24.2, y: 13.7, w: 51.6, h: 4.3, r: 999 }, // month pill
   { x: 4, y: 21.7, w: 91.7, h: 20.9, r: 14 }, // left to spend
@@ -80,7 +80,7 @@ const HOME_LABELS: Label[] = [
   { x: 4, y: 67.5, t: "Upcoming bills" },
 ];
 
-const WALLET_UI: Box[] = [
+export const WALLET_UI: Box[] = [
   { x: 70.8, y: 7.1, w: 24.9, h: 4.9, r: 999 }, // + account
   { x: 4, y: 14.1, w: 38, h: 3.9, r: 3 }, // title
   { x: 76.4, y: 20.3, w: 19.3, h: 2.6, r: 999 }, // ledger filter

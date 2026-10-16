@@ -1,0 +1,560 @@
+/* pico: owned by app/pico/** (imported by app/pico/layout.tsx).
+
+   Every selector is scoped under [data-theme="pico"], the route's theme
+   marker, so nothing here reaches another page. Colours come from the tone
+   variables and the --th-* primitives (Pico's: teal drawing on true black),
+   never literals. Classes are prefixed pk-, so the privacy policy (which
+   shares the marker) is untouched unless it opts in.
+   ───────────────────────────────────────────────────────────────────── */
+
+/* ═════════════════════════════════════════════════════════════
+   04 · THE GLOBE (app/pico/_components/PicoGlobe.tsx)
+   ═════════════════════════════════════════════════════════════ */
+
+[data-theme="pico"] .pk-globe {
+  /* clip, never hidden: the stage inside is sticky. */
+  overflow: clip;
+}
+
+/* The pinned track on desktop with motion; the stacked globe otherwise.
+   CSS decides, so the server and the first client render agree. */
+[data-theme="pico"] .pk-globe-track { display: none; }
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  [data-theme="pico"] .pk-globe-track { display: block; }
+  [data-theme="pico"] .pk-globe-stack { display: none; }
+}
+
+[data-theme="pico"] .pk-globe-stage {
+  overflow: clip;
+  min-height: 620px;
+}
+
+/* Atmosphere: a light source behind the globe, a vignette, and the
+   construction grid fading out from it. Static: rasterised once. */
+[data-theme="pico"] .pk-globe-atmos {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle calc(var(--gr, 300px) * 1.75) at var(--gx, 62%) var(--gy, 50%),
+      color-mix(in srgb, var(--th-schem-lit) 13%, transparent),
+      transparent 70%),
+    radial-gradient(ellipse 120% 95% at 55% 50%, transparent 58%, color-mix(in srgb, var(--th-night) 75%, transparent) 100%);
+}
+[data-theme="pico"] .pk-globe-atmos::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--th-schem-lit) 8%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--th-schem-lit) 8%, transparent) 1px, transparent 1px),
+    linear-gradient(color-mix(in srgb, var(--th-schem-lit) 3.5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--th-schem-lit) 3.5%, transparent) 1px, transparent 1px);
+  background-size: 200px 200px, 200px 200px, 40px 40px, 40px 40px;
+  background-position: var(--gx, 50%) var(--gy, 50%);
+  -webkit-mask-image: radial-gradient(circle calc(var(--gr, 300px) * 2.2) at var(--gx, 62%) var(--gy, 50%), #000 30%, transparent 90%);
+  mask-image: radial-gradient(circle calc(var(--gr, 300px) * 2.2) at var(--gx, 62%) var(--gy, 50%), #000 30%, transparent 90%);
+}
+
+/* The sphere's body: what makes the drawing a solid, lit from the upper
+   left, with the night's dark on its far limb. It covers the grid behind
+   it. Placed by the host (--gx, --gy, --gr), once per resize. */
+[data-theme="pico"] .pk-globe-body,
+[data-theme="pico"] .pk-globe-grab {
+  position: absolute;
+  left: calc(var(--gx, 60%) - var(--gr, 300px));
+  top: calc(var(--gy, 50%) - var(--gr, 300px));
+  width: calc(var(--gr, 300px) * 2);
+  height: calc(var(--gr, 300px) * 2);
+  border-radius: 50%;
+}
+[data-theme="pico"] .pk-globe-body {
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 34% 28%,
+      color-mix(in srgb, var(--th-schem-lit) 15%, var(--th-night)) 0%,
+      color-mix(in srgb, var(--th-schem-lit) 6%, var(--th-night)) 38%,
+      var(--th-night) 74%);
+  box-shadow:
+    inset -18px -24px 60px color-mix(in srgb, var(--th-night) 80%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--th-schem-lit) 18%, transparent);
+}
+[data-theme="pico"] .pk-globe-grab {
+  z-index: 2;
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+}
+[data-theme="pico"] .pk-globe-grab.is-grabbing { cursor: grabbing; }
+
+[data-theme="pico"] .pk-globe-canvas {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  left: 26%;
+  z-index: 1;
+  pointer-events: none;
+}
+[data-theme="pico"] .pk-globe-canvas canvas,
+[data-theme="pico"] .pk-globe-inview-box canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Copy */
+[data-theme="pico"] .pk-globe-copy { width: min(30rem, 34vw); }
+[data-theme="pico"] .pk-globe-h {
+  font-family: var(--font-jakarta), system-ui, sans-serif;
+  font-size: clamp(2.1rem, 3.6vw, 3.7rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  text-shadow: 0 0 42px color-mix(in srgb, var(--th-schem-lit) 20%, transparent);
+}
+[data-theme="pico"] .pk-beat-num { color: var(--schem); }
+[data-theme="pico"] .pk-beat-lede {
+  font-size: clamp(1.2rem, 1.7vw, 1.6rem);
+  font-weight: 500;
+  line-height: 1.28;
+  letter-spacing: -0.012em;
+  color: var(--tone-fg);
+  max-width: 24ch;
+}
+[data-theme="pico"] .pk-beat-body {
+  font-size: 0.97rem;
+  line-height: 1.65;
+  color: var(--tone-fg-2);
+  max-width: 44ch;
+}
+[data-theme="pico"] .pk-beat-tag {
+  color: var(--tone-fg-2);
+  border: 1px solid var(--tone-line);
+  background: color-mix(in srgb, var(--tone-bg) 62%, transparent);
+  font-size: 0.58rem;
+}
+@media (min-width: 768px) and (max-height: 780px) {
+  [data-theme="pico"] .pk-beat-lede { font-size: clamp(1.05rem, 1.4vw, 1.3rem); }
+  [data-theme="pico"] .pk-beat-body { font-size: 0.88rem; line-height: 1.55; }
+  [data-theme="pico"] .pk-globe-h { font-size: clamp(1.8rem, 3vw, 2.8rem); }
+}
+
+/* Rails */
+[data-theme="pico"] .pk-tab-dash {
+  background: var(--tone-fg-4);
+  transition: width 0.5s var(--ease-out), background-color 0.4s, box-shadow 0.4s;
+}
+[data-theme="pico"] .pk-tab[aria-selected="true"] .pk-tab-dash {
+  background: var(--schem);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--th-schem-lit) 85%, transparent);
+}
+[data-theme="pico"] .pk-tab:hover .pk-tab-dash { background: var(--tone-fg-2); }
+[data-theme="pico"] .pk-tab[aria-selected="true"]:hover .pk-tab-dash { background: var(--tone-fg); }
+[data-theme="pico"] .pk-rail-fill {
+  background: var(--schem);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--th-schem-lit) 80%, transparent);
+}
+[data-theme="pico"] .pk-next {
+  color: var(--tone-fg-3);
+  transition: color 0.3s;
+}
+[data-theme="pico"] .pk-next:hover { color: var(--tone-fg); }
+
+[data-theme="pico"] .pk-hint-touch { display: none; }
+@media not all and (hover: hover) and (pointer: fine) {
+  [data-theme="pico"] .pk-hint-fine { display: none; }
+  [data-theme="pico"] .pk-hint-touch { display: inline; }
+}
+
+/* The globe in view (phones, reduced motion): a square, full bleed. */
+[data-theme="pico"] .pk-globe-inview {
+  width: 100%;
+  max-width: 720px;
+  margin-inline: auto;
+  aspect-ratio: 1 / 1;
+  background: radial-gradient(circle at 47% 50%, color-mix(in srgb, var(--th-schem-lit) 12%, transparent), transparent 62%);
+}
+[data-theme="pico"] .pk-globe-inview-body {
+  position: absolute;
+  left: 7%;
+  top: 10%;
+  width: 80%;
+  height: 80%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 28%,
+      color-mix(in srgb, var(--th-schem-lit) 15%, var(--th-night)) 0%,
+      color-mix(in srgb, var(--th-schem-lit) 6%, var(--th-night)) 38%,
+      var(--th-night) 74%);
+}
+[data-theme="pico"] .pk-globe-inview-box {
+  position: absolute;
+  inset: 0;
+  touch-action: pan-y pinch-zoom;
+}
+
+/* X-ray: the canvas redraws itself as construction (it listens for the
+   switch); its painted body and atmosphere give way to the sheet. */
+html.xray [data-theme="pico"] .pk-globe-atmos { visibility: hidden; }
+html.xray [data-theme="pico"] :is(.pk-globe-body, .pk-globe-inview-body) {
+  background: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--th-schem-lit) 30%, transparent);
+}
+
+/* ═════════════════════════════════════════════════════════════
+   THE DEVICE (app/pico/_components/Device.tsx)
+
+   The box is the screen; the bezel and its lit edge are drawn outside
+   it, so a drawing measured against the screen still registers. On the
+   dark plates: a lit edge (bright upper left, teal lower right) and a
+   teal rim light. On the light ones: the same bezel on a shadow tinted
+   by the theme.
+   ═════════════════════════════════════════════════════════════ */
+[data-theme="pico"] .pk-device {
+  --bz: 7px;
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  border-radius: 13% / 6.2%;
+  isolation: isolate;
+}
+[data-theme="pico"] .pk-device.is-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+[data-theme="pico"] .pk-device-screen {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--tone-raise);
+}
+/* The bezel. */
+[data-theme="pico"] .pk-device::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--bz) * -1);
+  z-index: -1;
+  border-radius: 15% / 7%;
+  background: color-mix(in srgb, var(--th-night-fg) 5%, var(--th-night));
+  box-shadow:
+    0 30px 70px color-mix(in srgb, var(--shadow-tint) 20%, transparent),
+    0 6px 18px color-mix(in srgb, var(--shadow-tint) 10%, transparent);
+}
+/* The lit edge: a hairline ring outside the bezel, as a masked gradient. */
+[data-theme="pico"] .pk-device::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--bz) * -1);
+  z-index: 1;
+  border-radius: 15% / 7%;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(150deg,
+    color-mix(in srgb, var(--th-night-fg) 55%, transparent) 0%,
+    color-mix(in srgb, var(--th-night-fg) 12%, transparent) 26%,
+    color-mix(in srgb, var(--th-night-fg) 6%, transparent) 60%,
+    color-mix(in srgb, var(--th-schem-lit) 40%, transparent) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+[data-theme="pico"] :is(.plate-night, .plate-ink) .pk-device::before {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--th-schem-lit) 14%, transparent),
+    0 0 42px -6px color-mix(in srgb, var(--th-schem-lit) 30%, transparent),
+    -18px -8px 60px -30px color-mix(in srgb, var(--th-schem-lit) 34%, transparent),
+    0 44px 90px -24px #000;
+}
+[data-theme="pico"] :is(.plate-night, .plate-ink) .pk-device::after {
+  background: linear-gradient(150deg,
+    color-mix(in srgb, var(--th-night-fg) 70%, transparent) 0%,
+    color-mix(in srgb, var(--th-night-fg) 16%, transparent) 24%,
+    color-mix(in srgb, var(--th-night-fg) 5%, transparent) 58%,
+    color-mix(in srgb, var(--th-schem-lit) 75%, transparent) 100%);
+}
+/* X-ray: the bezel is part of the finished surface, not the drawing. */
+html.xray [data-theme="pico"] .pk-device::before {
+  background: none;
+  box-shadow: none;
+  outline: 1px dashed var(--xr-line);
+  outline-offset: -1px;
+}
+html.xray [data-theme="pico"] .pk-device::after { display: none; }
+
+/* ═════════════════════════════════════════════════════════════
+   HERO (app/pico/_components/PicoHero.tsx)
+
+   0.10  guides run out through the first phone's edges
+   0.15  each phone's outline is plotted, then its interface dashed in
+   1.15  a scan passes down the glass, leaving the capture behind it
+   1.90  the drawing lifts off; the lit bezel stays
+   Phone B runs 0.2 s behind phone A (--t0). Every move is a transform
+   or an opacity: a slider for the exposure, never a clip-path.
+   ═════════════════════════════════════════════════════════════ */
+[data-theme="pico"] .pk-hero { overflow: clip; }
+
+[data-theme="pico"] .pk-hero-atmos {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 34% 52% at 74% 48%, color-mix(in srgb, var(--th-schem-lit) 15%, transparent), transparent 72%),
+    radial-gradient(ellipse 18% 26% at 74% 46%, color-mix(in srgb, var(--th-schem-lit) 9%, transparent), transparent 70%),
+    radial-gradient(ellipse 80% 22% at 60% 100%, color-mix(in srgb, var(--th-schem-lit) 7%, transparent), transparent 75%),
+    radial-gradient(ellipse 120% 95% at 55% 50%, transparent 58%, color-mix(in srgb, var(--th-night) 80%, transparent) 100%);
+}
+[data-theme="pico"] .pk-hero-atmos::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--th-schem-lit) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--th-schem-lit) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(color-mix(in srgb, var(--th-schem-lit) 3%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--th-schem-lit) 3%, transparent) 1px, transparent 1px);
+  background-size: 200px 200px, 200px 200px, 40px 40px, 40px 40px;
+  background-position: center center;
+  -webkit-mask-image: radial-gradient(ellipse 52% 70% at 72% 48%, #000 22%, transparent 88%);
+  mask-image: radial-gradient(ellipse 52% 70% at 72% 48%, #000 22%, transparent 88%);
+}
+[data-theme="pico"] .pk-hero-h1 {
+  text-shadow: 0 0 42px color-mix(in srgb, var(--th-schem-lit) 22%, transparent);
+}
+/* On night the plotted outline glows, as the homepage's drafting does. */
+[data-theme="pico"] .plate-night .draft-outline {
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--th-schem-lit) 70%, transparent));
+}
+[data-theme="pico"] .plate-night .draft-head {
+  box-shadow: 0 0 8px 1px color-mix(in srgb, var(--th-schem-lit) 85%, transparent);
+}
+
+[data-theme="pico"] .pk-chip {
+  border: 1px solid var(--tone-line);
+  color: var(--tone-fg-2);
+  font-size: 0.58rem;
+}
+[data-theme="pico"] .pk-chip-dot {
+  background: var(--th-accent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--th-accent) 80%, transparent);
+  animation: blipPulse 2.6s ease-in-out infinite;
+}
+
+[data-theme="pico"] .pk-hero-phones { position: relative; z-index: 2; }
+[data-theme="pico"] .pk-hero .pk-device-screen { background: var(--th-night); }
+/* The finished device (bezel, lit edge, rim light) develops as the screen
+   is exposed: until then there is only the drawing. */
+[data-theme="pico"] .pk-hero .pk-device::before,
+[data-theme="pico"] .pk-hero .pk-device::after {
+  opacity: 0;
+  transition: opacity 0.9s var(--ease-io) calc(var(--t0, 0s) + 1.45s);
+}
+[data-theme="pico"] .pk-hero.is-drawn .pk-device::before,
+[data-theme="pico"] .pk-hero.is-drawn .pk-device::after { opacity: 1; }
+
+/* Construction through the first phone's edges: full bleed, faded toward
+   the copy, run out from the phone. */
+[data-theme="pico"] .pk-guide {
+  position: absolute;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--th-schem-lit) 16%, transparent);
+  transition: transform 1.3s var(--ease-out-x) 0.1s, opacity 1.2s var(--ease-io) 2.2s;
+}
+[data-theme="pico"] .pk-guide-h {
+  left: -60vw;
+  right: -60vw;
+  height: 1px;
+  transform: scaleX(0);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 42%, #000 58%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 42%, #000 58%, transparent 100%);
+}
+[data-theme="pico"] .pk-guide-v {
+  top: -60vh;
+  bottom: -60vh;
+  width: 1px;
+  transform: scaleY(0);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 38%, #000 62%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 38%, #000 62%, transparent 100%);
+}
+[data-theme="pico"] .pk-hero.is-drawn .pk-guide { transform: none; opacity: 0.55; }
+
+/* The drawing over each screen. */
+[data-theme="pico"] .pk-wire {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  transition: opacity 0.7s var(--ease-io) calc(var(--t0, 0s) + 1.9s), visibility 0s linear calc(var(--t0, 0s) + 2.6s);
+}
+[data-theme="pico"] .pk-plot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--schem);
+  stroke-width: 1.2px;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--th-schem-lit) 80%, transparent));
+  transition: stroke-dashoffset 0.95s var(--ease-out-x) calc(var(--t0, 0s) + 0.15s);
+}
+[data-theme="pico"] .pk-plot rect { vector-effect: non-scaling-stroke; }
+[data-theme="pico"] .pk-wire-box {
+  position: absolute;
+  border: 1px dashed color-mix(in srgb, var(--th-schem-lit) 62%, transparent);
+  box-shadow: 0 0 10px -2px color-mix(in srgb, var(--th-schem-lit) 40%, transparent);
+  opacity: 0;
+  transform: scale(0.94);
+  transition:
+    opacity 0.45s var(--ease-io) calc(var(--t0, 0s) + 0.45s + var(--i, 0) * 0.045s),
+    transform 0.6s var(--ease-out) calc(var(--t0, 0s) + 0.45s + var(--i, 0) * 0.045s);
+}
+[data-theme="pico"] .pk-hero.is-drawn .pk-plot { stroke-dashoffset: 0; }
+[data-theme="pico"] .pk-hero.is-drawn .pk-wire-box { opacity: 1; transform: none; }
+[data-theme="pico"] .pk-hero.is-drawn .pk-wire { opacity: 0; visibility: hidden; }
+
+/* The exposure: a slider, so the capture is revealed down the glass by
+   transforms alone. The scan line rides its edge. */
+[data-theme="pico"] .pk-expose,
+[data-theme="pico"] .pk-expose-in,
+[data-theme="pico"] .pk-scan-track {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transition: transform 1.05s cubic-bezier(0.65, 0, 0.35, 1) calc(var(--t0, 0s) + 1.15s);
+}
+[data-theme="pico"] .pk-expose { overflow: hidden; transform: translateY(-100%); }
+[data-theme="pico"] .pk-expose-in { transform: translateY(100%); }
+[data-theme="pico"] .pk-scan-track { z-index: 3; transform: translateY(-100%); pointer-events: none; }
+[data-theme="pico"] .pk-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--th-night-fg);
+  box-shadow:
+    0 0 6px 1px color-mix(in srgb, var(--th-schem-lit) 90%, transparent),
+    0 0 26px 5px color-mix(in srgb, var(--th-schem-lit) 45%, transparent);
+  opacity: 0;
+}
+[data-theme="pico"] .pk-hero.is-drawn :is(.pk-expose, .pk-expose-in, .pk-scan-track) { transform: none; }
+[data-theme="pico"] .pk-hero.is-drawn .pk-scan {
+  animation: pkScan 1.05s linear calc(var(--t0, 0s) + 1.15s) both;
+}
+@keyframes pkScan {
+  0% { opacity: 0; }
+  8% { opacity: 1; }
+  82% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+[data-theme="pico"] .pk-hero-caption {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 22px);
+  font-size: 0.5rem;
+  white-space: nowrap;
+  color: var(--tone-fg-4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="pico"] :is(.pk-expose, .pk-expose-in, .pk-scan-track, .pk-guide) { transform: none !important; transition: none !important; }
+  [data-theme="pico"] :is(.pk-wire, .pk-scan) { display: none !important; }
+}
+
+/* X-ray: the drawing over the screens is the lens's job there. */
+html.xray [data-theme="pico"] :is(.pk-hero-atmos, .pk-wire, .pk-scan-track, .pk-guide) { visibility: hidden; }
+
+/* ═════════════════════════════════════════════════════════════
+   NAV (app/pico/_components/PicoNav.tsx)
+   Light over paper and bone, dark over night and ink; colours are the
+   theme's own, never literals.
+   ═════════════════════════════════════════════════════════════ */
+[data-theme="pico"] .pk-nav {
+  --nav-fg: var(--th-fg);
+  --nav-bg: var(--th-paper);
+  padding: 22px 24px;
+  transition: transform 0.45s var(--ease-out-x), padding 0.5s var(--ease-out-x);
+}
+@media (min-width: 768px) {
+  [data-theme="pico"] .pk-nav { padding: 26px 40px; }
+}
+[data-theme="pico"] .pk-nav.is-dark {
+  --nav-fg: var(--th-night-fg);
+  --nav-bg: var(--th-night);
+}
+[data-theme="pico"] .pk-nav.is-scrolled { padding: 14px 16px; }
+[data-theme="pico"] .pk-nav-bar {
+  border-radius: 10px;
+  border: 1px solid transparent;
+  transition: background-color 0.4s var(--ease-io), border-color 0.4s var(--ease-io), box-shadow 0.4s var(--ease-io), padding 0.5s var(--ease-out-x);
+}
+[data-theme="pico"] .pk-nav.is-scrolled .pk-nav-bar {
+  padding: 8px 10px 8px 14px;
+  background: color-mix(in srgb, var(--nav-bg) 90%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-color: color-mix(in srgb, var(--nav-fg) 9%, transparent);
+  box-shadow: 0 2px 20px color-mix(in srgb, var(--shadow-tint) 9%, transparent);
+}
+[data-theme="pico"] .pk-nav.is-dark.is-scrolled .pk-nav-bar {
+  background: color-mix(in srgb, var(--th-night) 72%, transparent);
+  border-color: color-mix(in srgb, var(--th-schem-lit) 16%, transparent);
+  box-shadow: 0 12px 40px -12px var(--th-night);
+}
+[data-theme="pico"] .pk-nav-progress {
+  background: color-mix(in srgb, var(--nav-fg) 60%, transparent);
+  transform: scaleX(0);
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+[data-theme="pico"] .pk-nav.is-scrolled .pk-nav-progress { opacity: 0.5; }
+[data-theme="pico"] .pk-nav.is-dark .pk-nav-progress { background: var(--th-schem-lit); }
+
+[data-theme="pico"] .pk-wordmark { height: 30px; transition: height 0.5s var(--ease-out-x); }
+[data-theme="pico"] .pk-nav.is-scrolled .pk-wordmark { height: 26px; }
+[data-theme="pico"] .pk-wordmark-icon {
+  width: auto;
+  height: 100%;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--nav-fg) 14%, transparent);
+  transition: box-shadow 0.4s var(--ease-io);
+}
+[data-theme="pico"] .pk-nav.is-dark .pk-wordmark-icon {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--th-schem-lit) 32%, transparent), 0 0 18px -4px color-mix(in srgb, var(--th-schem-lit) 45%, transparent);
+}
+[data-theme="pico"] .pk-wordmark-text {
+  font-family: var(--font-jakarta), system-ui, sans-serif;
+  font-size: 15.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--nav-fg);
+  transition: color 0.4s var(--ease-io);
+}
+[data-theme="pico"] .pk-by {
+  color: color-mix(in srgb, var(--nav-fg) 52%, transparent);
+  transition: color 0.3s var(--ease-io);
+}
+[data-theme="pico"] .pk-by:hover { color: var(--nav-fg); }
+[data-theme="pico"] .pk-nav-cta {
+  background: var(--nav-fg);
+  color: var(--nav-bg);
+  transition: background-color 0.4s var(--ease-io), color 0.4s var(--ease-io), opacity 0.2s;
+}
+[data-theme="pico"] .pk-nav-cta:hover { opacity: 0.86; }
+@media (max-width: 420px) {
+  [data-theme="pico"] .pk-nav-cta { padding-inline: 12px; font-size: 0.6rem; letter-spacing: 0.14em; }
+}
+
+/* The lightbox's close control. */
+[data-theme="pico"] .pk-lb-close { color: var(--tone-fg-3); }
+[data-theme="pico"] .pk-lb-close:hover { color: var(--tone-fg); }
