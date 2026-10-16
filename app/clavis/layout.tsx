@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
+import "./clavis.css";
+
 export const metadata: Metadata = {
   title: "Clavis · The Key to running it all, Intelligently",
   description:

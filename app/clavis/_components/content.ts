@@ -40,7 +40,65 @@ export const WHY_NOW_POINTS = [
   },
 ] as const;
 
-/* ─── 02 · What it does ─── */
+/* ─── 02 · The night shift ───
+   The pinned set piece. Its chapters are the Why-now points, acted out, plus
+   the morning briefing. Every line is lifted from the copy above and below,
+   word for word; nothing here is new copy. `em` is each title's advance
+   width in ems (Plus Jakarta Sans 800, -0.04em tracking, uppercase),
+   measured in the browser, which is what lets GiantTitle fit it in CSS.
+   Re-measure if a title changes. */
+
+export type NightChapter = {
+  title: string;
+  em: number;
+  /** The chapter's time, where the copy names one. */
+  time?: string;
+  lede: string;
+  body: string;
+  tags: readonly string[];
+  /** A tag that is still a drawing (post-launch): dashed. */
+  roadmapTag?: string;
+};
+
+/** The plate's name is a section label, not a claim; the rail's note is the page's own honest label. */
+export const NIGHT_SHIFT_LABEL = "The night shift";
+export const NIGHT_SHIFT_NOTE = "Illustrative · drawn in code";
+
+export const NIGHT_CHAPTERS: NightChapter[] = [
+  {
+    title: "Back office",
+    em: 6.291,
+    lede: WHY_NOW_POINTS[2].text,
+    body: "Guests scan, order food or service, and the charge posts itself to their room folio.",
+    tags: ["Room · F&B · Laundry", "In-room QR"],
+  },
+  {
+    title: "Night audit",
+    em: 5.871,
+    time: "01:00",
+    lede: WHY_NOW_POINTS[0].text,
+    body: "GST slabs, HSN codes and GSTR-1/3B exports are built in.",
+    tags: ["Folios", "GSTR-1 / 3B"],
+  },
+  {
+    title: "Front office",
+    em: 6.826,
+    lede: WHY_NOW_POINTS[1].text,
+    body: "Switch on the agents: replies, pricing, night audit. Set the guardrails; approve what matters.",
+    tags: ["WhatsApp", "Pricing", "Housekeeping"],
+    roadmapTag: "Channels · Coming after launch",
+  },
+  {
+    title: "The briefing",
+    em: 6.226,
+    time: "08:00",
+    lede: "You approve with one tap, or let the agents run on their own.",
+    body: "Every morning, Clavis reads the last 24 hours for you and writes it in plain English.",
+    tags: ["Overnight", "Today", "The numbers", "Needs you"],
+  },
+];
+
+/* ─── 03 · What it does ─── */
 
 export type Feature = {
   num: string;
@@ -87,7 +145,7 @@ export const FEATURES: Feature[] = [
   },
 ];
 
-/* ─── 03 · One system ─── */
+/* ─── 04 · One system ─── */
 
 export const PLATFORM_LEDE =
   "Most hotels run six disconnected tools that never quite agree. Clavis is a single cloud system where reservations, billing, housekeeping, payroll and guest messaging all read and write to the same core, live and in step with each other.";
@@ -118,7 +176,7 @@ export const PLATFORM_POINTS = [
   },
 ] as const;
 
-/* ─── 04 · Finance & payroll ─── */
+/* ─── 05 · Finance & payroll ─── */
 
 export const FINANCE_LEDE =
   "No separate accountant's tool, no payroll spreadsheet. Because billing and staff live inside Clavis, the books and the payslips build themselves from what already happened on the floor.";
@@ -149,7 +207,7 @@ export const LEDGERS = [
   },
 ] as const;
 
-/* ─── 05 · See it work ─── */
+/* ─── 06 · See it work ─── */
 
 export const SHOWCASE_KICKER =
   "A hotel is already chaotic. The software should be the quietest thing in the room: facts where you need them, the AI's suggestions clearly marked.";
@@ -169,7 +227,7 @@ export const BRIEFING_BLOCK = {
   body: "Every morning, Clavis reads the last 24 hours for you and writes it in plain English: what happened overnight, what's happening today, the numbers, and the handful of things that actually need your decision. No dashboards to dig through. Just the read, and a tap to act.",
 };
 
-/* ─── 06 · Built for your property ─── */
+/* ─── 07 · Built for your property ─── */
 
 export const TEMPLATES_LEDE =
   "A city business hotel and a hillside homestay don't run the same way, so they shouldn't use the same screens. Clavis starts from a template built for your kind of property, then bends to how you actually work.";
@@ -183,7 +241,7 @@ export const PROPERTY_TYPES = [
   { name: "Hostels & groups", note: "Bed-level inventory, shared spaces and group bookings handled cleanly." },
 ] as const;
 
-/* ─── 07 · How it works ─── */
+/* ─── 08 · How it works ─── */
 
 export const HOW_LEDE =
   "No migration project, no consultant. Most hotels are live the same day they sign up, and running on autopilot within the week.";
@@ -195,7 +253,7 @@ export const STEPS = [
   { num: "04", title: "RUN", desc: "Read your morning briefing, clear the few decisions that need you, and run the hotel from your phone." },
 ] as const;
 
-/* ─── 08 · Early access ─── */
+/* ─── 09 · Early access ─── */
 
 export const EARLY_ACCESS_BODY =
   "We're onboarding a handful of hotels before launch. No setup fee, no lock-in. Just your property, running on Clavis, with us beside you the whole way.";

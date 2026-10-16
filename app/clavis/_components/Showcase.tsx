@@ -18,7 +18,7 @@ const EASE = [0.22, 1, 0.36, 1] as const;
    hairline ring in the plate's line colour and a deep, soft falloff. */
 
 const FRAME_SHADOW =
-  "0 0 0 1px var(--tone-line), 0 30px 80px -24px rgba(0,0,0,0.65), 0 10px 24px -12px rgba(0,0,0,0.5)";
+  "0 0 0 1px var(--tone-line), 0 30px 80px -24px color-mix(in srgb, var(--shadow-tint) 65%, transparent), 0 10px 24px -12px color-mix(in srgb, var(--shadow-tint) 50%, transparent)";
 
 function WhatsAppMockup() {
   return (
@@ -238,11 +238,11 @@ function BlockCopy({ label, title, children }: { label: string; title: string; c
 
 export function ClavisShowcase() {
   return (
-    <Plate id="showcase" tone="ink" index="05" className="overflow-hidden">
+    <Plate id="showcase" tone="ink" index="06" className="overflow-hidden">
       <div aria-hidden className="blueprint-dot pointer-events-none absolute inset-0 opacity-70" />
       <PlateInner className="relative">
         <SectionHead
-          index="05"
+          index="06"
           label="See it work"
           headline={["The calmest thing", "in the building."]}
           kicker={SHOWCASE_KICKER}

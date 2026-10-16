@@ -19,24 +19,29 @@ interface ClavisWaitlistButtonProps {
   size?: "sm" | "md";
   /**
    * "tone" (default) reads the enclosing plate, like the site's solid Button:
-   * ink on paper, pearl on ink. "dark" / "light" force ink or pearl.
+   * ink on paper, pale on the dark plates. "dark" / "light" force the theme's
+   * own ink or pale, whatever plate the button sits on.
    */
   variant?: "tone" | "dark" | "light";
   className?: string;
   style?: CSSProperties;
 }
 
+/* The theme's primitives (app/globals.css --th-*), never the legacy warm
+   nixe-* colours: on /clavis "dark" is Clavis's ink on its paper and
+   "light" its night pale on its night, exactly what "tone" gives on a light
+   plate and on a night plate. */
 const SKINS: Record<NonNullable<ClavisWaitlistButtonProps["variant"]>, CSSProperties> = {
   tone: { background: "var(--tone-fg)", color: "var(--tone-bg)", border: "1px solid var(--tone-fg)" },
   dark: {
-    background: "var(--color-nixe-ink)",
-    color: "var(--color-nixe-pearl)",
-    border: "1px solid var(--color-nixe-ink)",
+    background: "var(--th-fg)",
+    color: "var(--th-paper)",
+    border: "1px solid var(--th-fg)",
   },
   light: {
-    background: "var(--color-nixe-pearl)",
-    color: "var(--color-nixe-ink)",
-    border: "1px solid var(--color-nixe-pearl)",
+    background: "var(--th-night-fg)",
+    color: "var(--th-night)",
+    border: "1px solid var(--th-night-fg)",
   },
 };
 
@@ -78,6 +83,10 @@ export function ClavisWaitlistButton({
         style={{
           ...sizeStyle,
           ...SKINS[variant],
+          // The site's focus ring is currentColor, which on a solid button is
+          // the ground it sits on: ring it in the plate's foreground instead.
+          // (X-ray's own ring is !important and still wins.)
+          outlineColor: "var(--tone-fg)",
           transition: "transform 0.32s var(--ease-out), opacity 0.3s",
           ...style,
         }}
@@ -242,7 +251,7 @@ function EarlyAccessModal({ onClose }: { onClose: () => void }) {
       aria-labelledby="clavis-access-title"
       className="fixed inset-0 z-[10000] flex items-center justify-center p-5"
       style={{
-        background: "rgba(10,10,10,0.55)",
+        background: "color-mix(in srgb, var(--th-night) 62%, transparent)",
         backdropFilter: "blur(8px)",
         WebkitBackdropFilter: "blur(8px)",
       }}
@@ -262,7 +271,7 @@ function EarlyAccessModal({ onClose }: { onClose: () => void }) {
           color: "var(--tone-fg)",
           border: "1px solid var(--tone-line)",
           padding: "44px 36px 36px",
-          boxShadow: "0 32px 80px rgba(10,10,10,0.35)",
+          boxShadow: "0 32px 80px color-mix(in srgb, var(--shadow-tint) 35%, transparent)",
         }}
         initial={{ opacity: 0, y: 20, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -365,6 +374,7 @@ function EarlyAccessModal({ onClose }: { onClose: () => void }) {
                   background: "var(--tone-fg)",
                   color: "var(--tone-bg)",
                   border: "1px solid var(--tone-fg)",
+                  outlineColor: "var(--tone-fg)",
                   opacity: status === "loading" ? 0.6 : 1,
                   cursor: status === "loading" ? "wait" : undefined,
                   transition: "opacity 0.3s",
@@ -376,16 +386,23 @@ function EarlyAccessModal({ onClose }: { onClose: () => void }) {
               </button>
 
               {status === "error" && (
+                // Marked the way Clavis marks what needs you: an accent
+                // beat beside the words, the words in the plate's ink.
                 <p
                   role="alert"
-                  className="mono-label"
+                  className="mono-label flex items-start gap-2.5"
                   style={{
-                    color: "#B0413E",
+                    color: "var(--tone-fg)",
                     lineHeight: 1.5,
                     textTransform: "none",
                     letterSpacing: "0.02em",
                   }}
                 >
+                  <span
+                    aria-hidden
+                    className="mt-[0.45em] size-[6px] shrink-0 rounded-full"
+                    style={{ background: "var(--th-accent)" }}
+                  />
                   {errorMsg}
                 </p>
               )}

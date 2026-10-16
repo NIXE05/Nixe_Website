@@ -8,11 +8,11 @@ import { ClavisWaitlistButton } from "@/components/ClavisWaitlistButton";
 import { PlateInner } from "@/components/Plate";
 import { Dimension } from "@/components/schematic/Dimension";
 import { DraftHeadline } from "@/components/schematic/DraftHeadline";
-import { Lens } from "@/components/schematic/Lens";
 
 import { StatusChip, Tag } from "./brand";
 import { HERO_HEADLINE, HERO_LEDE, HERO_STATUS, HERO_TAGS, META_ITEMS } from "./content";
 import { Dashboard, type Skin } from "./Dashboard";
+import { HeroLens } from "./HeroLens";
 import { PipelineOverlay } from "./Pipeline";
 
 /**
@@ -228,44 +228,70 @@ function Copy({ skin, ready }: { skin: Skin; ready: boolean }) {
   );
 }
 
-function Figure({ skin, ready }: { skin: Skin; ready: boolean }) {
+/**
+ * The dashboard as a lit instrument on the night. It arrives the way
+ * everything on this site does, from its drawing to the finished thing:
+ *
+ *   1. its construction frame is drafted, the lines running past the
+ *      corners as a draughtsman's do;
+ *   2. the screen's own drawing (the lens's skin of it, box for box) is
+ *      plotted down the frame under a scan line;
+ *   3. the ink follows, wiped in left to right behind a luminous head, as
+ *      the giant titles are inked, and covers the drawing;
+ *   4. the screen's light falls on the slate around it.
+ *
+ * All four are CSS transitions on transforms and opacity (clavis.css, .ch-*),
+ * so the compositor runs them; the drawing is hidden once it is covered. The
+ * lens skin is the same box with none of that: no wrapper here adds a size,
+ * so the lens stays registered.
+ */
+function Figure({ skin, lit }: { skin: Skin; lit: boolean }) {
   const d = skin === "drawing";
-  return (
-    <Reveal
-      skin={skin}
-      show={ready}
-      delay={0.35}
-      y={24}
-      className="relative"
-      data-hero-figure={d ? undefined : ""}
-    >
-      {d ? (
-        <>
-          <DrawnDim axis="h" label={DIM_TOP} style={{ left: 0, right: 0, top: -30 }} />
-          <DrawnDim axis="v" label={DIM_SIDE} className="hidden lg:block" style={{ top: 0, bottom: 0, left: -30 }} />
-        </>
-      ) : (
-        <>
-          <Dimension axis="h" label={DIM_TOP} delay={1.1} style={{ left: 0, right: 0, top: -30 }} />
-          <Dimension axis="v" label={DIM_SIDE} delay={1.25} className="hidden lg:block" style={{ top: 0, bottom: 0, left: -30 }} />
-        </>
-      )}
-
-      {d ? (
+  if (d) {
+    return (
+      <div className="relative">
+        <DrawnDim axis="h" label={DIM_TOP} style={{ left: 0, right: 0, top: -30 }} />
+        <DrawnDim axis="v" label={DIM_SIDE} className="hidden lg:block" style={{ top: 0, bottom: 0, left: -30 }} />
         <div>
           <Dashboard skin="drawing" />
         </div>
-      ) : (
-        <div
-          role="img"
-          aria-label="Illustrative Clavis dashboard for a hotel: occupancy, rates, room status, the AI agent feed and a paid folio. Figures are examples."
-        >
-          <Dashboard skin="ui" />
+        <PipelineOverlay />
+      </div>
+    );
+  }
+  return (
+    <div className="relative" data-hero-figure="">
+      <Dimension axis="h" label={DIM_TOP} delay={2.1} style={{ left: 0, right: 0, top: -30 }} />
+      <Dimension axis="v" label={DIM_SIDE} delay={2.25} className="hidden lg:block" style={{ top: 0, bottom: 0, left: -30 }} />
+      <div className={`ch-instrument ${lit ? "is-on" : ""}`}>
+        <span aria-hidden className="ch-cons">
+          <span className="ch-c ch-c-t" />
+          <span className="ch-c ch-c-r" />
+          <span className="ch-c ch-c-b" />
+          <span className="ch-c ch-c-l" />
+        </span>
+        {/* The screen's drawing, plotted before it is inked. */}
+        <div aria-hidden className="ch-plan" data-xray-skip>
+          <div className="ch-plan-in">
+            <Dashboard skin="drawing" />
+          </div>
         </div>
-      )}
-
-      {d && <PipelineOverlay />}
-    </Reveal>
+        {/* The plotter's scan line and the ink's head: full-size sliders that
+            move in step with the two wipes, their edges drawn by ::after. */}
+        <span aria-hidden className="ch-scan" data-xray-skip />
+        <span aria-hidden className="ch-inkhead" data-xray-skip />
+        <div className="ch-wipe">
+          <div className="ch-wipe-in">
+            <div
+              role="img"
+              aria-label="Illustrative Clavis dashboard for a hotel: occupancy, rates, room status, the AI agent feed and a paid folio. Figures are examples."
+            >
+              <Dashboard skin="ui" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -292,7 +318,7 @@ function Rail({ skin, ready, lensOn }: { skin: Skin; ready: boolean; lensOn: boo
           </dl>
           <span
             aria-hidden
-            className="hidden items-center gap-2 md:flex"
+            className="hidden items-center gap-2 md:mr-[104px] md:flex"
             style={{ color: d ? "var(--schem)" : "var(--tone-fg-4)" }}
           >
             <span className="mono-label" style={{ fontSize: "0.54rem" }}>
@@ -311,10 +337,13 @@ function Rail({ skin, ready, lensOn }: { skin: Skin; ready: boolean; lensOn: boo
 const HeroLayout = memo(function HeroLayout({
   skin,
   ready,
+  lit = false,
   lensOn = false,
 }: {
   skin: Skin;
   ready: boolean;
+  /** The instrument has come into view: plot it, then ink it. */
+  lit?: boolean;
   lensOn?: boolean;
 }) {
   return (
@@ -326,7 +355,7 @@ const HeroLayout = memo(function HeroLayout({
         <PlateInner className="w-full">
           <div className="grid grid-cols-1 items-center gap-16 lg:grid-cols-[0.9fr_1.1fr]">
             <Copy skin={skin} ready={ready} />
-            <Figure skin={skin} ready={ready} />
+            <Figure skin={skin} lit={lit} />
           </div>
         </PlateInner>
       </div>
@@ -351,7 +380,7 @@ function Corner({ pos }: { pos: "tl" | "tr" | "bl" | "br" }) {
       height="14"
       viewBox="0 0 13 13"
       fill="none"
-      style={{ color: "var(--tone-fg-4)" }}
+      style={{ color: "var(--schem-2)" }}
     >
       <path d={d} stroke="currentColor" strokeWidth="1.2" />
     </svg>
@@ -363,6 +392,7 @@ type LensFit = { radius: number; wander: { x: [number, number]; y: [number, numb
 export function ClavisHero() {
   const ref = useRef<HTMLElement>(null);
   const [ready, setReady] = useState(false);
+  const [lit, setLit] = useState(false);
   const [lensOn, setLensOn] = useState(false);
   const [fit, setFit] = useState<LensFit>({ radius: 150, wander: { x: [0.62, 0.86], y: [0.36, 0.66] } });
 
@@ -372,13 +402,34 @@ export function ClavisHero() {
     return () => cancelAnimationFrame(id);
   }, []);
 
-  // The lens arrives after the headline is plotted: the claim first, then
-  // what is underneath it.
+  // The instrument is plotted and inked when it is on screen: at once beside
+  // the claim on a wide screen, and on a phone, where it sits below the
+  // claim, as it scrolls up into view rather than unseen at load.
   useEffect(() => {
     if (!ready) return;
-    const t = window.setTimeout(() => setLensOn(true), 2100);
-    return () => window.clearTimeout(t);
+    const fig = ref.current?.querySelector<HTMLElement>("[data-hero-figure]");
+    if (!fig) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        const e = entries[entries.length - 1];
+        if (e.isIntersecting && e.intersectionRatio >= 0.3) {
+          setLit(true);
+          io.disconnect();
+        }
+      },
+      { threshold: [0, 0.3] },
+    );
+    io.observe(fig);
+    return () => io.disconnect();
   }, [ready]);
+
+  // The lens arrives once the screen is inked: the claim and the finished
+  // instrument first, then what is underneath it.
+  useEffect(() => {
+    if (!lit) return;
+    const t = window.setTimeout(() => setLensOn(true), 2900);
+    return () => window.clearTimeout(t);
+  }, [lit]);
 
   // Keep the idle lens over the dashboard wherever the layout puts it.
   useEffect(() => {
@@ -418,18 +469,25 @@ export function ClavisHero() {
   }, [lensOn]);
 
   return (
-    <section ref={ref} data-tone="paper" className="plate plate-paper relative overflow-hidden">
-      <div aria-hidden className="blueprint-dot pointer-events-none absolute inset-0 opacity-70" />
+    <section ref={ref} data-tone="night" className="plate plate-night ch-hero relative overflow-hidden">
+      {/* Without JS the screen would stay behind its wipe. */}
+      <noscript
+        dangerouslySetInnerHTML={{
+          __html:
+            '<style>[data-theme="clavis"] .ch-wipe,[data-theme="clavis"] .ch-wipe-in{transform:none!important}[data-theme="clavis"] .ch-plan,[data-theme="clavis"] .ch-inkhead{display:none!important}</style>',
+        }}
+      />
+      <div aria-hidden className="ch-atmos" />
       <Corner pos="tl" />
       <Corner pos="tr" />
       <Corner pos="bl" />
       <Corner pos="br" />
 
-      <HeroLayout skin="ui" ready={ready} lensOn={lensOn} />
+      <HeroLayout skin="ui" ready={ready} lit={lit} lensOn={lensOn} />
 
-      <Lens active={lensOn} radius={fit.radius} wander={fit.wander} label="Schematic · the pipeline">
+      <HeroLens active={lensOn} radius={fit.radius} wander={fit.wander} label="Schematic · the pipeline">
         <HeroLayout skin="drawing" ready />
-      </Lens>
+      </HeroLens>
     </section>
   );
 }

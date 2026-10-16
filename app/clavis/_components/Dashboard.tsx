@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 
 import { AMBER } from "./brand";
+import { ROOM_STATUS, type RoomStatus } from "./hotel";
 
 /**
  * The Clavis dashboard, drawn in code. Clavis is pre-launch, so there are no
@@ -17,27 +18,27 @@ import { AMBER } from "./brand";
  * changes in both. Elements the pipeline drawing anchors to carry
  * `data-anchor` (see Pipeline.tsx).
  *
- * Internal story, kept consistent with the rest of the page: rooms 301–303 are
- * the dirty ones (the housekeeping agent and the morning briefing both talk
- * about them), and the folio is room 204's, the guest from the WhatsApp thread.
+ * Internal story, kept consistent with the rest of the page: the hotel and
+ * its rooms are hotel.ts's (the Night Shift draws the night that ends on this
+ * screen), rooms 301–303 are the dirty ones (the housekeeping agent and the
+ * morning briefing both talk about them), and the folio is room 204's, the
+ * guest from the WhatsApp thread.
+ *
+ * Colours inside the window are the product's own (its #FAFAFA ground, slate
+ * #0F172A text and floor-map status colours), not the page's theme.
  */
 
 export type Skin = "ui" | "drawing";
 
-type Status = "occ" | "avail" | "dirty" | "clean" | "maint";
+type Status = RoomStatus;
 
-/* 101–108, 201–208, 301–308 */
-const ROOM_STATUS: Status[] = [
-  "occ", "occ", "avail", "dirty", "clean", "occ", "avail", "occ",
-  "maint", "occ", "clean", "avail", "occ", "dirty", "occ", "avail",
-  "dirty", "dirty", "dirty", "avail", "occ", "occ", "clean", "occ",
-];
-
+/* The app's floor-map palette (apps/web globals.css --status-*: "available /
+   clean = emerald, occupied = blue, dirty = amber, blocked = slate"). */
 const ROOM_COLORS: Record<Status, string> = {
-  occ: "#334155",
+  occ: "#3B82F6",
   avail: "#22C55E",
   dirty: AMBER,
-  clean: "#3B82F6",
+  clean: "#22C55E",
   maint: "#94A3B8",
 };
 
@@ -45,7 +46,7 @@ const LEGEND: [string, Status][] = [
   ["Available", "avail"],
   ["Occupied", "occ"],
   ["Dirty", "dirty"],
-  ["Clean", "clean"],
+  ["Blocked", "maint"],
 ];
 
 const KPIS = [
@@ -78,7 +79,7 @@ export function Dashboard({ skin }: { skin: Skin }) {
     borderRadius: 9,
     ...(d
       ? { border: "1px solid var(--schem-3)", background: "transparent" }
-      : { border: "1px solid rgba(10,10,10,0.07)", background: "#FFFFFF" }),
+      : { border: "1px solid rgba(15,23,42,0.07)", background: "#FFFFFF" }),
     ...extra,
   });
 
@@ -88,11 +89,9 @@ export function Dashboard({ skin }: { skin: Skin }) {
       className="relative w-full overflow-hidden text-left"
       style={{
         borderRadius: 12,
-        border: d ? "1px solid var(--schem)" : "1px solid var(--tone-line)",
+        // The window's edge reads off the plate it sits on; the hero lights it.
+        border: d ? "1px solid var(--schem)" : "1px solid color-mix(in srgb, var(--tone-fg) 22%, transparent)",
         background: d ? "transparent" : "#FFFFFF",
-        boxShadow: d
-          ? "none"
-          : "0 2px 4px rgba(10,10,10,0.04), 0 14px 32px rgba(10,10,10,0.07), 0 44px 96px rgba(10,10,10,0.12)",
       }}
     >
       {/* Title bar */}
@@ -100,8 +99,8 @@ export function Dashboard({ skin }: { skin: Skin }) {
         className="flex items-center px-4"
         style={{
           height: 38,
-          borderBottom: d ? "1px dashed var(--schem-2)" : "1px solid rgba(10,10,10,0.07)",
-          background: d ? "transparent" : "linear-gradient(180deg, #FBFBF9 0%, #F2F1EC 100%)",
+          borderBottom: d ? "1px dashed var(--schem-2)" : "1px solid rgba(15,23,42,0.07)",
+          background: d ? "transparent" : "linear-gradient(180deg, #FFFFFF 0%, #F1F5F9 100%)",
         }}
       >
         <div className="flex items-center gap-[7px]" style={{ width: 52 }}>
@@ -112,7 +111,7 @@ export function Dashboard({ skin }: { skin: Skin }) {
                 width: 10,
                 height: 10,
                 borderRadius: "50%",
-                ...(d ? { border: "1px solid var(--schem-2)" } : { background: "rgba(10,10,10,0.14)" }),
+                ...(d ? { border: "1px solid var(--schem-2)" } : { background: "rgba(15,23,42,0.14)" }),
               }}
             />
           ))}
@@ -125,9 +124,9 @@ export function Dashboard({ skin }: { skin: Skin }) {
               height: 21,
               padding: "0 12px",
               borderRadius: 999,
-              background: d ? "transparent" : "rgba(10,10,10,0.045)",
-              border: d ? "1px dashed var(--schem-2)" : "1px solid rgba(10,10,10,0.06)",
-              color: ink("rgba(10,10,10,0.42)"),
+              background: d ? "transparent" : "rgba(15,23,42,0.045)",
+              border: d ? "1px dashed var(--schem-2)" : "1px solid rgba(15,23,42,0.06)",
+              color: ink("rgba(15,23,42,0.42)"),
               fontSize: "0.62rem",
               letterSpacing: "0.02em",
             }}
@@ -146,7 +145,7 @@ export function Dashboard({ skin }: { skin: Skin }) {
         {/* Greeting + live */}
         <div className="mb-4 flex items-center justify-between">
           <div>
-            <div className="mono-label" style={{ color: faint("rgba(10,10,10,0.4)"), fontSize: "0.55rem" }}>
+            <div className="mono-label" style={{ color: faint("rgba(15,23,42,0.4)"), fontSize: "0.55rem" }}>
               <span data-anchor="tenant">GRAND MARINA · TODAY</span>
             </div>
             <div
@@ -192,7 +191,7 @@ export function Dashboard({ skin }: { skin: Skin }) {
         <div data-anchor="kpis" className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {KPIS.map((k) => (
             <div key={k.label} style={box({ padding: "9px 10px" })}>
-                <div className="mono-label" style={{ color: faint("rgba(10,10,10,0.4)"), fontSize: "0.5rem" }}>
+                <div className="mono-label" style={{ color: faint("rgba(15,23,42,0.4)"), fontSize: "0.5rem" }}>
                   {k.label}
                 </div>
                 <div
@@ -225,10 +224,10 @@ export function Dashboard({ skin }: { skin: Skin }) {
           <div data-anchor="rooms" className="order-2 sm:order-1" style={box({})}>
             <div style={{ padding: 10 }}>
               <div className="mb-2.5 flex items-center justify-between">
-                <div className="mono-label" style={{ color: faint("rgba(10,10,10,0.45)"), fontSize: "0.5rem" }}>
+                <div className="mono-label" style={{ color: faint("rgba(15,23,42,0.45)"), fontSize: "0.5rem" }}>
                   ROOM STATUS
                 </div>
-                <div className="mono-label" style={{ color: faint("rgba(10,10,10,0.3)"), fontSize: "0.5rem" }}>
+                <div className="mono-label" style={{ color: faint("rgba(15,23,42,0.3)"), fontSize: "0.5rem" }}>
                   24 RMS
                 </div>
               </div>
@@ -264,7 +263,7 @@ export function Dashboard({ skin }: { skin: Skin }) {
                         ...(d ? { border: "1px solid var(--schem-2)" } : { background: ROOM_COLORS[s] }),
                       }}
                     />
-                    <span style={{ fontSize: "0.5rem", color: faint("rgba(10,10,10,0.5)") }}>{label}</span>
+                    <span style={{ fontSize: "0.5rem", color: faint("rgba(15,23,42,0.5)") }}>{label}</span>
                   </div>
                 ))}
               </div>
@@ -293,7 +292,7 @@ export function Dashboard({ skin }: { skin: Skin }) {
                     ...(d ? { border: "1px solid var(--schem)" } : { background: AMBER }),
                   }}
                 />
-                <div className="mono-label" style={{ color: faint("rgba(10,10,10,0.55)"), fontSize: "0.5rem" }}>
+                <div className="mono-label" style={{ color: faint("rgba(15,23,42,0.55)"), fontSize: "0.5rem" }}>
                   AGENT FEED
                 </div>
               </div>
@@ -301,7 +300,7 @@ export function Dashboard({ skin }: { skin: Skin }) {
                 {FEED.map((f, i) => (
                   <div key={f.text}>
                     <div className="mb-0.5 flex items-center justify-between">
-                      <span className="mono-label" style={{ color: faint("rgba(10,10,10,0.45)"), fontSize: "0.46rem" }}>
+                      <span className="mono-label" style={{ color: faint("rgba(15,23,42,0.45)"), fontSize: "0.46rem" }}>
                         {f.agent}
                       </span>
                       <span
@@ -325,7 +324,7 @@ export function Dashboard({ skin }: { skin: Skin }) {
           className="mt-2.5 flex items-center gap-2"
           style={box({ padding: "7px 10px" })}
         >
-          <span className="mono-label shrink-0" style={{ color: faint("rgba(10,10,10,0.45)"), fontSize: "0.5rem" }}>
+          <span className="mono-label shrink-0" style={{ color: faint("rgba(15,23,42,0.45)"), fontSize: "0.5rem" }}>
             FOLIO · RM 204
           </span>
           <Sep d={d} className="hidden sm:inline" />
@@ -359,7 +358,7 @@ export function Dashboard({ skin }: { skin: Skin }) {
 
 function Sep({ d, className }: { d: boolean; className?: string }) {
   return (
-    <span aria-hidden className={`shrink-0 ${className ?? ""}`} style={{ fontSize: "0.6rem", color: d ? "var(--schem-3)" : "rgba(10,10,10,0.25)" }}>
+    <span aria-hidden className={`shrink-0 ${className ?? ""}`} style={{ fontSize: "0.6rem", color: d ? "var(--schem-3)" : "rgba(15,23,42,0.25)" }}>
       →
     </span>
   );
