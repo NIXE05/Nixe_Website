@@ -429,7 +429,9 @@ const GRID_Z = [
   [1, "3"],
   [10, "4"],
 ] as const;
-const GRID_LX = GRID_X.map(([x]) => line([x, 0, -14.6], [x, 0, 12.4]));
+// The far bubbles sit a unit nearer than a plan would put them: any further
+// and the far corner's ran up under the header rail.
+const GRID_LX = GRID_X.map(([x]) => line([x, 0, -13.6], [x, 0, 12.4]));
 const GRID_LZ = GRID_Z.map(([z]) => line([-16.6, 0, z], [24.6, 0, z]));
 
 /* Where things are, for labels, packets and leaders. */
@@ -536,7 +538,8 @@ export type Cam = { yaw: number; pitch: number; zoom: number; fx: number; fz: nu
 export const CAMS: Cam[] = [
   { yaw: -0.3, pitch: 0.98, zoom: 1.04, fx: 4, fz: 0.5, w: 0 },
   { yaw: -0.4, pitch: 0.9, zoom: 1.14, fx: -5.4, fz: 5.2, w: 0.62 },
-  { yaw: -0.16, pitch: 0.8, zoom: 1.06, fx: 1, fz: 0.8, w: 0.45 },
+  // The evening: lower and closer, on the lit floor and the stage.
+  { yaw: -0.1, pitch: 0.74, zoom: 1.3, fx: 0, fz: -1.4, w: 0.78 },
   { yaw: -0.24, pitch: 1.0, zoom: 1, fx: 4, fz: 0.5, w: 0 },
   { yaw: -0.32, pitch: 1.04, zoom: 0.97, fx: 4, fz: 0.5, w: 0.1 },
 ];
@@ -810,7 +813,7 @@ export function drawHall(f: HallFrame): void {
       dashed(p, view, GRID_LX[gi], gT, ga, 1, false, 1.4, 0.5, 0);
       const bt = seg(plot, 0.08, 0.16);
       if (bt > 0) {
-        view.pt(x, 0, -15.4, P);
+        view.pt(x, 0, -14.4, P);
         p.circle(P[0], P[1], Math.max(6, 0.75 * ppu), (xr ? 0.7 : 0.42) * bt, 1, false, 0);
         p.label(name, P[0], P[1], (xr ? 1 : 0.7) * bt, { align: "c", size: 9 });
       }
