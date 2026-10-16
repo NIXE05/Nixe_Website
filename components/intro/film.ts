@@ -34,8 +34,10 @@
  *   7.28  APERTURE   the mark sits at the aperture's framing (lib/intro.ts
  *                    introXFrame); the X's ink becomes a window onto the live
  *                    page, where the hero's own X is waiting
- *   7.37  PUNCH      the camera punches through the X node; the window's lit
- *                    edges sweep out past the frame until only the page is left
+ *   7.37  PUNCH      the camera punches through the X node; the other letters
+ *                    come too close to hold and pass as streaks of light, and
+ *                    the window's lit edges sweep out past the frame until
+ *                    only the page is left
  *   7.68  HANDOVER   the canvas is transparent; the overlay goes
  *
  * SELF-CONTAINED. markup.ts serialises this function with toString() into an
