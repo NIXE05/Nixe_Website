@@ -27,6 +27,13 @@ import type { CSSProperties, ReactNode } from "react";
  * `BookingLedgerDrawing` is the ledger's own DRAWING, for the /regia hero lens.
  * It shares every metric below with `BookingLedger`, which is what keeps it
  * registered under the lens: change one and you must change the other.
+ *
+ * `drawing` on the frame, the dashboard and the calendar renders the same
+ * markup as its own drawing: the product's colours become the plate's drawing
+ * colour (--schem*), fills become outlines and hatching, and every box keeps
+ * its size, so the drawing lies exactly over the finished screen (/regia
+ * drafts them in, drawing first, then ink). `animate={false}` turns off the
+ * screens' own entrance where something else stages them.
  */
 
 export type ScreenTone = "light" | "dark";
@@ -61,6 +68,24 @@ const APP: Record<ScreenTone, Record<string, string>> = {
   },
 };
 
+/** The same screens as their drawing: product colours to the drawing colour,
+ *  grounds to nothing. */
+const DRAWING_VARS: Record<string, string> = {
+  "--rg-paper": "transparent",
+  "--rg-paper-2": "transparent",
+  "--rg-ink": "var(--schem)",
+  "--rg-ink-2": "var(--schem)",
+  "--rg-ash": "var(--schem-2)",
+  "--rg-ash-2": "var(--schem-3)",
+  "--rg-hair": "var(--schem-3)",
+  "--rg-hair-2": "var(--schem-3)",
+  "--rg-accent": "var(--schem)",
+  "--rg-accent-soft": "transparent",
+  "--rg-accent-ink": "var(--schem)",
+};
+/** A drawing's section hatch, for what the screen fills solid. */
+const HATCH = "repeating-linear-gradient(135deg, var(--schem-3) 0 1px, transparent 1px 5px)";
+
 const EASE = [0.22, 1, 0.36, 1] as const;
 const JAKARTA = "var(--font-jakarta), system-ui, sans-serif";
 
@@ -78,28 +103,34 @@ export function BrowserFrame({
   className,
   style,
   tone = "light",
+  drawing = false,
 }: {
   label: string;
   children: ReactNode;
   className?: string;
   style?: CSSProperties;
   tone?: ScreenTone;
+  /** The frame as its own drawing (see the note at the top). */
+  drawing?: boolean;
 }) {
   const dark = tone === "dark";
   return (
     <div
       aria-hidden
-      data-rg-tone={tone}
+      data-rg-tone={drawing ? undefined : tone}
+      data-rg-drawing={drawing ? "" : undefined}
       className={`rg-frame overflow-hidden ${className ?? ""}`}
       style={{
-        ...(APP[tone] as CSSProperties),
+        ...((drawing ? DRAWING_VARS : APP[tone]) as CSSProperties),
         borderRadius: FRAME_RADIUS,
-        background: "var(--rg-paper)",
-        border: `1px solid ${chrome(dark ? 14 : 10)}`,
+        background: drawing ? "transparent" : "var(--rg-paper)",
+        border: drawing ? "1px solid var(--schem)" : `1px solid ${chrome(dark ? 14 : 10)}`,
         // A shadow is the plate's own tint (black on the dark plates).
-        boxShadow: dark
-          ? "0 30px 80px -24px color-mix(in srgb, var(--shadow-tint, #000) 80%, transparent), 0 6px 16px color-mix(in srgb, var(--shadow-tint, #000) 40%, transparent)"
-          : "0 24px 60px color-mix(in srgb, var(--shadow-tint, #0A0A0A) 15%, transparent), 0 4px 12px color-mix(in srgb, var(--shadow-tint, #0A0A0A) 7%, transparent)",
+        boxShadow: drawing
+          ? "none"
+          : dark
+            ? "0 30px 80px -24px color-mix(in srgb, var(--shadow-tint, #000) 80%, transparent), 0 6px 16px color-mix(in srgb, var(--shadow-tint, #000) 40%, transparent)"
+            : "0 24px 60px color-mix(in srgb, var(--shadow-tint, #0A0A0A) 15%, transparent), 0 4px 12px color-mix(in srgb, var(--shadow-tint, #0A0A0A) 7%, transparent)",
         ...style,
       }}
     >
@@ -107,22 +138,32 @@ export function BrowserFrame({
         className="flex items-center px-4"
         style={{
           height: TITLE_H,
-          borderBottom: `1px solid ${chrome(dark ? 10 : 7)}`,
-          background: `linear-gradient(180deg, var(--tone-raise, #FFFFFF) 0%, color-mix(in srgb, var(--tone-fg, #1A1A1A) ${dark ? 3 : 4.5}%, var(--tone-raise, #FFFFFF)) 100%)`,
+          borderBottom: drawing ? "1px dashed var(--schem-2)" : `1px solid ${chrome(dark ? 10 : 7)}`,
+          background: drawing
+            ? "transparent"
+            : `linear-gradient(180deg, var(--tone-raise, #FFFFFF) 0%, color-mix(in srgb, var(--tone-fg, #1A1A1A) ${dark ? 3 : 4.5}%, var(--tone-raise, #FFFFFF)) 100%)`,
         }}
       >
         <div className="flex items-center gap-[6px]" style={{ width: TITLE_SIDE_W }}>
           {[0, 1, 2].map((i) => (
             <span
               key={i}
-              style={{ width: 9, height: 9, borderRadius: "50%", background: chrome(dark ? 18 : 14) }}
+              style={
+                drawing
+                  ? { width: 9, height: 9, borderRadius: "50%", border: "1px solid var(--schem-2)" }
+                  : { width: 9, height: 9, borderRadius: "50%", background: chrome(dark ? 18 : 14) }
+              }
             />
           ))}
         </div>
         <div className="flex flex-1 justify-center">
           <span
             className="mono-label"
-            style={{ color: chrome(dark ? 52 : 42), fontSize: "0.55rem", letterSpacing: "0.1em" }}
+            style={{
+              color: drawing ? "var(--schem)" : chrome(dark ? 52 : 42),
+              fontSize: "0.55rem",
+              letterSpacing: "0.1em",
+            }}
           >
             {label}
           </span>
@@ -542,9 +583,21 @@ const UPCOMING = [
   ["03 Dec", "Reception · Main hall"],
 ] as const;
 
-export function RegiaDashboard({ tone = "light" }: { tone?: ScreenTone }) {
+export function RegiaDashboard({
+  tone = "light",
+  drawing = false,
+  animate = true,
+}: {
+  tone?: ScreenTone;
+  /** The dashboard as its own drawing, registered to the screen. */
+  drawing?: boolean;
+  /** The KPIs rise and the bars grow when first seen. Off where something
+   *  else stages the screen, and always off for the drawing. */
+  animate?: boolean;
+}) {
+  const still = drawing || !animate;
   return (
-    <BrowserFrame label="Dashboard · 2026" tone={tone}>
+    <BrowserFrame label="Dashboard · 2026" tone={tone} drawing={drawing}>
       <div className="p-6">
         {/* KPI row */}
         <div className="grid grid-cols-4 gap-3 mb-6">
@@ -553,7 +606,7 @@ export function RegiaDashboard({ tone = "light" }: { tone?: ScreenTone }) {
               key={k}
               className="px-3 py-3"
               style={{ border: "1px solid var(--rg-hair-2)", borderRadius: 8 }}
-              initial={{ opacity: 0, y: 10 }}
+              initial={still ? false : { opacity: 0, y: 10 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-40px" }}
               transition={{ duration: 0.45, delay: 0.08 * i, ease: EASE }}
@@ -562,6 +615,7 @@ export function RegiaDashboard({ tone = "light" }: { tone?: ScreenTone }) {
                 {k}
               </div>
               <div
+                className={drawing ? "schem-outline" : undefined}
                 style={{
                   fontFamily: JAKARTA,
                   // A narrow phone gives each KPI about 60px: the figure
@@ -570,7 +624,7 @@ export function RegiaDashboard({ tone = "light" }: { tone?: ScreenTone }) {
                   fontWeight: 800,
                   letterSpacing: "-0.02em",
                   whiteSpace: "nowrap",
-                  color: "var(--rg-ink)",
+                  color: drawing ? undefined : "var(--rg-ink)",
                 }}
               >
                 {v}
@@ -579,7 +633,8 @@ export function RegiaDashboard({ tone = "light" }: { tone?: ScreenTone }) {
           ))}
         </div>
 
-        {/* Monthly revenue: the selected month in the app's accent */}
+        {/* Monthly revenue: the selected month in the app's accent (in the
+            drawing, hatched, as a section is) */}
         <div className="mb-6">
           <div className="mono-label mb-3" style={{ color: "var(--rg-ash)", fontSize: "0.46rem" }}>
             Monthly revenue
@@ -589,11 +644,19 @@ export function RegiaDashboard({ tone = "light" }: { tone?: ScreenTone }) {
               <motion.span
                 key={i}
                 className="flex-1 block"
-                style={{
-                  background: i === 9 ? "var(--rg-accent)" : "color-mix(in srgb, var(--rg-ash-2) 45%, transparent)",
-                  borderRadius: 2,
-                }}
-                initial={{ height: 0 }}
+                style={
+                  drawing
+                    ? {
+                        background: i === 9 ? HATCH : "transparent",
+                        boxShadow: `inset 0 0 0 1px ${i === 9 ? "var(--schem)" : "var(--schem-3)"}`,
+                        borderRadius: 2,
+                      }
+                    : {
+                        background: i === 9 ? "var(--rg-accent)" : "color-mix(in srgb, var(--rg-ash-2) 45%, transparent)",
+                        borderRadius: 2,
+                      }
+                }
+                initial={still ? { height: `${h}%` } : { height: 0 }}
                 whileInView={{ height: `${h}%` }}
                 viewport={{ once: true, margin: "-40px" }}
                 transition={{ duration: 0.55, delay: 0.15 + i * 0.035, ease: EASE }}
@@ -633,9 +696,36 @@ const HELD = new Set([6, 18]);
  *  starts on Monday. */
 const LEAD = 6;
 
-export function RegiaCalendar({ tone = "light" }: { tone?: ScreenTone }) {
+export function RegiaCalendar({
+  tone = "light",
+  drawing = false,
+  animate = true,
+}: {
+  tone?: ScreenTone;
+  /** The calendar as its own drawing, registered to the screen. */
+  drawing?: boolean;
+  /** The days pop in when first seen. Off where something else stages the
+   *  screen, and always off for the drawing. */
+  animate?: boolean;
+}) {
+  const still = drawing || !animate;
+  // Booked days are filled in the app; in the drawing they are hatched and
+  // ruled, and held days are dashed. Borders never change a day's size (the
+  // boxes are border-box), so the drawing stays in register.
+  const dayStyle = (booked: boolean, held: boolean): CSSProperties =>
+    drawing
+      ? {
+          background: booked ? HATCH : "transparent",
+          border: booked ? "1px solid var(--schem)" : held ? "1px dashed var(--schem-2)" : "1px solid var(--schem-3)",
+          color: "var(--schem)",
+        }
+      : {
+          background: booked ? "var(--rg-ink)" : held ? "var(--rg-accent-soft)" : "transparent",
+          border: booked ? "none" : `1px solid ${held ? "transparent" : "var(--rg-hair-2)"}`,
+          color: booked ? "var(--rg-paper)" : held ? "var(--rg-accent-ink)" : "var(--rg-ash)",
+        };
   return (
-    <BrowserFrame label="Calendar · Nov 2026" tone={tone}>
+    <BrowserFrame label="Calendar · Nov 2026" tone={tone} drawing={drawing}>
       <div className="p-5">
         <div className="grid grid-cols-7 gap-1.5 mb-2">
           {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
@@ -662,13 +752,11 @@ export function RegiaCalendar({ tone = "light" }: { tone?: ScreenTone }) {
                 style={{
                   aspectRatio: "1 / 1",
                   borderRadius: 5,
-                  background: booked ? "var(--rg-ink)" : held ? "var(--rg-accent-soft)" : "transparent",
-                  border: booked ? "none" : `1px solid ${held ? "transparent" : "var(--rg-hair-2)"}`,
-                  color: booked ? "var(--rg-paper)" : held ? "var(--rg-accent-ink)" : "var(--rg-ash)",
+                  ...dayStyle(booked, held),
                   fontSize: "0.6rem",
                   fontWeight: booked || held ? 700 : 400,
                 }}
-                initial={{ opacity: 0, scale: 0.9 }}
+                initial={still ? false : { opacity: 0, scale: 0.9 }}
                 whileInView={{ opacity: 1, scale: 1 }}
                 viewport={{ once: true, margin: "-40px" }}
                 transition={{ duration: 0.3, delay: 0.008 * day, ease: EASE }}
@@ -679,12 +767,20 @@ export function RegiaCalendar({ tone = "light" }: { tone?: ScreenTone }) {
           })}
         </div>
         <div className="flex items-center gap-5 mt-4 pt-3" style={{ borderTop: "1px solid var(--rg-hair-2)" }}>
-          {[
-            ["Booked", "var(--rg-ink)"],
-            ["Held", "var(--rg-accent-soft)"],
-          ].map(([label, colour]) => (
+          {(["Booked", "Held"] as const).map((label) => (
             <span key={label} className="flex items-center gap-2">
-              <span style={{ width: 8, height: 8, borderRadius: 2, background: colour }} />
+              <span
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: 2,
+                  ...(drawing
+                    ? label === "Booked"
+                      ? { background: HATCH, border: "1px solid var(--schem)" }
+                      : { border: "1px dashed var(--schem-2)" }
+                    : { background: label === "Booked" ? "var(--rg-ink)" : "var(--rg-accent-soft)" }),
+                }}
+              />
               <span className="mono-label" style={{ fontSize: "0.46rem", color: "var(--rg-ash)" }}>
                 {label}
               </span>

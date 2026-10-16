@@ -561,6 +561,102 @@ html:not(.xray) [data-theme="regia"] .rg-nav[data-dark] :focus-visible { outline
 [data-theme="regia"] .rg-module { border-top: 1px solid var(--tone-line); }
 [data-theme="regia"] .rg-changed { border-top: 1px solid var(--tone-line); }
 
+/* ─── 02 · The two screens, drafted in (Drafted) ─────────────
+   Each screen's own drawing is plotted, the finished screen wipes in
+   behind the plotter, the drawing lifts off; the calendar a beat after the
+   dashboard (--d). Times from the screen coming into view:
+   +0.00s  the plotter draws the drawing in, left to right
+   +0.50s  the ink follows
+   +1.80s  the drawing lifts off
+   Every reveal is a slider (a clipped box one way, its content the other),
+   so it is two transforms the compositor runs while the page scrolls.
+   ───────────────────────────────────────────────────────────── */
+[data-theme="regia"] .rg-drafted {
+  position: relative;
+  isolation: isolate;
+  display: flow-root;
+}
+/* The drawing overhangs the screen a little, so the frame's rule is not
+   clipped at the slider's edge; the inner box is as wide as the outer, so
+   the two moves cancel exactly. */
+[data-theme="regia"] .rg-drafted-draw {
+  position: absolute;
+  inset: -6px;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+  transform: translateX(-100%);
+}
+[data-theme="regia"] .rg-drafted-draw-in {
+  position: absolute;
+  inset: 0;
+  padding: 6px;
+  transform: translateX(100%);
+}
+/* The ink, padded so the frame's shadow has room inside the clip. */
+[data-theme="regia"] .rg-drafted-ink {
+  --pad: 90px;
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  padding: var(--pad);
+  margin: calc(var(--pad) * -1);
+  transform: translateX(-100%);
+}
+[data-theme="regia"] .rg-drafted-ink-in {
+  margin: 0 calc(var(--pad) * -1);
+  padding: 0 var(--pad);
+  transform: translateX(100%);
+}
+/* The plotter head: a track as wide as the screen, the head on its right
+   edge. Copper on the paper, with no glow: it is ink on a sheet here, not
+   light on the night. */
+[data-theme="regia"] .rg-drafted-head {
+  position: absolute;
+  top: -14px;
+  bottom: -14px;
+  left: 0;
+  width: 100%;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-100%);
+}
+[data-theme="regia"] .rg-drafted-head::before,
+[data-theme="regia"] .rg-drafted-head::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+}
+[data-theme="regia"] .rg-drafted-head::before {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--schem);
+}
+[data-theme="regia"] .rg-drafted-head::after {
+  top: -4px;
+  width: 7px;
+  height: 7px;
+  margin-right: -3px;
+  border-radius: 50%;
+  background: var(--schem);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--schem) 16%, transparent);
+}
+[data-theme="regia"] .rg-drafted.is-on .rg-drafted-draw {
+  animation:
+    rgWipeOut 0.95s var(--ease-out) var(--d, 0s) both,
+    rgLift 0.6s var(--ease-io) calc(var(--d, 0s) + 1.8s) forwards;
+}
+[data-theme="regia"] .rg-drafted.is-on .rg-drafted-draw-in { animation: rgWipeIn 0.95s var(--ease-out) var(--d, 0s) both; }
+[data-theme="regia"] .rg-drafted.is-on .rg-drafted-head {
+  animation:
+    rgHeadMove 0.95s var(--ease-out) var(--d, 0s) both,
+    rgHeadFade 0.95s linear var(--d, 0s) both;
+}
+[data-theme="regia"] .rg-drafted.is-on .rg-drafted-ink { animation: rgWipeOut 1s cubic-bezier(0.6, 0, 0.2, 1) calc(var(--d, 0s) + 0.5s) both; }
+[data-theme="regia"] .rg-drafted.is-on .rg-drafted-ink-in { animation: rgWipeIn 1s cubic-bezier(0.6, 0, 0.2, 1) calc(var(--d, 0s) + 0.5s) both; }
+
 /* ─── 03 · The form, as the owner revised it (RevisionsDrawing) ─
    0.00s  the form's boxes are plotted
    1.00s  a revision cloud scallops round each change, its delta lands
@@ -1030,6 +1126,12 @@ html.xray [data-theme="regia"] .rg-inspect { visibility: hidden; }
 /* The entrance's drawing has lifted off; it stays gone. */
 html.xray [data-theme="regia"] .rg-ledger-draw,
 html.xray [data-theme="regia"] .rg-ledger-head { visibility: hidden !important; }
+/* The drafted screens: X-ray shows the finished screen its own way, so the
+   page's drawing of it steps aside and the screen is there at once. */
+html.xray [data-theme="regia"] .rg-drafted-draw,
+html.xray [data-theme="regia"] .rg-drafted-head { visibility: hidden !important; }
+html.xray [data-theme="regia"] .rg-drafted-ink,
+html.xray [data-theme="regia"] .rg-drafted-ink-in { transform: none !important; animation: none !important; }
 html.xray [data-theme="regia"] .rg-dates { filter: none; }
 html.xray [data-theme="regia"] .rg-dates-booked { fill: none; }
 
@@ -1073,4 +1175,8 @@ html.xray [data-theme="regia"] .rg-dates-booked { fill: none; }
   [data-theme="regia"] .rg-rev-blank,
   [data-theme="regia"] .rg-rev-delta { opacity: 1; transform: none; transition: none; }
   [data-theme="regia"] .rg-many-live-dot { animation: none !important; }
+  [data-theme="regia"] .rg-drafted-draw,
+  [data-theme="regia"] .rg-drafted-head { display: none; }
+  [data-theme="regia"] .rg-drafted-ink,
+  [data-theme="regia"] .rg-drafted-ink-in { animation: none !important; transform: none; }
 }

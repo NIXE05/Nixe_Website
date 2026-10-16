@@ -12,6 +12,7 @@ import { DraftHeadline } from "@/components/schematic/DraftHeadline";
 import { SmoothScroll } from "@/components/SmoothScroll";
 
 import { DatesDrawing } from "./DatesDrawing";
+import { Drafted } from "./Drafted";
 import { HallPlate } from "./hall/HallPlate";
 import { ScaleDrawing } from "./ScaleDrawing";
 import { RegiaHero } from "./RegiaHero";
@@ -183,23 +184,22 @@ function RegiaModules() {
           ))}
         </div>
 
-        {/* The two screens the office lives in */}
-        <motion.div
-          className="relative mt-24 md:mt-28 grid grid-cols-1 lg:grid-cols-[1.3fr_0.7fr] gap-8 items-start"
-          initial={{ opacity: 0, y: 28 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-80px" }}
-          transition={{ duration: 0.8, ease: EASE }}
-        >
+        {/* The two screens the office lives in, drafted in: each one's
+            drawing first, then the finished screen behind the plotter. */}
+        <div className="relative mt-24 md:mt-28 grid grid-cols-1 lg:grid-cols-[1.3fr_0.7fr] gap-8 items-start">
           <div className="relative">
-            <Dimension axis="h" label="Dashboard · illustrative" delay={0.3} style={{ left: 0, right: 0, top: -30 }} />
-            <RegiaDashboard />
+            <Dimension axis="h" label="Dashboard · illustrative" delay={0.1} style={{ left: 0, right: 0, top: -30 }} />
+            <Drafted drawing={<RegiaDashboard drawing />}>
+              <RegiaDashboard animate={false} />
+            </Drafted>
           </div>
           <div className="relative mt-10 lg:mt-0">
-            <Dimension axis="h" label="Calendar · Nov 2026" delay={0.45} style={{ left: 0, right: 0, top: -30 }} />
-            <RegiaCalendar />
+            <Dimension axis="h" label="Calendar · Nov 2026" delay={0.3} style={{ left: 0, right: 0, top: -30 }} />
+            <Drafted drawing={<RegiaCalendar drawing />} delay={0.3}>
+              <RegiaCalendar animate={false} />
+            </Drafted>
           </div>
-        </motion.div>
+        </div>
         <p className="mono-label mt-6 text-center" style={{ color: "var(--tone-fg-4)", fontSize: "0.55rem" }}>
           Illustrative interface · figures are examples
         </p>
