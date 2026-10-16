@@ -108,6 +108,19 @@ html:not(.xray) [data-theme="regia"] .rg-nav[data-dark] :focus-visible { outline
   text-shadow: 0 0 42px color-mix(in srgb, var(--th-schem-lit) 20%, transparent);
 }
 
+/* Lit headlines on the night (the hero, the hall's chapter titles, the CTA)
+   carry a soft glow, but a drafted line's ink is revealed through a
+   clip-path whose landed inset reaches only 0.3em past the type. The glow
+   was cut off at that inset, and every line sat in a faintly lit box with a
+   hard edge. These lines clip a glow's width out instead; the reveal still
+   starts with nothing showing and runs left to right. */
+[data-theme="regia"] :is(.rg-hero-h1, .rg-hall-title, .rg-cta-h2) .draft-ink {
+  clip-path: inset(-1.1em calc(100% + 1.1em) -1.1em -1.1em);
+}
+[data-theme="regia"] :is(.rg-hero-h1, .rg-hall-title, .rg-cta-h2).is-drafted .draft-ink {
+  clip-path: inset(-1.1em -1.1em -1.1em -1.1em);
+}
+
 /* ─── The month, then the ledger drafted over it ──────────────
    0.05s  the month's sheet is drafted (month.ts, on its canvas)
    1.00s  the booked dates rise; the 14th flares and sends a leader up
@@ -575,6 +588,17 @@ html:not(.xray) [data-theme="regia"] .rg-nav[data-dark] :focus-visible { outline
   position: relative;
   isolation: isolate;
   display: flow-root;
+}
+/* The ink's shadow room (--pad, below) runs 90px past each screen, so a
+   screen at the measure's edge reaches past the viewport once its wipe has
+   landed. Body's `overflow-x: clip` stops a scrollbar, but a phone's or a
+   tablet's layout viewport still widened to the content (456px on a 390
+   phone, 818 on a 768 tablet) and the fixed nav stretched with it, pushing
+   "Request a Demo" off the screen. The plate clips at its own edge, which is
+   the screen's edge. `clip`, not `hidden`: no scroll container. */
+[data-theme="regia"] .rg-modules { overflow-x: clip; }
+@supports not (overflow: clip) {
+  [data-theme="regia"] .rg-modules { overflow: hidden; }
 }
 /* The drawing overhangs the screen a little, so the frame's rule is not
    clipped at the slider's edge; the inner box is as wide as the outer, so

@@ -130,7 +130,7 @@ function ProductRow() {
 
 function RegiaModules() {
   return (
-    <Plate id="modules" tone="paper" index="02">
+    <Plate id="modules" tone="paper" index="02" className="rg-modules">
       <PlateInner>
         <SectionHead
           index="02"
