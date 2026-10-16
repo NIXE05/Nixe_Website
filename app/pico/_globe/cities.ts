@@ -4,6 +4,11 @@
  * app/pico/_globe/build-cities.mjs from the app's Destinations.json, Natural
  * Earth 10m, public domain). Fetched once per visit, when the globe is about
  * to be seen, and decoded into unit vectors so a frame only rotates them.
+ *
+ * Sources: pico-ios Pico/Pico/Resources/Destinations.json (238 countries,
+ * 3,274 cities), through the generator. The globe's figure block reads its
+ * counts from this file; the beat copy in PicoGlobe.tsx types the same two
+ * numbers, so change them together if the catalogue changes.
  */
 import { unit } from "./sphere";
 

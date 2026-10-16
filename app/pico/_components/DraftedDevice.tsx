@@ -19,6 +19,9 @@ import type { Box } from "./PicoHeroSchematic";
  *
  * The interface regions are measured off each capture, as percentages of the
  * screen. Retake a capture and its regions must be re-measured.
+ *
+ * Sources: public/apps/pico/keypad.png for KEYPAD_UI below; the hero's two
+ * (screen-1.png, screen-2.png) are measured in PicoHeroSchematic.tsx.
  */
 
 /** keypad.png (1206 × 2622), measured: the sheet's close control, the
