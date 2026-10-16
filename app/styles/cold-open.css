@@ -18,11 +18,11 @@
    7.68 handover (the canvas is transparent)  7.80 released
 
    A stall before the pull-back pauses the film rather than
-   skipping it (up to 1.2 s in all), so it can end as late as
-   ~10.5 s after parse: a worker that never draws is replaced
+   skipping it (up to 1.6 s in all), so it can end as late as
+   ~10.9 s after parse: a worker that never draws is replaced
    at 1.5 s, plus the film, plus the most it can pause. The
-   backstops sit after that: the script's own hard stop at 11 s,
-   this stylesheet's at 11.5 s, the head script's at 12.5 s.
+   backstops sit after that: the script's own hard stop at
+   11.4 s, this stylesheet's at 12 s, the head script's at 12.5 s.
    ───────────────────────────────────────────────────────────── */
 .cold-open {
   position: fixed;
@@ -42,9 +42,9 @@ html[data-intro="play"] .cold-open {
   pointer-events: auto;
   /* Backstop only: the script releases the page at ~7.8 s from the film's
      first frame (which can trail this by a worker's start-up, and move back
-     by a pause in its opening), or at 11 s whatever happens; the head
+     by a pause in its opening), or at 11.4 s whatever happens; the head
      script releases it at 12.5 s if this script never could. */
-  animation: coGone 0.01s linear 11.5s both;
+  animation: coGone 0.01s linear 12s both;
 }
 /* The page stays put until it is released, and the root paints the film's
    ground, so a classic scrollbar's reserved gutter is not a paper strip
