@@ -29,23 +29,55 @@ export function CourtsyNav() {
   const progressRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    // The plates' extents in page coordinates, measured off the scroll path:
+    // reading every plate's rect (and the page's height) inside the scroll
+    // handler forced a style and layout flush on every scroll event, the
+    // largest script cost of a scroll down this page. Plates only move when
+    // the page's layout changes, which the observer below sees; a stale read
+    // is also refreshed when the browser is idle.
+    type Box = { top: number; bottom: number; dark: boolean; pinned: boolean };
+    let boxes: Box[] = [];
+    let max = 1;
+    let measuredAt = -1e9;
+    let pending = 0;
+    const measure = () => {
+      pending = 0;
+      const sy = window.scrollY;
+      boxes = [];
+      for (const el of document.querySelectorAll<HTMLElement>("[data-tone]")) {
+        if (el.closest("nav")) continue;
+        const r = el.getBoundingClientRect();
+        boxes.push({
+          top: r.top + sy,
+          bottom: r.bottom + sy,
+          dark: el.dataset.tone === "ink" || el.dataset.tone === "night",
+          pinned: el.dataset.pinned !== undefined,
+        });
+      }
+      max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      measuredAt = performance.now();
+    };
+    // Safari has no requestIdleCallback: a short timeout stands in for it.
+    const hasIdle = typeof window.requestIdleCallback === "function";
+    const idle = (fn: () => void) => (hasIdle ? window.requestIdleCallback(fn, { timeout: 600 }) : window.setTimeout(fn, 200));
+    const unidle = (h: number) => (hasIdle ? window.cancelIdleCallback(h) : window.clearTimeout(h));
+
     const onScroll = () => {
       const vh = window.innerHeight;
       const y = window.scrollY;
       const delta = y - lastY.current;
+      if (!pending && performance.now() - measuredAt > 2000) pending = idle(measure);
 
       setScrolled(y > vh / 4);
-
-      const max = Math.max(1, document.documentElement.scrollHeight - vh);
       progressRef.current?.style.setProperty("transform", `scaleX(${Math.min(1, y / max)})`);
 
+      // Later boxes are nested deeper, so the innermost plate under the probe wins.
+      const probe = y + PROBE_Y;
       let onDark = false;
       let pinned = false;
-      for (const el of document.querySelectorAll<HTMLElement>("[data-tone]")) {
-        if (el.closest("nav")) continue;
-        const r = el.getBoundingClientRect();
-        if (r.top <= PROBE_Y && r.bottom > PROBE_Y) onDark = el.dataset.tone === "ink" || el.dataset.tone === "night";
-        if (el.dataset.pinned !== undefined && r.top <= 0 && r.bottom >= vh) pinned = true;
+      for (const b of boxes) {
+        if (b.top <= probe && b.bottom > probe) onDark = b.dark;
+        if (b.pinned && b.top <= y && b.bottom >= y + vh) pinned = true;
       }
       setDark((prev) => (prev === onDark ? prev : onDark));
 
@@ -57,13 +89,23 @@ export function CourtsyNav() {
       }
       if (Math.abs(delta) > THRESHOLD) lastY.current = y;
     };
+    const remeasure = () => {
+      measure();
+      onScroll();
+    };
 
-    onScroll();
+    remeasure();
+    // The body's box changes whenever a plate's does (fonts, images, a
+    // resize), so one observer keeps the extents true.
+    const ro = new ResizeObserver(remeasure);
+    ro.observe(document.body);
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
+    window.addEventListener("resize", remeasure);
     return () => {
+      ro.disconnect();
+      if (pending) unidle(pending);
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("resize", remeasure);
     };
   }, []);
 

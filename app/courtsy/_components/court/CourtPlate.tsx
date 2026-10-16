@@ -78,6 +78,19 @@ function Panel({ beat, index, progress, isActive }: { beat: Beat; index: number;
   );
 }
 
+/** Calls `fn` whenever the page's layout changes size (the body's box), which
+ *  is when a track's place on the page can move: it is read then, never per
+ *  frame. */
+function useBodyResize(fn: () => void): void {
+  const ref = useRef(fn);
+  ref.current = fn;
+  useEffect(() => {
+    const ro = new ResizeObserver(() => ref.current());
+    ro.observe(document.body);
+    return () => ro.disconnect();
+  }, []);
+}
+
 type Region = {
   ox: number;
   oy: number;
@@ -100,7 +113,7 @@ function Stage({ trackRef, pressed }: { trackRef: RefObject<HTMLDivElement | nul
   const wrapRef = useRef<HTMLDivElement>(null);
   const crispRef = useRef<HTMLCanvasElement>(null);
   const glowRef = useRef<HTMLCanvasElement>(null);
-  const geo = useRef({ top: 0, run: 1, at: -1e9 });
+  const geo = useRef({ top: 0, run: 1 });
   const region = useRef<Region>({
     ox: 0, oy: 0, ob: 0, x0: 0, x1: 1, y0: 0, y1: 1, top: 0, bottom: 1, edge: 1, band0: NaN, band1: NaN, compact: false, fadeL: 0,
   });
@@ -119,7 +132,6 @@ function Stage({ trackRef, pressed }: { trackRef: RefObject<HTMLDivElement | nul
     const r = el.getBoundingClientRect();
     geo.current.top = r.top + window.scrollY;
     geo.current.run = Math.max(1, r.height - window.innerHeight);
-    geo.current.at = performance.now();
   };
 
   const measure = () => {
@@ -184,6 +196,8 @@ function Stage({ trackRef, pressed }: { trackRef: RefObject<HTMLDivElement | nul
     if (wrap.style.bottom !== css.bottom) wrap.style.bottom = css.bottom;
   };
 
+  useBodyResize(measureTrack);
+
   useCourtCanvas({
     wrap: wrapRef,
     crisp: crispRef,
@@ -192,7 +206,6 @@ function Stage({ trackRef, pressed }: { trackRef: RefObject<HTMLDivElement | nul
     measure,
     draw: (h: HostFrame) => {
       const now = h.now;
-      if (now - geo.current.at > 1000) measureTrack();
       const { top, run } = geo.current;
       const sy = window.scrollY;
       const u = ((sy - top) / run) * SPAN;
@@ -302,15 +315,16 @@ function BeatCanvas({ index }: { index: number }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const crispRef = useRef<HTMLCanvasElement>(null);
   const glowRef = useRef<HTMLCanvasElement>(null);
-  const geo = useRef({ top: 0, at: -1e9 });
+  const geo = useRef({ top: 0 });
   const st = useRef({ F: null as CourtFrame | null, B: [0, 0, 0, 0, 0], settle: 0, prevY: NaN, moveAt: 0 });
 
   const measureTop = () => {
     const el = wrapRef.current;
     if (!el) return;
     geo.current.top = el.getBoundingClientRect().top + window.scrollY;
-    geo.current.at = performance.now();
   };
+
+  useBodyResize(measureTop);
 
   useCourtCanvas({
     wrap: wrapRef,
@@ -320,7 +334,6 @@ function BeatCanvas({ index }: { index: number }) {
     sway: false,
     draw: (h) => {
       const now = h.now;
-      if (now - geo.current.at > 1000) measureTop();
       const S = st.current;
       const vh = window.innerHeight;
       const sy = window.scrollY;
