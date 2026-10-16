@@ -636,25 +636,28 @@ function drawCallouts(f: GlobeFrame): void {
   }
 
   for (const s of slots) {
-    const lx = column ? f.calloutX : s.x + 26;
+    // Beside the pin on a narrow stage: on whichever side has the room.
+    const left = !column && s.x > f.edge * 0.55;
+    const lx = column ? f.calloutX : left ? s.x - 26 : s.x + 26;
     const ly = column ? s.y : s.y - 18;
+    const align = left ? "r" : "l";
     // Leader: from the pin out, then level into the label.
-    const ex = lx - 10;
+    const ex = left ? lx + 10 : lx - 10;
     p.open(false);
     p.mv(s.x + (ex > s.x ? 5 : -5), s.py);
-    p.ln(ex - 10, ly);
+    p.ln(left ? ex + 10 : ex - 10, ly);
     p.ln(ex, ly);
     p.stroke(0.34 * s.a, 1, false, 0);
     p.dot(ex, ly, 1.4, 0.8 * s.a, true, 0);
     if (s.ti < 0) {
-      p.label(`HOME · ${HOME.name.toUpperCase()}`, lx, ly, s.a, { hot: true, size });
-      p.label("FROM YOUR MAIN CURRENCY", lx, ly + lh, 0.8 * s.a, { size: size - 1 });
-      if (lines > 2) p.label("NO LOCATION PERMISSION", lx, ly + lh * 2, 0.6 * s.a, { size: size - 1 });
+      p.label(`HOME · ${HOME.name.toUpperCase()}`, lx, ly, s.a, { hot: true, size, align });
+      p.label("FROM YOUR MAIN CURRENCY", lx, ly + lh, 0.8 * s.a, { size: size - 1, align });
+      if (lines > 2) p.label("NO LOCATION PERMISSION", lx, ly + lh * 2, 0.6 * s.a, { size: size - 1, align });
     } else {
       const L = LABEL[s.ti];
-      p.label(L.a, lx, ly, s.a, { hot: true, size });
-      p.label(L.b, lx, ly + lh, 0.8 * s.a, { size: size - 1 });
-      if (lines > 2) p.label(L.c, lx, ly + lh * 2, 0.6 * s.a, { size: size - 1 });
+      p.label(L.a, lx, ly, s.a, { hot: true, size, align });
+      p.label(L.b, lx, ly + lh, 0.8 * s.a, { size: size - 1, align });
+      if (lines > 2) p.label(L.c, lx, ly + lh * 2, 0.6 * s.a, { size: size - 1, align });
     }
   }
 }

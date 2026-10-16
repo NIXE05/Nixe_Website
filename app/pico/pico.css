@@ -348,16 +348,16 @@ html.xray [data-theme="pico"] .pk-device::after { display: none; }
 }
 
 [data-theme="pico"] .pk-hero-phones { position: relative; z-index: 2; }
-[data-theme="pico"] .pk-hero .pk-device-screen { background: var(--th-night); }
+[data-theme="pico"] .pk-drafted .pk-device-screen { background: var(--th-night); }
 /* The finished device (bezel, lit edge, rim light) develops as the screen
    is exposed: until then there is only the drawing. */
-[data-theme="pico"] .pk-hero .pk-device::before,
-[data-theme="pico"] .pk-hero .pk-device::after {
+[data-theme="pico"] .pk-drafted.pk-device::before,
+[data-theme="pico"] .pk-drafted.pk-device::after {
   opacity: 0;
   transition: opacity 0.9s var(--ease-io) calc(var(--t0, 0s) + 1.45s);
 }
-[data-theme="pico"] .pk-hero.is-drawn .pk-device::before,
-[data-theme="pico"] .pk-hero.is-drawn .pk-device::after { opacity: 1; }
+[data-theme="pico"] .pk-drafted.is-drawn.pk-device::before,
+[data-theme="pico"] .pk-drafted.is-drawn.pk-device::after { opacity: 1; }
 
 /* Construction through the first phone's edges: full bleed, faded toward
    the copy, run out from the phone. */
@@ -385,7 +385,9 @@ html.xray [data-theme="pico"] .pk-device::after { display: none; }
 }
 [data-theme="pico"] .pk-hero.is-drawn .pk-guide { transform: none; opacity: 0.55; }
 
-/* The drawing over each screen. */
+/* ─── DRAFTED DEVICE (app/pico/_components/DraftedDevice.tsx) ───
+   The drawing over a screen, then its exposure. Keyed off is-drawn on
+   the device itself; --t0 is when it starts. */
 [data-theme="pico"] .pk-wire {
   position: absolute;
   inset: 0;
@@ -418,9 +420,9 @@ html.xray [data-theme="pico"] .pk-device::after { display: none; }
     opacity 0.45s var(--ease-io) calc(var(--t0, 0s) + 0.45s + var(--i, 0) * 0.045s),
     transform 0.6s var(--ease-out) calc(var(--t0, 0s) + 0.45s + var(--i, 0) * 0.045s);
 }
-[data-theme="pico"] .pk-hero.is-drawn .pk-plot { stroke-dashoffset: 0; }
-[data-theme="pico"] .pk-hero.is-drawn .pk-wire-box { opacity: 1; transform: none; }
-[data-theme="pico"] .pk-hero.is-drawn .pk-wire { opacity: 0; visibility: hidden; }
+[data-theme="pico"] .pk-drafted.is-drawn .pk-plot { stroke-dashoffset: 0; }
+[data-theme="pico"] .pk-drafted.is-drawn .pk-wire-box { opacity: 1; transform: none; }
+[data-theme="pico"] .pk-drafted.is-drawn .pk-wire { opacity: 0; visibility: hidden; }
 
 /* The exposure: a slider, so the capture is revealed down the glass by
    transforms alone. The scan line rides its edge. */
@@ -447,8 +449,8 @@ html.xray [data-theme="pico"] .pk-device::after { display: none; }
     0 0 26px 5px color-mix(in srgb, var(--th-schem-lit) 45%, transparent);
   opacity: 0;
 }
-[data-theme="pico"] .pk-hero.is-drawn :is(.pk-expose, .pk-expose-in, .pk-scan-track) { transform: none; }
-[data-theme="pico"] .pk-hero.is-drawn .pk-scan {
+[data-theme="pico"] .pk-drafted.is-drawn :is(.pk-expose, .pk-expose-in, .pk-scan-track) { transform: none; }
+[data-theme="pico"] .pk-drafted.is-drawn .pk-scan {
   animation: pkScan 1.05s linear calc(var(--t0, 0s) + 1.15s) both;
 }
 @keyframes pkScan {
@@ -470,6 +472,8 @@ html.xray [data-theme="pico"] .pk-device::after { display: none; }
 @media (prefers-reduced-motion: reduce) {
   [data-theme="pico"] :is(.pk-expose, .pk-expose-in, .pk-scan-track, .pk-guide) { transform: none !important; transition: none !important; }
   [data-theme="pico"] :is(.pk-wire, .pk-scan) { display: none !important; }
+  [data-theme="pico"] .pk-drafted.pk-device::before,
+  [data-theme="pico"] .pk-drafted.pk-device::after { opacity: 1 !important; transition: none !important; }
 }
 
 /* X-ray: the drawing over the screens is the lens's job there. */
@@ -554,6 +558,46 @@ html.xray [data-theme="pico"] :is(.pk-hero-atmos, .pk-wire, .pk-scan-track, .pk-
 @media (max-width: 420px) {
   [data-theme="pico"] .pk-nav-cta { padding-inline: 12px; font-size: 0.6rem; letter-spacing: 0.14em; }
 }
+
+/* ═════════════════════════════════════════════════════════════
+   08 · THE CLOSE (PicoCTA in app/pico/page.tsx): night, like the open,
+   its light behind the keypad that drafts itself in view.
+   ═════════════════════════════════════════════════════════════ */
+[data-theme="pico"] .pk-beta { overflow: clip; }
+[data-theme="pico"] .pk-beta-atmos {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 30% 50% at 76% 50%, color-mix(in srgb, var(--th-schem-lit) 14%, transparent), transparent 72%),
+    radial-gradient(ellipse 120% 95% at 55% 50%, transparent 58%, color-mix(in srgb, var(--th-night) 80%, transparent) 100%);
+}
+[data-theme="pico"] .pk-beta-atmos::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--th-schem-lit) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--th-schem-lit) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(color-mix(in srgb, var(--th-schem-lit) 3%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--th-schem-lit) 3%, transparent) 1px, transparent 1px);
+  background-size: 200px 200px, 200px 200px, 40px 40px, 40px 40px;
+  background-position: center center;
+  -webkit-mask-image: radial-gradient(ellipse 46% 64% at 76% 50%, #000 20%, transparent 86%);
+  mask-image: radial-gradient(ellipse 46% 64% at 76% 50%, #000 20%, transparent 86%);
+}
+@media (max-width: 1023px) {
+  [data-theme="pico"] .pk-beta-atmos { background-position: center; }
+  [data-theme="pico"] .pk-beta-atmos::before {
+    -webkit-mask-image: radial-gradient(ellipse 70% 40% at 50% 74%, #000 20%, transparent 86%);
+    mask-image: radial-gradient(ellipse 70% 40% at 50% 74%, #000 20%, transparent 86%);
+  }
+}
+[data-theme="pico"] .pk-beta-h {
+  text-shadow: 0 0 42px color-mix(in srgb, var(--th-schem-lit) 20%, transparent);
+}
+html.xray [data-theme="pico"] .pk-beta-atmos { visibility: hidden; }
 
 /* The lightbox's close control. */
 [data-theme="pico"] .pk-lb-close { color: var(--tone-fg-3); }

@@ -16,6 +16,7 @@ import { useReducedMotionSafe } from "@/lib/useReducedMotionSafe";
 
 
 import { Device } from "./_components/Device";
+import { DraftedDevice, KEYPAD_UI } from "./_components/DraftedDevice";
 import { PicoGlobe } from "./_components/PicoGlobe";
 import { PicoHero } from "./_components/PicoHero";
 import { PicoNav } from "./_components/PicoNav";
@@ -997,21 +998,24 @@ function PicoNext() {
   );
 }
 
+/** The close, on night like the open: the page ends where it began, with a
+ *  phone that is drawn before it is real, here the keypad every entry starts
+ *  on. It drafts itself once it is mostly in view. */
 function PicoCTA({ onOpen }: { onOpen: OpenShots }) {
   return (
     <Plate id="beta" tone="night" index="08" className="pk-beta">
-      <div className="blueprint-dot pointer-events-none absolute inset-0" />
+      <div className="pk-beta-atmos" aria-hidden />
       <PlateInner className="relative z-10">
         <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-[1.1fr_0.9fr] lg:gap-20">
           <div className="max-w-[46ch]">
-            <div className="mono-label mb-8" style={{ color: "var(--tone-fg-3)" }}>
+            <div className="mono-label mb-8" style={{ color: "var(--schem)" }}>
               08 / {BETA_LABEL}
             </div>
             <DraftHeadline
               as="h2"
               lines={["Try it on", "your own month."]}
               lh={0.95}
-              className="mb-8 uppercase"
+              className="pk-beta-h mb-8 uppercase"
               style={{
                 fontFamily: "var(--font-jakarta), system-ui, sans-serif",
                 fontSize: "clamp(2rem, 4.6vw, 4.4rem)",
@@ -1028,23 +1032,20 @@ function PicoCTA({ onOpen }: { onOpen: OpenShots }) {
             <Button href={BETA_HREF}>{BETA_LABEL}</Button>
           </div>
 
-          <motion.div
-            className="flex justify-center lg:justify-end"
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-60px" }}
-            transition={{ duration: 0.8, ease: EASE }}
-          >
-            <div className="w-[70%] max-w-[252px] sm:w-[60%] lg:w-full">
-              <Device
+          <div className="flex justify-center lg:justify-end">
+            <div className="pk-beta-phone relative w-[64%] max-w-[252px] sm:w-[52%] lg:w-full">
+              <DraftedDevice
                 src={SHOT_SETS.keypad.shots[0].src}
                 alt={SHOT_SETS.keypad.shots[0].alt}
+                ui={KEYPAD_UI}
+                t0={0.15}
                 width="100%"
-                sizes="(max-width: 640px) 70vw, 252px"
+                sizes="(max-width: 640px) 64vw, 252px"
+                bezel={8}
                 onClick={() => onOpen("keypad", 0)}
               />
             </div>
-          </motion.div>
+          </div>
         </div>
       </PlateInner>
     </Plate>

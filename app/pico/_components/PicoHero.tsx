@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/Button";
 import { PlateInner } from "@/components/Plate";
@@ -10,7 +10,7 @@ import { DraftHeadline } from "@/components/schematic/DraftHeadline";
 import { Lens } from "@/components/schematic/Lens";
 import { useLensFit } from "@/lib/useLensFit";
 
-import { Device } from "./Device";
+import { DraftedDevice } from "./DraftedDevice";
 import {
   HOME_UI,
   PICO_HERO,
@@ -23,7 +23,6 @@ import {
   PICO_HERO_PAD,
   PicoHeroSchematic,
   WALLET_UI,
-  type Box,
 } from "./PicoHeroSchematic";
 
 /**
@@ -50,46 +49,6 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 const LENS_DELAY = 2600;
 
 type OpenShots = (set: "screens", at: number) => void;
-
-/** The drawing over a phone before it is exposed. */
-function Wire({ ui }: { ui: Box[] }) {
-  return (
-    <span className="pk-wire" aria-hidden>
-      <svg className="pk-plot" viewBox="0 0 100 217.4" preserveAspectRatio="none">
-        {/* The screen's own outline, plotted: a rounded rect at 13% / 6.2%. */}
-        <rect x="0.5" y="0.5" width="99" height="216.4" rx="13" ry="13.5" pathLength={1} />
-      </svg>
-      {ui.map((b, i) => (
-        <span
-          key={i}
-          className="pk-wire-box"
-          style={
-            {
-              left: `${b.x}%`,
-              top: `${b.y}%`,
-              width: `${b.w}%`,
-              height: `${b.h}%`,
-              borderRadius: b.r ?? 10,
-              "--i": i,
-            } as CSSProperties
-          }
-        />
-      ))}
-    </span>
-  );
-}
-
-/** The capture, behind a slider that a scan line draws down the glass. */
-const expose = (img: React.ReactNode) => (
-  <>
-    <span className="pk-expose">
-      <span className="pk-expose-in">{img}</span>
-    </span>
-    <span className="pk-scan-track" aria-hidden>
-      <span className="pk-scan" />
-    </span>
-  </>
-);
 
 /** Fine pointers only: on touch the lens wanders and a tap moves it. */
 function InspectHint({ on }: { on: boolean }) {
@@ -214,7 +173,7 @@ export function PicoHero({ onOpen, betaHref, betaLabel }: { onOpen: OpenShots; b
           </div>
 
           <div ref={phonesRef} className={`${PICO_HERO.phones} pk-hero-phones`}>
-            <div className={`${PICO_HERO.phoneA} pk-hero-phone`} style={{ "--t0": "0s" } as CSSProperties}>
+            <div className={`${PICO_HERO.phoneA} pk-hero-phone`}>
               {/* Construction through the phone's edges, run out across the
                   sheet as it is drawn. */}
               <span className="pk-guide pk-guide-h" style={{ top: 0 }} aria-hidden />
@@ -229,16 +188,16 @@ export function PicoHero({ onOpen, betaHref, betaLabel }: { onOpen: OpenShots; b
                 className="hidden md:block"
                 style={{ top: 0, bottom: 0, left: -26 }}
               />
-              <Device
+              <DraftedDevice
                 src="/apps/pico/screen-1.png"
                 alt="Pico home screen"
+                ui={HOME_UI}
+                drawn={drawn}
                 width="100%"
                 sizes="(max-width: 640px) 68vw, 244px"
                 priority
                 lift={false}
                 bezel={8}
-                overlay={<Wire ui={HOME_UI} />}
-                wrapImage={expose}
                 onClick={() => onOpen("screens", 0)}
               />
               <span className="pk-hero-caption mono-label" aria-hidden>
@@ -247,16 +206,17 @@ export function PicoHero({ onOpen, betaHref, betaLabel }: { onOpen: OpenShots; b
                 iPhone 17 Pro · iOS 26.5
               </span>
             </div>
-            <div className={`${PICO_HERO.phoneB} pk-hero-phone`} style={{ marginTop: PICO_HERO.drop, "--t0": "0.2s" } as CSSProperties}>
-              <Device
+            <div className={`${PICO_HERO.phoneB} pk-hero-phone`} style={{ marginTop: PICO_HERO.drop }}>
+              <DraftedDevice
                 src="/apps/pico/screen-2.png"
                 alt="Pico wallet screen"
+                ui={WALLET_UI}
+                drawn={drawn}
+                t0={0.2}
                 width="100%"
                 sizes="(max-width: 640px) 46vw, 244px"
                 lift={false}
                 bezel={8}
-                overlay={<Wire ui={WALLET_UI} />}
-                wrapImage={expose}
                 onClick={() => onOpen("screens", 1)}
               />
               <InspectHint on={lensOn} />
