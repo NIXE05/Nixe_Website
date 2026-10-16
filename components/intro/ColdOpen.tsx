@@ -3,12 +3,16 @@
 import { coldOpenMarkup } from "./markup";
 
 /**
- * The cold open: a ~3.3 s luminous film on navy. A line ignites, the drawing
- * sheet assembles itself, plotter heads trace the NIXE mark across most of
- * the screen and ink it, then the camera pulls back hard to show that the
- * mark is the core of a whole system drawing. It pushes back in to the mark,
- * the X ignites and opens into a window onto the page, and the camera punches
- * through the X node until the page is all there is.
+ * The cold open: an ~8 s trailer, a luminous blueprint on navy cut like a
+ * title sequence. The letterbox closes and the sheet's leader ticks; a line
+ * ignites; the drawing's title block (the slate) is set on it and shuts; slow
+ * plotter pens draft the NIXE mark across most of the screen and ink it; the
+ * camera pulls back through depth planes as the system draws outward from
+ * the mark, layer by labelled layer (security, intelligence, product); a held
+ * breath on the whole system; then the camera pushes back in, the bars open,
+ * the X ignites and opens into a window onto the page, and the camera
+ * punches through the X node until the page is all there is. The skip
+ * affordance is in the overlay's markup, there from the first frame.
  *
  * The overlay is plain markup with a canvas and an inline script, so the film
  * starts while the HTML is still being parsed, never waiting for hydration.

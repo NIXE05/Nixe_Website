@@ -11,16 +11,25 @@ import { MARK_H, MARK_W, X_NODE } from "@/lib/mark";
  *
  * The film is an ~8 s trailer (components/intro/film.ts has every beat):
  *
- *   0.0  letterbox closes, the leader ticks   4.2  pull-back: 01 SECURITY,
- *   0.4  ignition, a crosshair blooms              02 INTELLIGENCE, 03 PRODUCT
- *   1.1  the slate: the sheet's title block        draw outward and land
- *   2.0  the mark drafted, slow pens          5.8  held breath on the system
- *   3.4  ink, a bloom at the X node           6.6  push back in, the bars open
- *                                             7.3  APERTURE: the X opens onto the live page
- *                                             7.7  HANDOVER: the camera has punched through it
+ *   0.00  the letterbox closes, the leader ticks
+ *   0.42  ignition: one line, a crosshair blooms
+ *   1.04  the slate: the sheet's title block, folded shut at 1.96
+ *   2.04  the mark drafted huge by slow, heavy pens
+ *   3.36  ink, a bloom at the X node
+ *   4.20  pull-back: 01 SECURITY, 02 INTELLIGENCE, 03 PRODUCT draw outward
+ *   5.75  held breath on the whole system
+ *   6.60  push back in, the bars open, the X ignites
+ *   7.28  APERTURE: the X opens onto the live page
+ *   7.68  HANDOVER: the camera has punched through it
+ *
+ * Its opening is elastic: a stall before the pull-back (the page's own
+ * start-up can hold the compositor) pauses the film instead of skipping its
+ * ignition, by up to INTRO_SLIP_MAX_MS in all, and re-stamps the clock
+ * (CLOCK_EVENT), so every waiter here re-times itself.
  *
  * The 3D hero loads and draws its first frame underneath while the film
- * plays; only its entrance waits for the handover.
+ * plays, then rests until the X is about to open (whenIntroUncovers); only
+ * its entrance waits for the handover.
  */
 
 /**
@@ -39,12 +48,26 @@ export const HANDOVER_MS = 7680;
 /** When the overlay is gone (it fades from the handover) and scroll unlocks. */
 export const DONE_MS = 7800;
 
+/** A stall in the film before this (film seconds) pauses it rather than skipping ahead. */
+export const INTRO_SLIP_UNTIL_S = 4.2;
+/** The most the film's opening can pause in all, so every backstop knows its longest run. */
+export const INTRO_SLIP_MAX_MS = 1200;
+
+/**
+ * How long before the aperture a scene under the film should be drawing
+ * again (whenIntroUncovers): long enough to have settled into its frame
+ * rate before the X opens onto it, short enough that the two share the
+ * GPU as briefly as possible.
+ */
+export const UNCOVER_LEAD_MS = 450;
+
 /** Fired on window when the cold open is skipped. */
 export const SKIP_EVENT = "nixe:intro-skip";
 /**
- * Fired on window when the film draws its first frame and re-stamps
- * `__nixeIntroT0` (a worker can take a moment to spin up, and the film starts
- * when it is seen, not when it was asked for).
+ * Fired on window whenever the film re-stamps `__nixeIntroT0`: when it draws
+ * its first frame (a worker can take a moment to spin up, and the film starts
+ * when it is seen, not when it was asked for), and again each time a stall in
+ * its opening pushes its clock back.
  */
 export const CLOCK_EVENT = "nixe:intro-clock";
 
@@ -92,21 +115,21 @@ export function skipIntro(): void {
 }
 
 /**
- * Calls `cb` once the hero should begin: immediately when there is no cold
- * open, at the handover when there is, or on skip, whichever comes first.
+ * Calls `cb` once, `at` ms into the film: immediately when there is no cold
+ * open, or on skip, whichever comes first. Re-times itself whenever the
+ * film's clock is re-stamped.
  */
-export function whenIntroHandsOver(cb: () => void): () => void {
+function whenIntroAt(at: number, cb: () => void): () => void {
   let done = false;
   const fire = () => {
     if (done) return;
     done = true;
     cb();
   };
-  let timer = window.setTimeout(fire, introRemainingMs());
-  // The film's clock can be re-stamped once, when its first frame is drawn.
+  let timer = window.setTimeout(fire, introRemainingMs(at));
   const retime = () => {
     window.clearTimeout(timer);
-    timer = window.setTimeout(fire, introRemainingMs());
+    timer = window.setTimeout(fire, introRemainingMs(at));
   };
   window.addEventListener(SKIP_EVENT, fire, { once: true });
   window.addEventListener(CLOCK_EVENT, retime);
@@ -116,4 +139,23 @@ export function whenIntroHandsOver(cb: () => void): () => void {
     window.removeEventListener(SKIP_EVENT, fire);
     window.removeEventListener(CLOCK_EVENT, retime);
   };
+}
+
+/**
+ * Calls `cb` once the hero should begin: immediately when there is no cold
+ * open, at the handover when there is, or on skip, whichever comes first.
+ */
+export function whenIntroHandsOver(cb: () => void): () => void {
+  return whenIntroAt(HANDOVER_MS, cb);
+}
+
+/**
+ * Calls `cb` once something under the film can be seen again: shortly
+ * before the X opens onto the page (UNCOVER_LEAD_MS ahead of the aperture),
+ * immediately when there is no cold open, or on skip. Until then the film
+ * covers the page with an opaque frame, so a scene underneath that has drawn
+ * its first frame can rest and leave the GPU to the film.
+ */
+export function whenIntroUncovers(cb: () => void): () => void {
+  return whenIntroAt(APERTURE_MS - UNCOVER_LEAD_MS, cb);
 }

@@ -4,16 +4,19 @@
  * The cold open: an ~8 s trailer, a luminous blueprint drawn on a full-screen
  * canvas in the grammar of a title sequence.
  *
- *   0.00  LEADER     the letterbox closes in. The sheet's zone ruler runs
- *                    along the top bar with a playhead that registers the
- *                    film's progress; a frame counter ticks at 24 fps
+ *   0.00  LEADER     the letterbox closes in, its edges lit while they
+ *                    travel. The sheet's zone ruler runs along the top bar
+ *                    with a playhead that registers the film's progress; a
+ *                    frame counter ticks at 24 fps
  *   0.42  IGNITION   one line streaks across, a vertical crosses it, a
  *                    crosshair blooms where they meet; the grid lights up
- *   1.06  SLATE      the drawing's title block draws itself over the
- *                    crossing: NIXE LABS, and the footer's own cells
- *                    (project, drawn, sheet 00 / 06, rev 2.0 · 2026)
- *   1.78  THE SHEET  construction lines sweep in at the mark's real angles
- *   2.00  THE MARK   slow, heavy plotter pens trace the NIXE skeleton at
+ *   1.04  SLATE      the drawing's title block draws itself on the
+ *                    ignition's line: NIXE LABS, and the footer's own cells
+ *                    (project, drawn, sheet 00 / 06, rev 2.0 · 2026). At
+ *                    1.96 it shuts back onto its line like a shutter, and
+ *                    the line flashes as it closes
+ *   1.88  THE SHEET  construction lines sweep in at the mark's real angles
+ *   2.04  THE MARK   slow, heavy plotter pens trace the NIXE skeleton at
  *                    ~80vw while the camera pushes in and drifts onto the
  *                    mark (on a phone it starts close and follows the pen);
  *                    dimensions snap in
@@ -42,10 +45,18 @@
  * It must not reference anything outside its own body, and it must run in
  * both a window and a worker: no DOM, no document.
  *
- * Everything is a function of the film clock, so a late frame skips ahead
- * rather than slowing the film down, and ?intro=T can freeze any frame.
- * Vectors are redrawn every frame at the current camera scale, so lines stay
- * one device pixel wide at any zoom.
+ * Everything is a function of the film clock, so ?intro=T can freeze any
+ * frame, and after the opening a late frame skips ahead rather than slowing
+ * the film down. The opening is elastic (loop()): until the pull-back a
+ * stall pauses the film instead, up to T.slip[1] s in all, so the page's own
+ * start-up (hydration, the GPU process creating the hero's WebGL context)
+ * cannot cost it its ignition. Vectors are redrawn every frame at the
+ * current camera scale, so lines stay one device pixel wide at any zoom.
+ *
+ * Costs. Glows are blurred in small buffers (halo(), trail()) and laid back
+ * scaled up; the ground, its light pool and the vignette are one image
+ * (ground()). A full-screen pass is the unit of cost on a slow GPU, and the
+ * film keeps them to a handful per frame.
  */
 export function coFilm() {
   var M = Math;
@@ -170,6 +181,7 @@ export function coFilm() {
     // again by the aperture, so the X opens exactly where the hero's X is.
     var gain = S.lite ? 0 : 1 - sm(T.push0, T.hit - 0.08, t);
     var px = -pnx * 40 * gain, py = -pny * 26 * gain;
+    S.lx = px;
     cz = z;
     ox = nxs + px - S.nx * z;
     oy = S.cy + py - S.ny * z;
@@ -260,6 +272,10 @@ export function coFilm() {
     vx.fillStyle = vg;
     vx.fillRect(0, 0, vw, vh);
     S.vig = vc;
+    // The ground, its light pool and the vignette, baked together at the
+    // vignette's size whenever any of them changes (ground()), so a frame
+    // starts with one opaque pass.
+    S.gnd = mk(vw, vh); S.gx = S.gnd.getContext("2d", { alpha: false }); S.gkey = "";
 
     // The wake buffers: the zoom blur is built at a fraction of the screen's
     // resolution (it is a blur), so it costs a handful of small draws.
@@ -270,6 +286,10 @@ export function coFilm() {
     S.bA = mk(S.bw, S.bh); S.gA = S.bA.getContext("2d");
     S.bB = mk(S.bw, S.bh); S.gB = S.bB.getContext("2d");
     S.bC = mk(S.bw, S.bh); S.gC = S.bC.getContext("2d");
+    // The halo buffer, at half the screen's resolution (halo()).
+    S.hw = M.max(4, M.ceil(W / 2));
+    S.hh = M.max(4, M.ceil(H / 2));
+    S.hb = mk(S.hw, S.hh); S.hg = S.hb.getContext("2d");
 
     buildLines();
     buildSystem();
@@ -673,12 +693,7 @@ export function coFilm() {
       return;
     }
 
-    // Ground: near-black warming to the plate's navy as the light comes on.
-    g.fillStyle = rgba(mix(pal.bg0, pal.bg, sm(T.h0, T.g1 - 0.3, t)), 1);
-    g.fillRect(0, 0, W, H);
-    g.globalAlpha = (1 - 0.6 * ph(t, T.pull1, 0.4)) * sm(0.2, 0.9, t);
-    g.drawImage(S.vig, 0, 0, W, H);
-    g.globalAlpha = 1;
+    ground(t);
 
     grid(t);
     lines(t);
@@ -703,6 +718,46 @@ export function coFilm() {
     hover(t);
     aperture(t);
     bars(t);
+  }
+
+  // Ground: near-black warming to the plate's navy as the light comes on;
+  // from the ink on, a pool of light under the core (a deep version of the
+  // drawing colour); and a vignette that eases off once the system is out.
+  // All three are smooth, so they are baked at a sixth of the screen's
+  // resolution into one opaque image whenever any of them changes, and the
+  // frame starts with that image scaled up: one full-screen pass for what
+  // was three.
+  function ground(t: number) {
+    var gc = mix(pal.bg0, pal.bg, sm(T.h0, T.g1 - 0.3, t));
+    var va = (1 - 0.6 * ph(t, T.pull1, 0.4)) * sm(0.2, 0.9, t);
+    var pool = t >= T.ink0 ? 0.2 * ph(t, T.ink0, 0.5) * (1 - opening(t)) : 0;
+    var c = S.gx, gw = S.gnd.width, gh = S.gnd.height, k = gw / W;
+    var cx = X(S.nx) * k, cy = Y(S.ny) * k, pr = S.mw * cz * 0.75 * k;
+    var key = gc.join() + "|" + M.round(va * 200) + (pool > 0.002 ? "|" + M.round(pool * 400) + "|" + M.round(cx * 4) + "," + M.round(cy * 4) + "," + M.round(pr * 4) : "");
+    if (key !== S.gkey) {
+      S.gkey = key;
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.globalCompositeOperation = "source-over";
+      c.globalAlpha = 1;
+      c.fillStyle = rgba(gc, 1);
+      c.fillRect(0, 0, gw, gh);
+      if (pool > 0.002) {
+        var pc = [M.round(pal.sc[0] * 0.28), M.round(pal.sc[1] * 0.37), M.round(pal.sc[2] * 0.75)];
+        var gr = c.createRadialGradient(cx, cy, 0, cx, cy, M.max(1, pr));
+        gr.addColorStop(0, rgba(pc, pool));
+        gr.addColorStop(1, rgba(pc, 0));
+        c.globalCompositeOperation = "lighter";
+        c.fillStyle = gr;
+        c.fillRect(0, 0, gw, gh);
+        c.globalCompositeOperation = "source-over";
+      }
+      if (va > 0.004) {
+        c.globalAlpha = va;
+        c.drawImage(S.vig, 0, 0, gw, gh);
+        c.globalAlpha = 1;
+      }
+    }
+    g.drawImage(S.gnd, 0, 0, W, H);
   }
 
   // A blueprint grid on the far plane, anchored at the X node, five decades
@@ -1152,55 +1207,36 @@ export function coFilm() {
     if (t < T.ink0) return;
     var cx = X(S.nx), cy = Y(S.ny);
     var op = opening(t);
-    // Light pool under the core, a deep version of the drawing colour.
-    var pool = ph(t, T.ink0, 0.5) * (1 - op);
-    if (pool > 0.01) {
-      var pr = S.mw * cz * 0.75;
-      var pc = [M.round(pal.sc[0] * 0.28), M.round(pal.sc[1] * 0.37), M.round(pal.sc[2] * 0.75)];
-      g.globalCompositeOperation = "lighter";
-      var pg = g.createRadialGradient(cx, cy, 0, cx, cy, pr);
-      pg.addColorStop(0, rgba(pc, 0.2 * pool));
-      pg.addColorStop(1, rgba(pc, 0));
-      g.fillStyle = pg;
-      g.fillRect(cx - pr, cy - pr, pr * 2, pr * 2);
-      g.globalCompositeOperation = "source-over";
-    }
+    // (The light pool under the core is part of the ground: ground().)
+    // When the camera moves fast the letters leave a luminous wake. Once the
+    // X is a window, aperture() lays one wake for the letters and its rim.
+    if (op < 1) trail(t, op > 0.5 ? 1 : 0);
 
-    // When the camera moves fast the letters leave a luminous wake.
-    trail(t, op > 0.5 ? 1 : 0);
-
-    // The letters. Once the X starts to open it is drawn apart, fading as
-    // the window takes its place. As the camera pushes in, the X ignites:
-    // its glow climbs to the hit.
-    g.fillStyle = rgba(pal.hot, 1);
+    // The letters, over their halo. Once the X starts to open it is drawn
+    // apart, fading as the window takes its place. As the camera pushes in,
+    // the X ignites: its glow climbs to the hit.
     var sb = M.min(36, 8 + cz * 6) * (1 - ph(t, T.punch0, 0.1));
-    if (sb > 0.5) {
-      g.shadowColor = rgba(pal.sc, 0.8);
-      g.shadowBlur = sb * R;
-    }
+    var xf = op > 0 && op < 1;
+    if (sb > 0.5) halo(t, op > 0 ? 1 : 0, 1, xf ? 2 : -1, 1 - op, sb, 0.8);
+    g.fillStyle = rgba(pal.hot, 1);
     inkPath(g, t, op > 0 ? 1 : 0);
     g.fill("nonzero");
-    if (op > 0 && op < 1) {
+    if (xf) {
       g.globalAlpha = 1 - op;
       inkPath(g, t, 2);
       g.fill("nonzero");
       g.globalAlpha = 1;
     }
-    g.shadowBlur = 0;
-    g.shadowColor = "rgba(0,0,0,0)";
     var ig = sm(T.hit - 0.42, T.hit, t) * (1 - op);
     if (ig > 0.01) {
       // The X ignites: it becomes a light source, haloed in the drawing's
-      // colour, and the cut it is about to open along is traced just
-      // outside its ink.
-      g.shadowColor = rgba(pal.sc, 1);
-      g.shadowBlur = (16 + 40 * ig) * R;
+      // colour (over its neighbours' edges, as light would be), and the cut
+      // it is about to open along is traced just outside its ink.
+      halo(t, 2, ig, -1, 0, 16 + 40 * ig, 1);
       g.globalAlpha = ig;
       g.fillStyle = rgba(pal.hot, 1);
       inkPath(g, t, 2);
       g.fill("nonzero");
-      g.shadowBlur = 0;
-      g.shadowColor = "rgba(0,0,0,0)";
       g.globalAlpha = 1;
       var rim = ph(t, T.hit - 0.38, 0.32);
       if (rim > 0) {
@@ -1217,13 +1253,13 @@ export function coFilm() {
     var b = t - T.bloom;
     if (b > 0 && b < 1.2) {
       var fl = M.exp(-b / 0.24) * cl(b / 0.05);
-      if (fl > 0.01) {
+      if (fl > 0.03) {
         g.globalCompositeOperation = "lighter";
-        var br = M.max(60, M.min(W, H) * 0.5);
+        var br = M.max(60, M.min(W, H) * 0.42);
         var bg = g.createRadialGradient(cx, cy, 0, cx, cy, br);
         bg.addColorStop(0, rgba([255, 255, 255], 0.75 * fl));
-        bg.addColorStop(0.12, rgba(pal.hot, 0.4 * fl));
-        bg.addColorStop(0.4, rgba(pal.sc, 0.12 * fl));
+        bg.addColorStop(0.14, rgba(pal.hot, 0.4 * fl));
+        bg.addColorStop(0.46, rgba(pal.sc, 0.12 * fl));
         bg.addColorStop(1, rgba(pal.sc, 0));
         g.fillStyle = bg;
         g.fillRect(cx - br, cy - br, br * 2, br * 2);
@@ -1239,13 +1275,56 @@ export function coFilm() {
     }
   }
 
+  // Halo: the glow under the ink, the blur a shadowBlur would draw round
+  // the letters, but blurred in a small buffer (half or a quarter of the
+  // screen's resolution) and laid back over the frame scaled up. The same
+  // blur over full-size letters that fill the screen was the costliest
+  // thing in the film. Only the shadow reaches the buffer: the shapes are
+  // drawn off its left edge, their shadows offset back into it. w1/w2 are
+  // inkPath()'s `which` (w2 < 0: none), a1/a2 their alphas, sb the blur in
+  // CSS px, ca the drawing colour's alpha.
+  function halo(t: number, w1: number, a1: number, w2: number, a2: number, sb: number, ca: number) {
+    var qh = sb > 18 ? 4 : 2, c = S.hg;
+    var bb = w1 === 2 ? S.xb : [0, 0, S.mw, S.mh], m = sb * 1.5 + 2;
+    var x0 = M.max(0, X(bb[0]) - m), y0 = M.max(0, Y(bb[1]) - m);
+    var x1 = M.min(W, X(bb[2]) + m), y1 = M.min(H, Y(bb[3]) + m);
+    var sx = M.floor(x0 / qh), sy = M.floor(y0 / qh);
+    var sw = M.min(S.hw, M.ceil(x1 / qh)) - sx, sh = M.min(S.hh, M.ceil(y1 / qh)) - sy;
+    if (sw <= 0 || sh <= 0) return;
+    var off = S.hw + 64;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalCompositeOperation = "source-over";
+    c.globalAlpha = 1;
+    c.clearRect(sx, sy, sw, sh);
+    c.save();
+    c.beginPath();
+    c.rect(sx, sy, sw, sh);
+    c.clip();
+    c.setTransform(1 / qh, 0, 0, 1 / qh, -off, 0);
+    c.shadowColor = rgba(pal.sc, ca);
+    c.shadowBlur = sb / qh;
+    c.shadowOffsetX = off;
+    c.fillStyle = "#000";
+    c.globalAlpha = a1;
+    inkPath(c, t, w1);
+    c.fill("nonzero");
+    if (w2 >= 0 && a2 > 0.004) {
+      c.globalAlpha = a2;
+      inkPath(c, t, w2);
+      c.fill("nonzero");
+    }
+    c.restore();
+    g.drawImage(S.hb, sx, sy, sw, sh, sx * qh, sy * qh, sw * qh, sh * qh);
+  }
+
   // Zoom blur. When the camera moves fast the ink leaves a wake: the letters
   // are drawn once into a small buffer, which is smeared along the camera's
   // own path over the last frame by repeated halving (P passes give 2^P
   // evenly spaced exposures for 2P small draws), then laid under the sharp
   // letters as light. The blur is continuous, so there are no echoes.
   var WIN = 1 / 60;
-  // which: 0 every letter, 1 all but the X (inkPath's), 2 the aperture's rim.
+  // which: 0 every letter, 1 all but the X (inkPath's), 2 the aperture's
+  // rim, 3 both of those at once (the punch: one wake, one composite).
   function trail(t: number, which: number) {
     if (t < T.ink0 + 0.05) return;
     var z = cz, o0 = ox, o1 = oy;
@@ -1269,25 +1348,29 @@ export function coFilm() {
     A.globalAlpha = 1;
     A.clearRect(0, 0, S.bw, S.bh);
     A.setTransform(1 / q, 0, 0, 1 / q, 0, 0);
-    if (which === 2) {
+    if (which !== 2) {
+      A.fillStyle = rgba(mix(pal.hot, pal.sc, 0.3), 1);
+      inkPath(A, t, which === 3 ? 1 : which);
+      A.fill("nonzero");
+    }
+    if (which >= 2) {
       xPath(A);
       A.strokeStyle = rgba(mix(pal.hot, pal.sc, 0.2), 1);
       A.lineWidth = 2.2 * q;
       A.stroke();
-    } else {
-      A.fillStyle = rgba(mix(pal.hot, pal.sc, 0.3), 1);
-      inkPath(A, t, which);
-      A.fill("nonzero");
     }
     A.setTransform(1, 0, 0, 1, 0, 0);
-    var P = M.max(2, M.min(7, M.ceil(M.log(disp / q / 0.8) / M.LN2)));
+    var P = M.max(2, M.min(6, M.ceil(M.log(disp / q / 0.8) / M.LN2)));
     var src = S.bA;
     for (var j = 1; j <= P; j++) {
       camera(t - WIN / M.pow(2, j));
       var kj = cz / z, cx = (ox - o0 * kj) / q, cy = (oy - o1 * kj) / q;
       var dst = j % 2 ? S.bB : S.bC, d = j % 2 ? S.gB : S.gC;
       d.setTransform(1, 0, 0, 1, 0, 0);
-      d.globalCompositeOperation = "copy";
+      // (clearRect and a plain draw, not "copy": a canvas draws "copy" as
+      // a clear and a draw anyway, and more slowly.)
+      d.clearRect(0, 0, S.bw, S.bh);
+      d.globalCompositeOperation = "source-over";
       d.globalAlpha = 0.5;
       d.drawImage(src, 0, 0);
       d.globalCompositeOperation = "lighter";
@@ -1321,9 +1404,10 @@ export function coFilm() {
     g.fill();
     g.globalAlpha = 1;
     g.globalCompositeOperation = "source-over";
-    // As the camera punches through, the rim streaks: its wake is laid over
-    // the page, inside the window it is leaving behind.
-    if (op >= 1) trail(t, 2);
+    // As the camera punches through, the rim and the letters streak: one
+    // wake for both, laid over the page inside the window it leaves behind
+    // (over white letters a lighter wake changes nothing).
+    if (op >= 1) trail(t, 3);
     // The rim: near-white, with a wide soft halo.
     g.lineJoin = "round";
     glowStroke(pal.hot, op, 1.6, 1);
@@ -1336,7 +1420,7 @@ export function coFilm() {
     // The flash that carries the change.
     var b = t - T.hit;
     var fl = M.exp(-M.max(0, b) / 0.09) * cl((b + 0.04) / 0.04);
-    if (fl > 0.01) {
+    if (fl > 0.04) {
       var cx = X(S.nx), cy = Y(S.ny), br = M.max(W, H) * 0.55;
       g.globalCompositeOperation = "lighter";
       var bg = g.createRadialGradient(cx, cy, 0, cx, cy, br);
@@ -1784,109 +1868,146 @@ export function coFilm() {
   // THE SLATE. The drawing's title block, set on the line the ignition drew:
   // that line turns hot across the block and becomes its divider, the frame
   // rises off it and drops below it, the title is plotted letter by letter,
-  // the cells divide and fill. It holds, then sinks away as the sheet's
-  // construction sweeps in.
+  // the cells divide and fill. It holds; then, as the sheet's construction
+  // sweeps in, it shuts back onto its line like a shutter, top and bottom
+  // together, the line flashes as it closes and cools into the sheet.
   function slate(t: number) {
     var sl = T.sl;
-    if (t < sl[0] || t >= sl[2]) return;
+    if (t < sl[0] || t >= sl[3]) return;
     var u = t - sl[0];
     var L = S.lay.slate, sd = cfg.slate;
-    var out = 1 - sm(sl[1], sl[2], t);
     var w = M.min(L.w, W - 32), th = L.th, rh = L.rh, nr = L.rows.length;
-    // Centred on the crossing, its title row standing on the ignition's line.
-    var mx = M.round(X(S.nx)), sink = (1 - out) * 8;
-    var ym = M.round(Y(S.ny) + sink) + 0.5;
-    var x0 = mx - M.round(w / 2) + 0.5, x1 = x0 + w;
-    var y0 = ym - th, y1 = ym + rh * nr, hw = w / 2;
-    g.globalAlpha = out;
-    // The ground under it, so the sheet's lines pass behind the block.
-    var fill = ph(u, 0.08, 0.2);
-    if (fill > 0) {
-      g.fillStyle = rgba(pal.box, 0.84 * fill);
-      g.fillRect(x0, y0, w, y1 - y0);
-    }
-    // The line turns hot across the block, out from the crossing.
-    var e0 = eTrace(ph(u, 0, 0.24));
-    g.beginPath();
-    g.moveTo(mx - hw * e0, ym);
-    g.lineTo(mx + hw * e0, ym);
-    glowStroke(mix(pal.hot, pal.sc, ph(u, 0.3, 0.5)), 0.95, 1.3, 1);
-    if (e0 < 1) { head(mx - hw * e0, ym, 22, out); head(mx + hw * e0, ym, 22, out); }
-    // The sides rise off it and drop below it; the top rule runs in over
-    // the title; the bottom rule closes the cells.
-    var es = eTrace(ph(u, 0.12, 0.2));
-    if (es > 0) {
+    // Centred on the screen (and leaning with the drawing), its title row
+    // standing on the ignition's line. Not on the crossing: a phone's camera
+    // sets off for the N while the block is still shutting.
+    var mx = M.round(W / 2 + S.lx), ym = M.round(Y(S.ny)) + 0.5;
+    var x0 = mx - M.round(w / 2) + 0.5, x1 = x0 + w, hw = w / 2;
+    var Y0 = ym - th, Y1 = ym + rh * nr;
+    // How far the shutter has closed, and where its edges are.
+    var k = ePush(ph(t, sl[1], sl[2] - sl[1])), op = 1 - k;
+    var y0 = ym - th * op, y1 = ym + rh * nr * op;
+    var i: number;
+    if (t < sl[2]) {
+      // Everything inside the block is cut by its closing edges.
+      g.save();
       g.beginPath();
-      g.moveTo(x0, ym - th * es); g.lineTo(x0, ym + (y1 - ym) * es);
-      g.moveTo(x1, ym - th * es); g.lineTo(x1, ym + (y1 - ym) * es);
-      glowStroke(pal.sc, 0.95, 1.2, 0.9);
+      g.rect(x0 - 2, y0, w + 4, y1 - y0);
+      g.clip();
+      // The ground under it, so the sheet's lines pass behind the block.
+      var fill = ph(u, 0.08, 0.2);
+      if (fill > 0) {
+        g.fillStyle = rgba(pal.box, 0.84 * fill);
+        g.fillRect(x0, Y0, w, Y1 - Y0);
+      }
+      // The title, plotted a letter at a time; the newest letter is hot.
+      var full = sd.title, cnt = M.min(full.length, M.floor(typed(u, 0.14, 40)));
+      if (cnt > 0 && atm) {
+        var adv = atm.slate.adv / R, tx0 = mx - textW("slate", full) / 2, tyT = Y0 + th / 2 + 1;
+        text(full.slice(0, cnt), tx0, tyT, "slate", 1, 0.55 * (1 - ph(u, 0.6, 0.6)), 0);
+        var since = u - 0.14 - (cnt - 1) / 40;
+        if (since < 0.1 && full.charAt(cnt - 1) !== " ") {
+          text(full.charAt(cnt - 1), tx0 + (cnt - 1) * adv, tyT, "slate", 1, 1, 0);
+          head(tx0 + (cnt - 0.6) * adv, tyT, 26, 1 - since / 0.1);
+        }
+      }
+      // The cells.
+      var ci = 0;
+      for (var r = 0; r < nr; r++) {
+        var row = L.rows[r], cx = x0, ry = ym + rh * r;
+        var sc = w / row.reduce(function (a: number, b: number) { return a + b; }, 0);
+        if (r > 0) {
+          var er = eTrace(ph(u, 0.36 + r * 0.06, 0.22));
+          if (er > 0) {
+            g.beginPath();
+            g.moveTo(x0, ry); g.lineTo(x0 + w * er, ry);
+            g.strokeStyle = rgba(pal.sc, 0.7);
+            g.stroke();
+          }
+        }
+        for (var j = 0; j < row.length; j++, ci++) {
+          var cwid = row[j] * sc;
+          var pc = ph(u, 0.34 + ci * 0.05, 0.16);
+          if (j > 0 && pc > 0) {
+            g.beginPath();
+            g.moveTo(cx, ry); g.lineTo(cx, ry + rh * eTrace(pc));
+            g.strokeStyle = rgba(pal.sc, 0.7);
+            g.stroke();
+          }
+          var cell = sd.cells[ci];
+          if (cell) {
+            text(cell[0], cx + 12, ry + rh * 0.33, "small", 0.62, 0, 0, typed(u, 0.36 + ci * 0.04, 90));
+            text(cell[1], cx + 12, ry + rh * 0.67, "hud", 1, 1 - ph(u, 0.56 + ci * 0.04, 0.4), 0, typed(u, 0.4 + ci * 0.04, 130));
+          }
+          cx += cwid;
+        }
+      }
+      g.restore();
+      // The frame. The sides rise off the line and drop below it, the top
+      // rule runs in over the title and the bottom rule closes the cells;
+      // as the shutter closes they ride its edges, lit by the motion.
+      var es = M.min(eTrace(ph(u, 0.12, 0.2)), op);
+      if (es > 0) {
+        g.beginPath();
+        g.moveTo(x0, ym - th * es); g.lineTo(x0, ym + (Y1 - ym) * es);
+        g.moveTo(x1, ym - th * es); g.lineTo(x1, ym + (Y1 - ym) * es);
+        glowStroke(pal.sc, 0.95, 1.2, 0.9);
+      }
+      var et = eTrace(ph(u, 0.24, 0.22));
+      if (et > 0) {
+        g.beginPath();
+        g.moveTo(x0, y0); g.lineTo(x0 + hw * et, y0);
+        g.moveTo(x1, y0); g.lineTo(x1 - hw * et, y0);
+        g.moveTo(x0, y1); g.lineTo(x0 + hw * et, y1);
+        g.moveTo(x1, y1); g.lineTo(x1 - hw * et, y1);
+        glowStroke(mix(pal.sc, pal.hot, k), 0.95, 1.2, 0.9 + k);
+        if (et < 1) {
+          head(x0 + hw * et, y0, 14, 1); head(x1 - hw * et, y0, 14, 1);
+          head(x0 + hw * et, y1, 14, 1); head(x1 - hw * et, y1, 14, 1);
+        }
+      }
+      // Registration brackets close on the block (the cursor's target box),
+      // and close with it.
+      var rg0 = oX(ph(u, 0.36, 0.3)), rg = rg0 * sm(0, 0.7, op);
+      if (rg > 0.01) {
+        var m = 12 + 18 * (1 - rg0);
+        brackets(x0 - m, y0 - m, x1 + m, y1 + m, 11);
+        g.strokeStyle = rgba(pal.hot, 0.8 * rg);
+        g.lineWidth = 1.2;
+        g.stroke();
+        g.lineWidth = 1;
+      }
     }
-    var et = eTrace(ph(u, 0.24, 0.22));
-    if (et > 0) {
+    // The line. It turns hot across the block, out from the crossing, and
+    // cools to the drawing's colour; it heats again as the shutter closes on
+    // it, flashes as it shuts, and cools into the sheet's own line.
+    var e0 = eTrace(ph(u, 0, 0.24)), fl = landing(t, sl[2]);
+    var la = 0.95 * (1 - ph(t, sl[2] + 0.06, sl[3] - sl[2] - 0.06));
+    if (la > 0.004) {
       g.beginPath();
-      g.moveTo(x0, y0); g.lineTo(x0 + hw * et, y0);
-      g.moveTo(x1, y0); g.lineTo(x1 - hw * et, y0);
-      g.moveTo(x0, y1); g.lineTo(x0 + hw * et, y1);
-      g.moveTo(x1, y1); g.lineTo(x1 - hw * et, y1);
-      glowStroke(pal.sc, 0.95, 1.2, 0.9);
-      if (et < 1) {
-        head(x0 + hw * et, y0, 14, out); head(x1 - hw * et, y0, 14, out);
-        head(x0 + hw * et, y1, 14, out); head(x1 - hw * et, y1, 14, out);
-      }
+      g.moveTo(mx - hw * e0, ym);
+      g.lineTo(mx + hw * e0, ym);
+      var heat = M.max(k * k * 0.7, fl);
+      glowStroke(mix(mix(pal.hot, pal.sc, ph(u, 0.3, 0.5)), pal.hot, heat), la, 1.3, 1 + heat);
+      if (e0 < 1) { head(mx - hw * e0, ym, 22, 1); head(mx + hw * e0, ym, 22, 1); }
     }
-    // Registration brackets close on the block: the cursor's target box.
-    var rg = oX(ph(u, 0.36, 0.3));
-    if (rg > 0) {
-      var m = 12 + 18 * (1 - rg);
-      brackets(x0 - m, y0 - m, x1 + m, y1 + m, 11);
-      g.strokeStyle = rgba(pal.hot, 0.8 * rg);
-      g.lineWidth = 1.2;
-      g.stroke();
-      g.lineWidth = 1;
+    // The shutter's flash: a white point where it shuts, run out along the
+    // line as an anamorphic streak, the ignition's own signature.
+    if (fl > 0.02) {
+      var sr = M.max(hw * 1.5, W * 0.42);
+      g.globalCompositeOperation = "lighter";
+      g.save();
+      g.translate(mx, ym);
+      g.scale(1, 0.014);
+      var sgr = g.createRadialGradient(0, 0, 0, 0, 0, sr);
+      sgr.addColorStop(0, rgba([255, 255, 255], 0.75 * fl));
+      sgr.addColorStop(0.18, rgba(pal.hot, 0.32 * fl));
+      sgr.addColorStop(1, rgba(pal.sc, 0));
+      g.fillStyle = sgr;
+      g.fillRect(-sr, -sr, sr * 2, sr * 2);
+      g.restore();
+      for (i = 0; i < 2; i++) head(mx + (i ? 1 : -1) * hw * 0.04, ym, 30, fl);
+      g.globalCompositeOperation = "source-over";
     }
-    // The title, plotted a letter at a time; the newest letter is hot.
-    var full = sd.title, cnt = M.min(full.length, M.floor(typed(u, 0.14, 40)));
-    if (cnt > 0 && atm) {
-      var adv = atm.slate.adv / R, tx0 = mx - textW("slate", full) / 2, tyT = y0 + th / 2 + 1;
-      text(full.slice(0, cnt), tx0, tyT, "slate", 1, 0.55 * (1 - ph(u, 0.6, 0.6)), 0);
-      var since = u - 0.14 - (cnt - 1) / 40;
-      if (since < 0.1 && full.charAt(cnt - 1) !== " ") {
-        text(full.charAt(cnt - 1), tx0 + (cnt - 1) * adv, tyT, "slate", 1, 1, 0);
-        head(tx0 + (cnt - 0.6) * adv, tyT, 26, out * (1 - since / 0.1));
-      }
-    }
-    // The cells.
-    var ci = 0;
-    for (var r = 0; r < nr; r++) {
-      var row = L.rows[r], cx = x0, ry = ym + rh * r;
-      var sc = w / row.reduce(function (a: number, b: number) { return a + b; }, 0);
-      if (r > 0) {
-        var er = eTrace(ph(u, 0.36 + r * 0.06, 0.22));
-        if (er > 0) {
-          g.beginPath();
-          g.moveTo(x0, ry); g.lineTo(x0 + w * er, ry);
-          g.strokeStyle = rgba(pal.sc, 0.7);
-          g.stroke();
-        }
-      }
-      for (var j = 0; j < row.length; j++, ci++) {
-        var cwid = row[j] * sc;
-        var pc = ph(u, 0.34 + ci * 0.05, 0.16);
-        if (j > 0 && pc > 0) {
-          g.beginPath();
-          g.moveTo(cx, ry); g.lineTo(cx, ry + rh * eTrace(pc));
-          g.strokeStyle = rgba(pal.sc, 0.7);
-          g.stroke();
-        }
-        var cell = sd.cells[ci];
-        if (cell) {
-          text(cell[0], cx + 12, ry + rh * 0.33, "small", 0.62, 0, 0, typed(u, 0.36 + ci * 0.04, 90));
-          text(cell[1], cx + 12, ry + rh * 0.67, "hud", 1, 1 - ph(u, 0.56 + ci * 0.04, 0.4), 0, typed(u, 0.4 + ci * 0.04, 130));
-        }
-        cx += cwid;
-      }
-    }
-    g.globalAlpha = 1;
   }
 
   // SELECT. As the drawing holds, brackets leave the core frame and snap
@@ -1968,13 +2089,29 @@ export function coFilm() {
     g.fillStyle = rgba(mix(pal.bg0, [0, 0, 0], 0.55), 1);
     g.fillRect(0, 0, W, b);
     g.fillRect(0, H - b, W, b);
-    // The sheet's border along each bar.
+    // The gate. While the bars travel their edges are lit, hot at speed,
+    // with a little light spilling into the picture off each one; at rest
+    // they are the sheet's border.
+    var heat = cl(M.abs(b - barAt(t - 1 / 60)) / (S.bar * 0.04));
+    if (heat > 0.02) {
+      var sp = 34 * heat, sg = g.createLinearGradient(0, b, 0, b + sp);
+      sg.addColorStop(0, rgba(pal.sc, 0.16 * heat));
+      sg.addColorStop(1, rgba(pal.sc, 0));
+      g.globalCompositeOperation = "lighter";
+      g.fillStyle = sg;
+      g.fillRect(0, b, W, sp);
+      sg = g.createLinearGradient(0, H - b, 0, H - b - sp);
+      sg.addColorStop(0, rgba(pal.sc, 0.16 * heat));
+      sg.addColorStop(1, rgba(pal.sc, 0));
+      g.fillStyle = sg;
+      g.fillRect(0, H - b - sp, W, sp);
+      g.globalCompositeOperation = "source-over";
+    }
     g.beginPath();
     g.moveTo(0, b - 0.5); g.lineTo(W, b - 0.5);
     g.moveTo(0, H - b + 0.5); g.lineTo(W, H - b + 0.5);
-    g.strokeStyle = rgba(pal.sc, 0.3);
+    glowStroke(mix(pal.sc, pal.hot, heat), 0.3 + 0.65 * heat, 1, heat);
     g.lineWidth = 1;
-    g.stroke();
     // The zone ruler along the top border: zones numbered like a drawing
     // sheet's, minor ticks between, drawn in left to right.
     var nz = lite ? 4 : 8, sub = 6, ru = eTrace(ph(t, T.ru[0], T.ru[1] - T.ru[0]));
@@ -2052,16 +2189,37 @@ export function coFilm() {
   function now() { return performance.timeOrigin + performance.now(); }
   // Opt-in frame timing (/?costats in development), for measuring the film's
   // own pacing: pairs of [ms since the first frame, ms spent drawing it], so
-  // a long gap can be told apart from a slow frame.
+  // a long gap can be told apart from a slow frame. Measured from the first
+  // frame on the wall clock, so a pause in the opening (below) still shows.
   var ST: number[] | null = null;
   var KEEP = false;
+  var A00 = 0, LASTN = 0, SLIP = 0;
   function loop() {
     if (!run) return;
+    var nw = now();
     // The film starts on its first drawn frame, however long the worker took
     // to spin up, so nobody misses the ignition. The boot script re-stamps
     // the shared clock from the `alive` message.
-    if (first && FZ < 0 && !KEEP) A0 = now();
-    var t = FZ >= 0 ? FZ : (now() - A0) / 1000;
+    if (first && FZ < 0 && !KEEP) A0 = nw;
+    if (first) A00 = nw;
+    // An elastic opening. The page's own start-up can hold the compositor
+    // for a moment (the GPU process creating the hero's WebGL context, say),
+    // and a film that kept time through it would skip its ignition. Until
+    // the pull-back a frame that arrives that late pauses the film instead:
+    // its clock moves back by the time lost, up to T.slip[1] s in all, and
+    // the boot script re-times the exit (and the hero) from the new start.
+    // Later, a late frame skips ahead as before.
+    if (!first && FZ < 0) {
+      var gap = nw - LASTN;
+      if (gap > 60 && (LASTN - A0) / 1000 < T.slip[0] && SLIP < T.slip[1] * 1000) {
+        var lost = M.min(gap - 1000 / 60, T.slip[1] * 1000 - SLIP);
+        A0 += lost;
+        SLIP += lost;
+        send({ k: "slip", t0: A0 });
+      }
+    }
+    LASTN = nw;
+    var t = FZ >= 0 ? FZ : (nw - A0) / 1000;
     var d0 = performance.now();
     try {
       frame(t);
@@ -2070,10 +2228,10 @@ export function coFilm() {
       send({ k: "fail", e: String(err) });
       return;
     }
-    if (ST) ST.push(now() - A0, performance.now() - d0);
+    if (ST) ST.push(nw - A00, performance.now() - d0);
     if (first) { first = false; send({ k: "alive", t0: A0 }); }
     if (t < T.end || FZ >= 0) raf(loop);
-    else if (ST) send({ k: "stats", f: ST });
+    else if (ST) send({ k: "stats", f: ST, slip: SLIP });
   }
 
   return {

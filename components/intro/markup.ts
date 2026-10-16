@@ -3,6 +3,8 @@ import {
   CLOCK_EVENT,
   DONE_MS,
   HANDOVER_MS,
+  INTRO_SLIP_MAX_MS,
+  INTRO_SLIP_UNTIL_S,
   INTRO_X_MAX,
   INTRO_X_VW,
   SKIP_EVENT,
@@ -88,9 +90,10 @@ const TM = {
   v0: 0.5, v1: 0.8,
   x0: 0.58,
   g0: 0.56, g1: 1.55,
-  // SLATE. The title block draws itself on the ignition's line, holds, and
-  // dissolves as the sheet's construction sweeps in.
-  sl: [1.04, 1.98, 2.24],
+  // SLATE. The title block draws itself on the ignition's line from sl[0],
+  // holds, folds shut back onto the line from sl[1] to sl[2] as the sheet's
+  // construction sweeps in, and the line cools until sl[3].
+  sl: [1.04, 1.96, 2.2, 2.46],
   // THE SHEET. Construction lines, offset from their old start at 0.17 s.
   c0: 1.88,
   // THE MARK. Skeleton strokes: N, I, X, X, E stem, E bars [start, duration].
@@ -127,6 +130,12 @@ const TM = {
   done: DONE_MS,
   /** The leader's frame rate. */
   fps: 24,
+  /**
+   * The elastic opening (film.ts loop()): a stall before slip[0] s pauses
+   * the film rather than skipping it, by up to slip[1] s in all. Every
+   * backstop allows for it (lib/intro.ts).
+   */
+  slip: [INTRO_SLIP_UNTIL_S, INTRO_SLIP_MAX_MS / 1000],
 };
 
 const CFG = {

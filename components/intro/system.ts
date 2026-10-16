@@ -216,8 +216,8 @@ export const LANDSCAPE: SysLayout = {
       { p: [[560, 262], [605, 262]], n: 2, gap: 7 },
     ],
   },
-  slate: { w: 700, th: 76, rh: 58, rows: [[132, 252, 150, 166]] },
-  fs: { hud: 10, small: 7.5, layer: 10, cap: 10, slate: 34 },
+  slate: { w: 860, th: 92, rh: 64, rows: [[132, 252, 150, 166]] },
+  fs: { hud: 10, small: 7.5, layer: 10, cap: 10, slate: 42 },
 };
 
 export const PORTRAIT: SysLayout = {

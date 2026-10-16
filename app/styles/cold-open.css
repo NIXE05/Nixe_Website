@@ -11,11 +11,18 @@
    the page cannot scroll; scrollbar-gutter is stable, so nothing
    shifts when it ends.
 
-   0.00 letterbox  0.42 ignition  1.06 slate  2.00 the mark
-   3.36 ink  4.20 pull-back (security, intelligence, product)
-   5.75 held breath  6.60 push, the bars open
-   7.28 the X opens onto the page  7.37 punch through
+   0.00 letterbox  0.42 ignition  1.04 slate (shut at 1.96)
+   2.04 the mark  3.36 ink  4.20 pull-back (security,
+   intelligence, product)  5.75 held breath  6.60 push, the
+   bars open  7.28 the X opens onto the page  7.37 punch through
    7.68 handover (the canvas is transparent)  7.80 released
+
+   A stall before the pull-back pauses the film rather than
+   skipping it (up to 1.2 s in all), so it can end as late as
+   ~10.5 s after parse: a worker that never draws is replaced
+   at 1.5 s, plus the film, plus the most it can pause. The
+   backstops sit after that: the script's own hard stop at 11 s,
+   this stylesheet's at 11.5 s, the head script's at 12.5 s.
    ───────────────────────────────────────────────────────────── */
 .cold-open {
   position: fixed;
@@ -34,9 +41,10 @@ html[data-intro="play"] .cold-open {
   display: block;
   pointer-events: auto;
   /* Backstop only: the script releases the page at ~7.8 s from the film's
-     first frame (which can trail this by a worker's start-up), and the head
-     script at 12.5 s if this script never ran. */
-  animation: coGone 0.01s linear 11s both;
+     first frame (which can trail this by a worker's start-up, and move back
+     by a pause in its opening), or at 11 s whatever happens; the head
+     script releases it at 12.5 s if this script never could. */
+  animation: coGone 0.01s linear 11.5s both;
 }
 /* The page stays put until it is released, and the root paints the film's
    ground, so a classic scrollbar's reserved gutter is not a paper strip

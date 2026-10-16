@@ -8,7 +8,10 @@
  * SELF-CONTAINED, like film.ts: ColdOpen serialises it with toString().
  *
  * - Clock: stamps `window.__nixeIntroT0` when the film starts; lib/intro.ts
- *   times the hero's handover from it.
+ *   times the hero's handover from it. The film re-stamps it on its first
+ *   drawn frame and again whenever a stall in its opening pauses it (the
+ *   elastic opening, film.ts loop()); each time, every waiter re-times
+ *   itself (CLOCK_EVENT) and so do the film's own cues here.
  * - Engine: in a Web Worker on an OffscreenCanvas when the browser can (so
  *   hydration and the 3D hero's start-up cannot stall a frame), otherwise on
  *   this thread. A worker that fails or never reports a frame is replaced by
@@ -33,7 +36,9 @@
  * Review aids, development only (or with sessionStorage nixe-review=1):
  * `?intro=2.4` freezes the film at 2.4 s, `&film=main` forces the
  * main-thread engine, `&costats` leaves the film's frame times on
- * `window.__nixeFilmStats`. A bare `?intro` replays it anywhere (the head
+ * `window.__nixeFilmStats` (wall-clock pairs from its first frame, so a
+ * pause shows) and the opening's total pause in ms on
+ * `window.__nixeFilmSlip`. A bare `?intro` replays it anywhere (the head
  * gate in lib/introScript.ts).
  */
 export function coBoot(engine: any, cfg: any) {
@@ -44,6 +49,9 @@ export function coBoot(engine: any, cfg: any) {
   var cv: any = root && root.querySelector("canvas");
   var state = "play";
   var timers: number[] = [];
+  // The film's own cues (the push, the aperture, the exit), re-timed
+  // whenever its clock moves.
+  var cues: number[] = [];
   var wk: any = null, E: any = null, url = "";
   var guardUntil = 0;
 
@@ -94,7 +102,7 @@ export function coBoot(engine: any, cfg: any) {
     if (cv && cv.parentNode) cv.parentNode.removeChild(cv);
   }
   function cleanup() {
-    timers.forEach(function (t) { clearTimeout(t); });
+    timers.concat(cues).forEach(function (t) { clearTimeout(t); });
     INPUTS.forEach(function (l) { removeEventListener(l[0], l[1], l[2]); });
     // The click guard outlives the overlay by as long as it has left to run.
     setTimeout(function () { removeEventListener("click", onClick, LIVE as any); }, Math.max(0, guardUntil - performance.now()) + 50);
@@ -178,31 +186,36 @@ export function coBoot(engine: any, cfg: any) {
     var alive = false, clocked = false;
     var open = function () { root.style.background = "transparent"; };
     // The film's clock starts on its first drawn frame (a worker takes a
-    // moment to spin up). Until then lib/intro.ts reads the stamp above;
-    // this re-stamps it, tells any waiter to re-time itself, and times the
-    // aperture and the exit from the real start.
+    // moment to spin up), and a stall in its opening moves it back (film.ts
+    // loop()). Until the first frame lib/intro.ts reads the stamp above;
+    // each new start re-stamps it, tells any waiter to re-time itself, and
+    // re-times the push, the aperture and the exit from it.
     var clock = function (abs: number) {
-      if (clocked || FZ >= 0) return;
+      if (FZ >= 0) return;
       clocked = true;
       abs0 = abs;
       T0 = abs - performance.timeOrigin;
       w.__nixeIntroT0 = T0;
       dispatchEvent(new Event(cfg.cev));
+      cues.forEach(function (c) { clearTimeout(c); });
       var at = function (ms: number) { return Math.max(0, ms - (performance.now() - T0)); };
       // The push: the bars open and the skip affordance steps out of the way.
-      timers.push(setTimeout(function () { root.classList.add("is-dive"); }, at(cfg.tm.push0 * 1000)) as any);
-      timers.push(setTimeout(open, at(cfg.tm.hit * 1000 - 120)) as any);
-      timers.push(setTimeout(function () {
-        if (state === "play") root.classList.add("is-out");
-      }, at(cfg.tm.hand)) as any);
-      timers.push(setTimeout(release, at(cfg.tm.done)) as any);
+      cues = [
+        setTimeout(function () { root.classList.add("is-dive"); }, at(cfg.tm.push0 * 1000)) as any,
+        setTimeout(open, at(cfg.tm.hit * 1000 - 120)) as any,
+        setTimeout(function () {
+          if (state === "play") root.classList.add("is-out");
+        }, at(cfg.tm.hand)) as any,
+        setTimeout(release, at(cfg.tm.done)) as any,
+      ];
     };
     if (FZ >= cfg.tm.hit - 0.05) open();
     if (FZ >= cfg.tm.push0) root.classList.add("is-dive");
     var onMsg = function (m: any) {
       if (m.k === "alive") { alive = true; clock(m.t0); }
+      else if (m.k === "slip") clock(m.t0);
       else if (m.k === "fail") fallback();
-      else if (m.k === "stats") w.__nixeFilmStats = m.f;
+      else if (m.k === "stats") { w.__nixeFilmStats = m.f; w.__nixeFilmSlip = m.slip; }
     };
     var post: (m: any, tr?: any[]) => void;
     var startMain = function (canvas: any) {
@@ -346,8 +359,9 @@ export function coBoot(engine: any, cfg: any) {
       timers.push(setTimeout(function () { build(false); }, 900) as any);
     } else build(true);
 
-    // Hard stop, however the film is doing.
-    if (FZ < 0) timers.push(setTimeout(release, cfg.tm.done + 2500) as any);
+    // Hard stop, however the film is doing: its length, the most its
+    // opening can pause, and room for a slow start.
+    if (FZ < 0) timers.push(setTimeout(release, cfg.tm.done + cfg.tm.slip[1] * 1000 + 2000) as any);
     INPUTS.forEach(function (l) { addEventListener(l[0], l[1], l[2]); });
     addEventListener("click", onClick, LIVE as any);
     addEventListener(cfg.ev, onExternalSkip);

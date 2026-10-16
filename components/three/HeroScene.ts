@@ -23,6 +23,7 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
+import { introPlaying, whenIntroUncovers } from "@/lib/intro";
 import { onXray, isXray } from "@/lib/xray";
 
 import {
@@ -624,6 +625,11 @@ export async function createHeroScene(o: HeroSceneOptions): Promise<HeroScene> {
   let mode: "full" | "late" = "full";
   let xrayTarget = isXray() ? 1 : 0;
   let firstFrameSent = false;
+  // Under the cold open's opaque film there is nothing to draw for: once its
+  // first frame is in (which compiles and warms everything) the scene rests
+  // until the X is about to open onto it, and leaves the GPU to the film.
+  let covered = introPlaying();
+  const live = () => onscreen && visible && !disposed && !(covered && firstFrameSent);
   let heldAtEnd = false;
   let lastP = -1;
   let flashAt = -1e9;
@@ -1164,7 +1170,7 @@ export async function createHeroScene(o: HeroSceneOptions): Promise<HeroScene> {
     // rest by then, and the plate scrolling away is all there is to see.
     frameNo++;
     if (!full && (frameNo % SW_EVERY !== 1 || (p >= 1 && heldAtEnd))) {
-      if (onscreen && visible && !disposed) raf = requestAnimationFrame(render);
+      if (live()) raf = requestAnimationFrame(render);
       return;
     }
     heldAtEnd = p >= 1;
@@ -1655,11 +1661,11 @@ export async function createHeroScene(o: HeroSceneOptions): Promise<HeroScene> {
       }
     }
 
-    if (onscreen && visible && !disposed) raf = requestAnimationFrame(render);
+    if (live()) raf = requestAnimationFrame(render);
   };
 
   const kick = () => {
-    if (!raf && onscreen && visible && !disposed) {
+    if (!raf && live()) {
       last = performance.now();
       steady = 0;
       raf = requestAnimationFrame(render);
@@ -1739,6 +1745,10 @@ export async function createHeroScene(o: HeroSceneOptions): Promise<HeroScene> {
   }
   scan.visible = false;
   if (disposed) return { begin: () => {}, dispose: () => {} };
+  const offCover = whenIntroUncovers(() => {
+    covered = false;
+    kick();
+  });
   kick();
   // Development only: lets the verification scripts read the scene clock
   // and tune its uniforms live.
@@ -1808,6 +1818,7 @@ export async function createHeroScene(o: HeroSceneOptions): Promise<HeroScene> {
       trackRo.disconnect();
       io.disconnect();
       offXray();
+      offCover();
       document.removeEventListener("visibilitychange", onVis);
       stage.removeEventListener("pointermove", onMove);
       stage.removeEventListener("pointerleave", onLeave);
