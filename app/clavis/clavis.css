@@ -9,6 +9,20 @@
    "Product themes"). No palette literals. */
 
 /* ═════════════════════════════════════════════════════════════
+   FOCUS · a ring that reads on every ground
+   The site's ring is `1px dashed currentColor`. On a solid button that
+   is the button's own text, which is the plate's ground: on the night
+   hero, the Night Shift and the ink plates the ring was drawn in the
+   colour it sat on, and the nav's wordmark link took the body's dark
+   over the night. Inside a plate, and in the nav (which carries the
+   tone of the plate under it), the ring takes the plate's foreground.
+   X-ray keeps its own ring.
+   ═════════════════════════════════════════════════════════════ */
+html:not(.xray) [data-theme="clavis"] :is(.plate, nav) :focus-visible {
+  outline-color: var(--tone-fg);
+}
+
+/* ═════════════════════════════════════════════════════════════
    THE HERO (app/clavis/_components/ClavisHero.tsx)
    Slate night. The claim on the left; the dashboard on the right
    as a lit instrument: its construction frame drafted first in the

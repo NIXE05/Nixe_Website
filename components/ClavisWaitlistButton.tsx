@@ -83,6 +83,10 @@ export function ClavisWaitlistButton({
         style={{
           ...sizeStyle,
           ...SKINS[variant],
+          // The site's focus ring is currentColor, which on a solid button is
+          // the ground it sits on: ring it in the plate's foreground instead.
+          // (X-ray's own ring is !important and still wins.)
+          outlineColor: "var(--tone-fg)",
           transition: "transform 0.32s var(--ease-out), opacity 0.3s",
           ...style,
         }}
@@ -370,6 +374,7 @@ function EarlyAccessModal({ onClose }: { onClose: () => void }) {
                   background: "var(--tone-fg)",
                   color: "var(--tone-bg)",
                   border: "1px solid var(--tone-fg)",
+                  outlineColor: "var(--tone-fg)",
                   opacity: status === "loading" ? 0.6 : 1,
                   cursor: status === "loading" ? "wait" : undefined,
                   transition: "opacity 0.3s",
