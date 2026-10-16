@@ -4,8 +4,10 @@
  * drawing colour (amber on /clavis). The back office runs itself while the
  * team sleeps; nothing here says so, the night just happens.
  *
- *   0.00  the hotel is drafted: ground, slabs, bays, windows; the 24-hour
- *         ring around it; the occupied rooms' lights come on
+ *   0.00  dusk: the last of the evening's light low on the dial's west. The
+ *         hotel is drafted (ground, slabs, bays, windows, its name on the
+ *         roof) and the 24-hour ring around it; the occupied rooms' lights
+ *         come on
  *   0.12  charges post as they happen: a room orders over its in-room QR,
  *         laundry and the mini-bar follow, each landing on the folio ledger
  *   0.18  the lights go out, room by room
@@ -16,6 +18,8 @@
  *         check-ins to six guests on WhatsApp, Saturday's rate, and rooms
  *         301–303 first for their 2pm arrivals. Channel sync is drawn too,
  *         and stays a drawing: it comes after launch
+ *   0.69  dawn: the light comes up on the dial's east, the bead rises as
+ *         the sun, the horizon catches it, a few guests' lights come back on
  *   0.81  08:00. The ledger is filed and the morning briefing prints
  *   0.915 one tap on it, and every draft is inked
  *
@@ -36,13 +40,18 @@
  *                              Showcase, the briefing card
  *     ONE TAP ................ features 01 "You approve with one tap"
  *   The hero's dashboard (Dashboard.tsx), the same illustrative hotel:
- *     Grand Marina, 24 rooms, room statuses, "Sat rate raised ₹4,250 → ₹4,900,
+ *     Grand Marina (the roof sign; the Showcase thread is "Clavis · Grand
+ *     Marina"), 24 rooms ("24 RMS"), room statuses, "Sat rate raised ₹4,250 → ₹4,900,
  *     demand +18%" APPROVED, "Pre-arrival check-in sent to 6 guests" SENT,
  *     "Rooms 301-303 prioritised for 2pm arrivals" RUNNING
  *   The app (~/Developer/nixe/external/clavis/clavis), for what the audit does:
  *     apps/api/src/night-audit/night-audit.service.ts: the nightly posting
  *     ("the night reaches every in-house bill") and the rooms settled for the
  *     morning board. Its words are not quoted on the drawing.
+ *   The drawing's own construction, not claims (X-ray only): G + 3,
+ *     8 BAYS · 24 ROOMS, DIAL · 24 H · 00 AT TOP. Clock hours other than
+ *     01:00 and 08:00 are only the dial's graduations (00, 06, 18); the
+ *     dusk, the dawn and the guests' morning lights are atmosphere, unlabelled.
  *
  * Immediate mode and allocation-free per frame, like the Services scenes:
  * a pure function of (prog, t, camera), so the scroll scrubs it both ways.
@@ -482,7 +491,10 @@ function marker(f: NightFrame, h: number, lit: number, kk: number, label: string
   if (f.layout === "phone" && !top) return;
   if (top) {
     p.line(x, y - 8, x, y - 22, 0.5 * kk, 1, false, 0);
-    p.label(label, x, y - 30, (0.62 + 0.38 * lit) * kk, { align: "c", hot: lit > 0.5, size: 9 });
+    // Read off to the east of its leader: centred, it ran back over the
+    // dial's 00 and knocked part of it out.
+    const lx = f.layout === "phone" ? x : x - 5;
+    p.label(label, lx, y - 30, (0.62 + 0.38 * lit) * kk, { align: f.layout === "phone" ? "c" : "l", hot: lit > 0.5, size: 9 });
   } else {
     p.line(x + 8, y + 3, x + 22, y + 12, 0.5 * kk, 1, false, 0);
     p.label(label, x + 26, y + 13, (0.62 + 0.38 * lit) * kk, { hot: lit > 0.5, size: 9 });
