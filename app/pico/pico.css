@@ -681,8 +681,10 @@ html.xray [data-theme="pico"] :is(.pk-hero-atmos, .pk-wire, .pk-scan-track, .pk-
 [data-theme="pico"] .pk-nav.is-scrolled .pk-nav-bar {
   padding: 8px 10px 8px 14px;
   background: color-mix(in srgb, var(--nav-bg) 90%, transparent);
+  /* Unprefixed only: the CSS pipeline adds Safari's prefix itself, and given
+     both it kept just -webkit-backdrop-filter, which Chrome ignores, so the
+     dark pill showed the copy behind it sharp through 72% black. */
   backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   border-color: color-mix(in srgb, var(--nav-fg) 9%, transparent);
   box-shadow: 0 2px 20px color-mix(in srgb, var(--shadow-tint) 9%, transparent);
 }
@@ -1464,8 +1466,8 @@ html.xray [data-theme="pico"] :is(.pk-dusk, .pk-night-atmos) { visibility: hidde
 [data-theme="pico"] .pk-arch.is-on :is(.pk-arch-above, .pk-arch-below) { transition: opacity 0.5s var(--ease-io) calc(var(--pk-at, 0.9s) + 0.3s); }
 [data-theme="pico"] .pk-arch.is-on :is(.pk-arch-arrow, .pk-arch-cross) { transition: opacity 0.4s var(--ease-io) calc(var(--pk-at, 0.9s) + 0.65s); }
 [data-theme="pico"] .pk-arch.is-on .pk-arch-node { transition: opacity 0.6s var(--ease-io) var(--pk-set, 1.5s), transform 0.8s var(--ease-out) var(--pk-set, 1.5s); }
-[data-theme="pico"] .pk-arch.is-on .pk-arch-struck::after { transition: transform 0.6s var(--ease-out-x) 2.3s; }
-[data-theme="pico"] .pk-arch.is-on .pk-arch-foot { transition: opacity 0.6s var(--ease-io) 2.2s; }
+[data-theme="pico"] .pk-arch.is-on .pk-arch-struck::after { transition: transform 0.6s var(--ease-out-x) var(--pk-strike, 2.3s); }
+[data-theme="pico"] .pk-arch.is-on .pk-arch-foot { transition: opacity 0.6s var(--ease-io) var(--pk-foot, 2.2s); }
 [data-theme="pico"] .pk-arch-l-mirror { --pk-at: 0.9s; }
 [data-theme="pico"] .pk-arch-l-none { --pk-at: 1.05s; }
 [data-theme="pico"] .pk-arch-l-export { --pk-at: 1.2s; }
@@ -1478,3 +1480,12 @@ html.xray [data-theme="pico"] :is(.pk-dusk, .pk-night-atmos) { visibility: hidde
 [data-theme="pico"] .pk-arch.is-armed:not(.is-on) .pk-arch-node { opacity: 0; transform: translateX(10px); }
 [data-theme="pico"] .pk-arch.is-armed:not(.is-on) .pk-arch-json { transform: translateX(-10px); }
 [data-theme="pico"] .pk-arch.is-armed:not(.is-on) .pk-arch-struck::after { transform: scaleX(0); }
+/* Below lg the nodes stack under the phone and there are no links to wait
+   for: each is set as soon as the phone is drawn, rising into its place. */
+@media (max-width: 1023px) {
+  [data-theme="pico"] .pk-arch { --pk-strike: 1.45s; --pk-foot: 1.3s; }
+  [data-theme="pico"] .pk-arch-cloud { --pk-set: 0.7s; }
+  [data-theme="pico"] .pk-arch-nixe { --pk-set: 0.85s; }
+  [data-theme="pico"] .pk-arch-json { --pk-set: 1s; }
+  [data-theme="pico"] .pk-arch.is-armed:not(.is-on) :is(.pk-arch-node, .pk-arch-json) { transform: translateY(10px); }
+}

@@ -588,8 +588,10 @@ function StackedGlobe() {
   return (
     <div className="pk-globe-stack px-6 pb-6 pt-24 md:px-10">
       <div className="mx-auto max-w-[1440px]">
-        <div className="flex items-baseline justify-between gap-6 pb-4" style={{ borderBottom: "1px solid var(--tone-line)" }}>
-          <span className="mono-label" style={{ color: "var(--schem)" }}>
+        {/* On a phone the two do not fit one line: the tagline wraps under
+            the label rather than breaking it. */}
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 pb-4" style={{ borderBottom: "1px solid var(--tone-line)" }}>
+          <span className="mono-label whitespace-nowrap" style={{ color: "var(--schem)" }}>
             04 / Trips
           </span>
           <span className="mono-label" style={{ color: "var(--tone-fg-4)" }}>
