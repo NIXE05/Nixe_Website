@@ -4,6 +4,7 @@ import { SmoothScroll } from "@/components/SmoothScroll";
 import { ClavisHero } from "./_components/ClavisHero";
 import { ClavisNav } from "./_components/ClavisNav";
 import { MotionPrefs } from "./_components/MotionPrefs";
+import { NightShift } from "./_components/nightshift/NightShift";
 import {
   ClavisEarlyAccess,
   ClavisFeatures,
@@ -22,22 +23,30 @@ import { ClavisShowcase } from "./_components/Showcase";
    "before launch") is deliberate. Claims are limited to what this
    page and /clavis/privacy already state.
 
-   Built on the plate system. Tones alternate, ink every few plates:
+   "Own night + own ink": the page wears Clavis's theme (slate
+   nights, ivory paper, amber drawing; app/globals.css, "Product
+   themes") and opens on two dark set pieces before the reading
+   plates:
 
-     hero   paper   claim + dashboard; the LENS shows the pipeline
-     01     INK     why now: labour costs, the night-audit dial
-     02     bone    what it does (channel sync is post-launch)
-     03     paper   one system: modules tapped into one live core
-     04     bone    finance & payroll ledgers
-     05     INK     see it work: WhatsApp + the morning briefing
-     06     paper   built for your property
-     07     bone    how it works, measured: same day → the week
-     08     INK     early access
-     row    INK     product row, then the site footer (sheet 09)
+     hero   NIGHT   the claim, and the dashboard as a lit instrument;
+                    the LENS shows the pipeline under it
+     01     paper   why now: labour costs, the thesis stated once
+     02     NIGHT   the night shift: one night at an illustrative
+                    hotel, scrubbed by the scroll (the signature
+                    moment; _components/nightshift/)
+     03     bone    what it does (channel sync is post-launch)
+     04     paper   one system: modules tapped into one live core
+     05     bone    finance & payroll ledgers
+     06     INK     see it work: WhatsApp + the morning briefing
+     07     paper   built for your property
+     08     bone    how it works, measured: same day → the week
+     09     INK     early access
+     row    INK     product row, then the site footer (sheet 10)
 
-   Amber (#F59E0B) is the product's accent and is spent sparingly:
-   the wordmark dot, the status chip, one highlight on 01. Blue is
-   the drawing layer only.
+   Amber is Clavis's drawing colour on this page (lines, the lens,
+   X-ray, guides, dimensions) and still its product accent, spent
+   sparingly as an accent: the wordmark dot, the status chip, the
+   one highlight on 01. It is never a button or body copy.
    ───────────────────────────────────────────────────────────── */
 
 export default function ClavisPage() {
@@ -48,6 +57,7 @@ export default function ClavisPage() {
       <main className="relative">
         <ClavisHero />
         <ClavisWhyNow />
+        <NightShift />
         <ClavisFeatures />
         <ClavisPlatform />
         <ClavisFinance />
@@ -57,7 +67,7 @@ export default function ClavisPage() {
         <ClavisEarlyAccess />
       </main>
       <ClavisProductRow />
-      <Footer sheet="09 / 09" />
+      <Footer sheet="10 / 10" />
     </MotionPrefs>
   );
 }

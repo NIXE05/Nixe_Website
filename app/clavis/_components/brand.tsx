@@ -1,10 +1,13 @@
 import type { CSSProperties, ReactNode } from "react";
 
 /**
- * Clavis brand amber. The PRODUCT accent, so it is spent sparingly: the
- * wordmark's dot, the status chip, one highlight. It is never the drawing
- * colour (that stays blueprint blue, var(--schem)), and inside the mockups it
- * is the product's own colour for marking AI output.
+ * Clavis brand amber, as the product's own UI uses it: inside the drawn
+ * mockups it is the colour that marks AI output, so the mockups keep this
+ * literal. On the page itself the same amber arrives through the theme:
+ * `--th-accent` for the rare accent (the wordmark's dot, the status chip, the
+ * one highlight on 01), and `--schem` for the drawing, which on /clavis is
+ * amber too (app/globals.css, "Product themes"). Never a button, never body
+ * copy.
  */
 export const AMBER = "#F59E0B";
 
@@ -27,7 +30,7 @@ export function ClavisWordmark({
       <span
         aria-hidden
         className="shrink-0 rounded-full"
-        style={{ width: "0.5em", height: "0.5em", background: AMBER }}
+        style={{ width: "0.5em", height: "0.5em", background: "var(--th-accent)" }}
       />
       <span
         style={{
@@ -70,7 +73,7 @@ export function StatusChip({
         style={
           drawing
             ? { border: "1px solid var(--schem)" }
-            : { background: AMBER, animation: "blipPulse 2.6s ease-in-out infinite" }
+            : { background: "var(--th-accent)", animation: "blipPulse 2.6s ease-in-out infinite" }
         }
       />
       {children}

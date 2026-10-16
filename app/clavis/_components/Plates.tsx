@@ -1,15 +1,15 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, useInView } from "framer-motion";
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import { useRef, type CSSProperties, type ReactNode } from "react";
 
 import { Button } from "@/components/Button";
 import { ClavisWaitlistButton } from "@/components/ClavisWaitlistButton";
 import { Plate, PlateInner, SectionHead } from "@/components/Plate";
 import { Dimension } from "@/components/schematic/Dimension";
 
-import { AMBER, ClavisWordmark } from "./brand";
+import { ClavisWordmark } from "./brand";
 import {
   CONTACT_EMAIL,
   EARLY_ACCESS_BODY,
@@ -25,9 +25,7 @@ import {
   STEPS,
   TEMPLATES_LEDE,
   WHY_NOW_LEDE,
-  WHY_NOW_POINTS,
 } from "./content";
-import { NightAuditDial } from "./NightAuditDial";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const JAKARTA = "var(--font-jakarta), system-ui, sans-serif";
@@ -88,20 +86,35 @@ function H3({ children, size = "clamp(1.3rem, 1.9vw, 1.65rem)" }: { children: Re
   );
 }
 
-/* ─── 01 · Why now (ink) ──────────────────────────────────────────────── */
+/* ─── 01 · Why now (paper) ────────────────────────────────────────────── */
+
+/**
+ * The accent's one highlight on this page, laid on as a highlighter would:
+ * a mark swiped in under the words, the ink on top. Amber type on ivory
+ * would not hold its contrast; amber under ink does.
+ */
+function Marked({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const seen = useInView(ref, { once: true, margin: "0px 0px -80px 0px" });
+  return (
+    <span ref={ref} className={`cw-mark ${seen ? "is-on" : ""}`}>
+      {children}
+    </span>
+  );
+}
 
 export function ClavisWhyNow() {
   return (
-    <Plate id="why-now" tone="ink" index="01">
+    <Plate id="why-now" tone="paper" index="01">
       <PlateInner>
         <SectionHead
           index="01"
           label="Why now"
           headline={["Costs keep climbing.", "Payroll doesn't have to."]}
-          className="mb-12 md:mb-16"
+          className="mb-14 md:mb-20"
         />
 
-        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-20">
+        <div className="grid grid-cols-1 items-end gap-12 lg:grid-cols-[1fr_1fr] lg:gap-20">
           <Rise>
             <p
               className="max-w-[46ch] leading-relaxed"
@@ -110,51 +123,35 @@ export function ClavisWhyNow() {
               {WHY_NOW_LEDE}
             </p>
           </Rise>
-          <NightAuditDial />
+          <Rise delay={0.1}>
+            <p
+              className="max-w-[24ch]"
+              style={{
+                fontFamily: JAKARTA,
+                fontSize: "clamp(1.7rem, 3vw, 2.7rem)",
+                fontWeight: 700,
+                letterSpacing: "-0.03em",
+                lineHeight: 1.14,
+                color: "var(--tone-fg)",
+              }}
+            >
+              Fewer manual hours. <Marked>Lower labour costs.</Marked> The same service, or better.
+            </p>
+          </Rise>
         </div>
-
-        <div className="mt-16 grid grid-cols-1 gap-x-10 gap-y-10 sm:grid-cols-3 md:mt-20">
-          {WHY_NOW_POINTS.map((p, i) => (
-            <Rise key={p.label} delay={i * 0.08} className="pt-6" style={{ borderTop: "1px solid var(--tone-line)" }}>
-              <div className="mono-label mb-4" style={{ color: "var(--tone-fg-3)" }}>
-                {p.label}
-              </div>
-              <p className="leading-relaxed" style={{ fontSize: "0.98rem", color: "var(--tone-fg-2)" }}>
-                {p.text}
-              </p>
-            </Rise>
-          ))}
-        </div>
-
-        <Rise className="mt-16 md:mt-24">
-          <p
-            className="max-w-[32ch]"
-            style={{
-              fontFamily: JAKARTA,
-              fontSize: "clamp(1.45rem, 2.6vw, 2.3rem)",
-              fontWeight: 700,
-              letterSpacing: "-0.025em",
-              lineHeight: 1.2,
-              color: "var(--tone-fg)",
-            }}
-          >
-            Fewer manual hours. <span style={{ color: AMBER }}>Lower labour costs.</span>{" "}
-            The same service, or better.
-          </p>
-        </Rise>
       </PlateInner>
     </Plate>
   );
 }
 
-/* ─── 02 · What it does (bone) ────────────────────────────────────────── */
+/* ─── 03 · What it does (bone) ────────────────────────────────────────── */
 
 export function ClavisFeatures() {
   return (
-    <Plate id="features" tone="bone" index="02">
+    <Plate id="features" tone="bone" index="03">
       <PlateInner>
         <SectionHead
-          index="02"
+          index="03"
           label="What it does"
           headline={["Everything your", "hotel runs on."]}
           className="mb-10 md:mb-12"
@@ -187,7 +184,7 @@ export function ClavisFeatures() {
                     className="mono-label inline-flex items-center gap-1.5 px-2 py-1"
                     style={{ border: "1px solid var(--tone-line)", color: "var(--tone-fg-2)", fontSize: "0.54rem" }}
                   >
-                    <span aria-hidden className="size-[5px] rounded-full" style={{ background: AMBER }} />
+                    <span aria-hidden className="size-[5px] rounded-full" style={{ background: "var(--th-accent)" }} />
                     {f.roadmap}
                   </span>
                 )}
@@ -204,7 +201,7 @@ export function ClavisFeatures() {
   );
 }
 
-/* ─── 03 · One system (paper) ─────────────────────────────────────────── */
+/* ─── 04 · One system (paper) ─────────────────────────────────────────── */
 
 function ModuleBus() {
   return (
@@ -270,10 +267,10 @@ function ModuleBus() {
 
 export function ClavisPlatform() {
   return (
-    <Plate id="platform" tone="paper" index="03">
+    <Plate id="platform" tone="paper" index="04">
       <PlateInner>
         <SectionHead
-          index="03"
+          index="04"
           label="One system"
           headline={["Every module,", "one live core."]}
           className="mb-10 md:mb-12"
@@ -297,7 +294,7 @@ export function ClavisPlatform() {
   );
 }
 
-/* ─── 04 · Finance & payroll (bone) ───────────────────────────────────── */
+/* ─── 05 · Finance & payroll (bone) ───────────────────────────────────── */
 
 function Ledger({ ledger, delay }: { ledger: (typeof LEDGERS)[number]; delay: number }) {
   return (
@@ -306,7 +303,8 @@ function Ledger({ ledger, delay }: { ledger: (typeof LEDGERS)[number]; delay: nu
       className="flex flex-col"
       style={{
         background: "var(--tone-raise)",
-        boxShadow: "0 1px 2px rgba(10,10,10,0.04), 0 8px 22px rgba(10,10,10,0.045), 0 26px 60px rgba(10,10,10,0.05)",
+        boxShadow:
+          "0 1px 2px color-mix(in srgb, var(--shadow-tint) 5%, transparent), 0 8px 22px color-mix(in srgb, var(--shadow-tint) 6%, transparent), 0 26px 60px color-mix(in srgb, var(--shadow-tint) 7%, transparent)",
       }}
     >
       <div className="px-7 pb-7 pt-8 md:px-10 md:pt-10">
@@ -351,10 +349,10 @@ function Ledger({ ledger, delay }: { ledger: (typeof LEDGERS)[number]; delay: nu
 
 export function ClavisFinance() {
   return (
-    <Plate id="finance" tone="bone" index="04">
+    <Plate id="finance" tone="bone" index="05">
       <PlateInner>
         <SectionHead
-          index="04"
+          index="05"
           label="Finance & payroll"
           headline={["The money side,", "handled."]}
           className="mb-10 md:mb-12"
@@ -371,14 +369,14 @@ export function ClavisFinance() {
   );
 }
 
-/* ─── 06 · Built for your property (paper) ────────────────────────────── */
+/* ─── 07 · Built for your property (paper) ────────────────────────────── */
 
 export function ClavisTemplates() {
   return (
-    <Plate id="templates" tone="paper" index="06">
+    <Plate id="templates" tone="paper" index="07">
       <PlateInner>
         <SectionHead
-          index="06"
+          index="07"
           label="Built for your property"
           headline={["Not one rigid", "layout."]}
           className="mb-10 md:mb-12"
@@ -424,14 +422,14 @@ export function ClavisTemplates() {
   );
 }
 
-/* ─── 07 · How it works (bone) ────────────────────────────────────────── */
+/* ─── 08 · How it works (bone) ────────────────────────────────────────── */
 
 export function ClavisHowItWorks() {
   return (
-    <Plate id="how" tone="bone" index="07">
+    <Plate id="how" tone="bone" index="08">
       <PlateInner>
         <SectionHead
-          index="07"
+          index="08"
           label="How it works"
           headline={["From spreadsheets", "to autopilot."]}
           className="mb-10 md:mb-12"
@@ -507,15 +505,15 @@ export function ClavisHowItWorks() {
   );
 }
 
-/* ─── 08 · Early access (ink) ─────────────────────────────────────────── */
+/* ─── 09 · Early access (ink) ─────────────────────────────────────────── */
 
 export function ClavisEarlyAccess() {
   return (
-    <Plate id="early-access" tone="ink" index="08" className="overflow-hidden">
+    <Plate id="early-access" tone="ink" index="09" className="overflow-hidden">
       <div aria-hidden className="blueprint-dot pointer-events-none absolute inset-0" />
       <PlateInner className="relative">
         <SectionHead
-          index="08"
+          index="09"
           label="Early access"
           headline={["Run your first", "pilot with us."]}
           className="mb-10 md:mb-14"

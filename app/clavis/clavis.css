@@ -1,0 +1,331 @@
+/* clavis: owned by app/clavis/**. Imported by app/clavis/layout.tsx.
+
+   Every selector is scoped under [data-theme="clavis"] (the route's theme
+   marker, a direct child of <body>), so nothing here can reach another page
+   even if the stylesheet stays loaded after a client-side navigation. Every
+   colour is mixed from the theme's --th-* primitives or the tone variables
+   (--tone-*, --schem*, --glow, --shadow-tint): on this route those are
+   Clavis's slate nights, ivory paper and amber drawing (app/globals.css,
+   "Product themes"). No palette literals. */
+
+/* ═════════════════════════════════════════════════════════════
+   THE HERO (app/clavis/_components/ClavisHero.tsx)
+   Slate night. The claim on the left; the dashboard on the right
+   as a lit instrument: its construction frame drafted first in the
+   drawing colour, then the screen powered on, its light falling on
+   the ground around it. The lens looks back through it.
+   ═════════════════════════════════════════════════════════════ */
+
+/* A light source behind the screen, a floor glow, a vignette, and the
+   construction grid fading out from the instrument. Static. */
+[data-theme="clavis"] .ch-atmos {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 30% 42% at 74% 52%, color-mix(in srgb, var(--th-schem-lit) 13%, transparent), transparent 72%),
+    radial-gradient(ellipse 60% 26% at 60% 100%, color-mix(in srgb, var(--th-schem-lit) 7%, transparent), transparent 75%),
+    radial-gradient(ellipse 120% 100% at 50% 45%, transparent 55%, color-mix(in srgb, var(--shadow-tint) 55%, transparent) 100%);
+}
+[data-theme="clavis"] .ch-atmos::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--th-schem-lit) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--th-schem-lit) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(color-mix(in srgb, var(--th-schem-lit) 3%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--th-schem-lit) 3%, transparent) 1px, transparent 1px);
+  background-size: 160px 160px, 160px 160px, 32px 32px, 32px 32px;
+  background-position: center center;
+  -webkit-mask-image: radial-gradient(ellipse 62% 70% at 70% 50%, #000 15%, transparent 85%);
+  mask-image: radial-gradient(ellipse 62% 70% at 70% 50%, #000 15%, transparent 85%);
+}
+@media (max-width: 1023px) {
+  [data-theme="clavis"] .ch-atmos {
+    background:
+      radial-gradient(ellipse 60% 30% at 50% 74%, color-mix(in srgb, var(--th-schem-lit) 13%, transparent), transparent 72%),
+      radial-gradient(ellipse 130% 100% at 50% 45%, transparent 55%, color-mix(in srgb, var(--shadow-tint) 55%, transparent) 100%);
+  }
+  [data-theme="clavis"] .ch-atmos::before {
+    -webkit-mask-image: radial-gradient(ellipse 80% 50% at 50% 72%, #000 15%, transparent 85%);
+    mask-image: radial-gradient(ellipse 80% 50% at 50% 72%, #000 15%, transparent 85%);
+  }
+}
+
+/* The instrument. Its light is a layer of its own beneath the screen, so
+   the wipe can clip the screen without clipping the light. */
+[data-theme="clavis"] .ch-instrument {
+  position: relative;
+  border-radius: 12px;
+}
+[data-theme="clavis"] .ch-instrument::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--th-schem-lit) 26%, transparent),
+    0 0 46px -6px color-mix(in srgb, var(--th-schem-lit) 30%, transparent),
+    0 0 140px 10px color-mix(in srgb, var(--th-schem-lit) 12%, transparent),
+    0 50px 90px -30px var(--shadow-tint);
+  opacity: 0;
+  transition: opacity 1.4s var(--ease-io) 1.35s;
+}
+[data-theme="clavis"] .ch-instrument.is-on::before { opacity: 1; }
+
+/* Construction frame: four lines drafted round the screen in turn, each
+   overshooting its corners, then left faint as the screen's registration. */
+[data-theme="clavis"] .ch-cons {
+  position: absolute;
+  inset: -9px;
+  pointer-events: none;
+  z-index: 2;
+}
+[data-theme="clavis"] .ch-c {
+  position: absolute;
+  background: var(--schem);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--th-schem-lit) 70%, transparent);
+  transition:
+    transform 0.55s var(--ease-out) var(--d, 0s),
+    opacity 0.9s var(--ease-io) 1.9s;
+}
+[data-theme="clavis"] .ch-c-t { left: -16px; right: -16px; top: 0; height: 1px; transform: scaleX(0); transform-origin: 0 50%; --d: 0.15s; }
+[data-theme="clavis"] .ch-c-r { top: -16px; bottom: -16px; right: 0; width: 1px; transform: scaleY(0); transform-origin: 50% 0; --d: 0.42s; }
+[data-theme="clavis"] .ch-c-b { left: -16px; right: -16px; bottom: 0; height: 1px; transform: scaleX(0); transform-origin: 100% 50%; --d: 0.69s; }
+[data-theme="clavis"] .ch-c-l { top: -16px; bottom: -16px; left: 0; width: 1px; transform: scaleY(0); transform-origin: 50% 100%; --d: 0.96s; }
+[data-theme="clavis"] .ch-instrument.is-on .ch-c { transform: none; opacity: 0.32; }
+
+/* The screen powers on: a slider (a clipped box one way, its content the
+   other), so the wipe is a transform the compositor runs on its own. */
+[data-theme="clavis"] .ch-wipe {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: 12px;
+  transform: translateX(-101%);
+  transition: transform 1.05s cubic-bezier(0.6, 0, 0.2, 1) 0.95s;
+}
+[data-theme="clavis"] .ch-wipe-in {
+  transform: translateX(101%);
+  transition: transform 1.05s cubic-bezier(0.6, 0, 0.2, 1) 0.95s;
+}
+[data-theme="clavis"] .ch-instrument.is-on .ch-wipe,
+[data-theme="clavis"] .ch-instrument.is-on .ch-wipe-in {
+  transform: none;
+}
+
+/* Drafted outlines and the plotter head glow on Clavis's dark plates. */
+[data-theme="clavis"] :is(.plate-night, .plate-ink) .draft-outline {
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--th-schem-lit) 75%, transparent));
+}
+[data-theme="clavis"] :is(.plate-night, .plate-ink) .draft-head,
+[data-theme="clavis"] :is(.plate-night, .plate-ink) .draft-head::before,
+[data-theme="clavis"] :is(.plate-night, .plate-ink) .draft-head::after {
+  box-shadow: 0 0 8px 1px color-mix(in srgb, var(--th-schem-lit) 85%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="clavis"] .ch-wipe,
+  [data-theme="clavis"] .ch-wipe-in { transform: none; }
+  [data-theme="clavis"] .ch-c { transform: none; opacity: 0.32; }
+  [data-theme="clavis"] .ch-instrument::before { opacity: 1; }
+}
+
+/* X-ray: the sheet's own grid and measuring replace the light. */
+html.xray [data-theme="clavis"] .ch-atmos { display: none; }
+html.xray [data-theme="clavis"] .ch-instrument::before { box-shadow: none; }
+
+/* ─── 01 · The accent's one highlight: a marker swiped under the words ─── */
+[data-theme="clavis"] .cw-mark {
+  background-image: linear-gradient(
+    transparent 54%,
+    color-mix(in srgb, var(--th-accent) 46%, transparent) 54%,
+    color-mix(in srgb, var(--th-accent) 46%, transparent) 90%,
+    transparent 90%
+  );
+  background-repeat: no-repeat;
+  background-size: 0% 100%;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-size 0.9s var(--ease-out) 0.35s;
+}
+[data-theme="clavis"] .cw-mark.is-on { background-size: 100% 100%; }
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="clavis"] .cw-mark { background-size: 100% 100%; }
+}
+html.xray [data-theme="clavis"] .cw-mark {
+  background-image: none;
+  text-decoration: underline 2px var(--xr-ink-3);
+  text-underline-offset: 0.2em;
+}
+
+/* ═════════════════════════════════════════════════════════════
+   THE NIGHT SHIFT (app/clavis/_components/nightshift/*)
+   A pinned stage on night: the 24-hour ring and the hotel on one
+   canvas pair (crisp + quarter-res glow), the chapter copy cut
+   over it, and a giant drafted title per chapter.
+   ═════════════════════════════════════════════════════════════ */
+
+/* `clip`, never `hidden`: no scroll container for sticky to trip on. */
+[data-theme="clavis"] .ns-stage {
+  overflow: clip;
+  touch-action: pan-y pinch-zoom;
+}
+
+/* Atmosphere: the light of the night arc over the hotel, a floor glow
+   under the title, a vignette, and the construction grid fading out from
+   the drawing. Static, so it is rasterised once. */
+[data-theme="clavis"] .ns-atmos {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 34% 44% at 60% 40%, color-mix(in srgb, var(--th-schem-lit) 11%, transparent), transparent 72%),
+    radial-gradient(ellipse 16% 20% at 60% 30%, color-mix(in srgb, var(--th-schem-lit) 7%, transparent), transparent 70%),
+    radial-gradient(ellipse 80% 22% at 50% 100%, color-mix(in srgb, var(--th-schem-lit) 7%, transparent), transparent 75%),
+    radial-gradient(ellipse 120% 95% at 55% 50%, transparent 58%, color-mix(in srgb, var(--shadow-tint) 62%, transparent) 100%);
+}
+[data-theme="clavis"] .ns-atmos::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--th-schem-lit) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--th-schem-lit) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(color-mix(in srgb, var(--th-schem-lit) 3.2%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--th-schem-lit) 3.2%, transparent) 1px, transparent 1px);
+  background-size: 200px 200px, 200px 200px, 40px 40px, 40px 40px;
+  background-position: center center;
+  -webkit-mask-image: radial-gradient(ellipse 70% 72% at 60% 44%, #000 20%, transparent 88%);
+  mask-image: radial-gradient(ellipse 70% 72% at 60% 44%, #000 20%, transparent 88%);
+}
+
+/* Scene canvases: the wrapper is placed by the scene host (left, top and
+   bottom follow the copy and the rails); crisp over glow. */
+[data-theme="clavis"] .ns-scene {
+  position: absolute;
+  right: 0;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+[data-theme="clavis"] .ns-scene canvas,
+[data-theme="clavis"] .ns-motif canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+[data-theme="clavis"] .ns-motif {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1.16;
+  touch-action: pan-y pinch-zoom;
+}
+[data-theme="clavis"] .ns-motif-bleed {
+  background: radial-gradient(ellipse 60% 52% at 50% 40%, color-mix(in srgb, var(--th-schem-lit) 10%, transparent), transparent 72%);
+}
+[data-theme="clavis"] .ns-mobile {
+  overflow-x: clip;
+}
+
+/* ─── Copy ─── */
+[data-theme="clavis"] .ns-copy { max-width: min(30rem, 36vw); }
+[data-theme="clavis"] .ns-num { color: var(--schem); }
+[data-theme="clavis"] .ns-time { color: var(--tone-fg); }
+[data-theme="clavis"] .ns-lede {
+  font-size: clamp(1.2rem, 1.7vw, 1.6rem);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.012em;
+  color: var(--tone-fg);
+  max-width: 26ch;
+}
+[data-theme="clavis"] .ns-body {
+  font-size: 0.98rem;
+  line-height: 1.65;
+  color: var(--tone-fg-2);
+  max-width: 42ch;
+}
+[data-theme="clavis"] .ns-tag {
+  color: var(--tone-fg-2);
+  border: 1px solid var(--tone-line);
+  background: color-mix(in srgb, var(--tone-bg) 62%, transparent);
+}
+/* Still on the drawing board: drawn, not inked. */
+[data-theme="clavis"] .ns-tag-draft {
+  color: var(--schem);
+  border-style: dashed;
+  border-color: var(--schem-2);
+}
+@media (max-width: 1023px) {
+  [data-theme="clavis"] .ns-copy { max-width: 26rem; }
+}
+@media (min-width: 768px) and (max-height: 780px) {
+  [data-theme="clavis"] .ns-lede { font-size: clamp(1.05rem, 1.45vw, 1.3rem); }
+  [data-theme="clavis"] .ns-body { font-size: 0.9rem; line-height: 1.55; }
+  [data-theme="clavis"] .ns-stage .gt-dim { display: none; }
+}
+
+/* ─── Rails ─── */
+[data-theme="clavis"] .ns-tab-dash {
+  background: var(--tone-fg-4);
+  transition: width 0.5s var(--ease-out), background-color 0.4s, box-shadow 0.4s;
+}
+[data-theme="clavis"] .ns-tab[aria-selected="true"] .ns-tab-dash {
+  background: var(--schem);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--th-schem-lit) 85%, transparent);
+}
+[data-theme="clavis"] .ns-tab:hover .ns-tab-dash { background: var(--tone-fg-2); }
+[data-theme="clavis"] .ns-tab[aria-selected="true"]:hover .ns-tab-dash { background: var(--tone-fg); }
+[data-theme="clavis"] .ns-rail-fill {
+  background: var(--schem);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--th-schem-lit) 80%, transparent);
+}
+[data-theme="clavis"] .ns-next {
+  color: var(--tone-fg-3);
+  transition: color 0.3s;
+}
+[data-theme="clavis"] .ns-next:hover { color: var(--tone-fg); }
+
+/* ─── Giant drafted titles, in this page's light ───────────────
+   GiantTitle (components/services/) carries NIXE's blue in its glows;
+   on Clavis's night they burn amber toward ivory. */
+[data-theme="clavis"] .gt-ink {
+  text-shadow:
+    0 0 1px color-mix(in srgb, var(--th-night-fg) 40%, transparent),
+    0 0 0.12em color-mix(in srgb, var(--th-schem-lit) 26%, transparent);
+}
+[data-theme="clavis"] .gt-outline {
+  -webkit-text-stroke-color: color-mix(in srgb, var(--th-schem-lit) 70%, var(--th-night-fg));
+  filter:
+    drop-shadow(0 0 5px color-mix(in srgb, var(--th-schem-lit) 90%, transparent))
+    drop-shadow(0 0 18px color-mix(in srgb, var(--th-schem-lit) 50%, var(--th-schem)));
+}
+[data-theme="clavis"] .gt-head {
+  background: linear-gradient(to bottom, transparent, var(--th-night-fg) 16%, var(--th-night-fg) 84%, transparent);
+  box-shadow:
+    0 0 8px 1px color-mix(in srgb, var(--th-schem-lit) 90%, transparent),
+    0 0 30px 6px color-mix(in srgb, var(--th-schem-lit) 45%, transparent);
+}
+[data-theme="clavis"] .gt-nib {
+  background: var(--th-night-fg);
+  box-shadow:
+    0 0 10px 3px color-mix(in srgb, var(--th-schem-lit) 95%, transparent),
+    0 0 34px 10px color-mix(in srgb, var(--th-schem-lit) 50%, transparent);
+}
+[data-theme="clavis"] .gt-g {
+  box-shadow: 0 0 8px color-mix(in srgb, var(--th-schem-lit) 70%, transparent);
+}
+
+/* X-ray: the sheet's own grid replaces the atmosphere. */
+html.xray [data-theme="clavis"] .ns-atmos,
+html.xray [data-theme="clavis"] .ns-motif-bleed {
+  display: none;
+}

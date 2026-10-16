@@ -228,44 +228,51 @@ function Copy({ skin, ready }: { skin: Skin; ready: boolean }) {
   );
 }
 
+/**
+ * The dashboard as a lit instrument on the night. It arrives the way
+ * everything on this site does: its construction frame is drafted first,
+ * the lines running past the corners as a draughtsman's do; then the screen
+ * powers on, wiped in left to right like the headline's ink, and its light
+ * falls on the slate around it. The drawing skin is the same box with none
+ * of that: no wrapper here adds a size, so the lens stays registered.
+ */
 function Figure({ skin, ready }: { skin: Skin; ready: boolean }) {
   const d = skin === "drawing";
-  return (
-    <Reveal
-      skin={skin}
-      show={ready}
-      delay={0.35}
-      y={24}
-      className="relative"
-      data-hero-figure={d ? undefined : ""}
-    >
-      {d ? (
-        <>
-          <DrawnDim axis="h" label={DIM_TOP} style={{ left: 0, right: 0, top: -30 }} />
-          <DrawnDim axis="v" label={DIM_SIDE} className="hidden lg:block" style={{ top: 0, bottom: 0, left: -30 }} />
-        </>
-      ) : (
-        <>
-          <Dimension axis="h" label={DIM_TOP} delay={1.1} style={{ left: 0, right: 0, top: -30 }} />
-          <Dimension axis="v" label={DIM_SIDE} delay={1.25} className="hidden lg:block" style={{ top: 0, bottom: 0, left: -30 }} />
-        </>
-      )}
-
-      {d ? (
+  if (d) {
+    return (
+      <div className="relative">
+        <DrawnDim axis="h" label={DIM_TOP} style={{ left: 0, right: 0, top: -30 }} />
+        <DrawnDim axis="v" label={DIM_SIDE} className="hidden lg:block" style={{ top: 0, bottom: 0, left: -30 }} />
         <div>
           <Dashboard skin="drawing" />
         </div>
-      ) : (
-        <div
-          role="img"
-          aria-label="Illustrative Clavis dashboard for a hotel: occupancy, rates, room status, the AI agent feed and a paid folio. Figures are examples."
-        >
-          <Dashboard skin="ui" />
+        <PipelineOverlay />
+      </div>
+    );
+  }
+  return (
+    <div className="relative" data-hero-figure="">
+      <Dimension axis="h" label={DIM_TOP} delay={1.6} style={{ left: 0, right: 0, top: -30 }} />
+      <Dimension axis="v" label={DIM_SIDE} delay={1.75} className="hidden lg:block" style={{ top: 0, bottom: 0, left: -30 }} />
+      <div className={`ch-instrument ${ready ? "is-on" : ""}`}>
+        <span aria-hidden className="ch-cons">
+          <span className="ch-c ch-c-t" />
+          <span className="ch-c ch-c-r" />
+          <span className="ch-c ch-c-b" />
+          <span className="ch-c ch-c-l" />
+        </span>
+        <div className="ch-wipe">
+          <div className="ch-wipe-in">
+            <div
+              role="img"
+              aria-label="Illustrative Clavis dashboard for a hotel: occupancy, rates, room status, the AI agent feed and a paid folio. Figures are examples."
+            >
+              <Dashboard skin="ui" />
+            </div>
+          </div>
         </div>
-      )}
-
-      {d && <PipelineOverlay />}
-    </Reveal>
+      </div>
+    </div>
   );
 }
 
@@ -292,7 +299,7 @@ function Rail({ skin, ready, lensOn }: { skin: Skin; ready: boolean; lensOn: boo
           </dl>
           <span
             aria-hidden
-            className="hidden items-center gap-2 md:flex"
+            className="hidden items-center gap-2 md:mr-[104px] md:flex"
             style={{ color: d ? "var(--schem)" : "var(--tone-fg-4)" }}
           >
             <span className="mono-label" style={{ fontSize: "0.54rem" }}>
@@ -351,7 +358,7 @@ function Corner({ pos }: { pos: "tl" | "tr" | "bl" | "br" }) {
       height="14"
       viewBox="0 0 13 13"
       fill="none"
-      style={{ color: "var(--tone-fg-4)" }}
+      style={{ color: "var(--schem-2)" }}
     >
       <path d={d} stroke="currentColor" strokeWidth="1.2" />
     </svg>
@@ -418,8 +425,14 @@ export function ClavisHero() {
   }, [lensOn]);
 
   return (
-    <section ref={ref} data-tone="paper" className="plate plate-paper relative overflow-hidden">
-      <div aria-hidden className="blueprint-dot pointer-events-none absolute inset-0 opacity-70" />
+    <section ref={ref} data-tone="night" className="plate plate-night ch-hero relative overflow-hidden">
+      {/* Without JS the screen would stay behind its wipe. */}
+      <noscript
+        dangerouslySetInnerHTML={{
+          __html: '<style>[data-theme="clavis"] .ch-wipe,[data-theme="clavis"] .ch-wipe-in{transform:none!important}</style>',
+        }}
+      />
+      <div aria-hidden className="ch-atmos" />
       <Corner pos="tl" />
       <Corner pos="tr" />
       <Corner pos="bl" />
