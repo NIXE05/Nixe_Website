@@ -9,6 +9,10 @@ import { DraftHeadline } from "@/components/schematic/DraftHeadline";
 /** `night` is the luminous blueprint used by the cinematic set pieces. */
 export type Tone = "paper" | "bone" | "ink" | "night";
 
+/** A plate's vertical rhythm. Exported for drawings that must sit exactly
+ *  over a plate's contents (an Exposure's bath). */
+export const PLATE_PAD = "clamp(88px, 13vh, 168px)";
+
 interface PlateProps {
   id?: string;
   tone: Tone;
@@ -66,8 +70,8 @@ export function Plate({
         bare
           ? style
           : {
-              paddingTop: "clamp(88px, 13vh, 168px)",
-              paddingBottom: "clamp(88px, 13vh, 168px)",
+              paddingTop: PLATE_PAD,
+              paddingBottom: PLATE_PAD,
               ...style,
             }
       }
@@ -140,6 +144,63 @@ interface SectionHeadProps {
   /** Short right-aligned note that sits opposite the headline. */
   kicker?: string;
   className?: string;
+}
+
+/**
+ * SectionHead as its own drawing, for an Exposure's bath (the plate before
+ * it has developed): the rule drawn, the headline as its outline on its
+ * cap and baseline guides, the kicker in the drawing's ink. Static and
+ * aria-hidden; nothing in it is a heading.
+ *
+ * LAYOUT CONTRACT: every box mirrors SectionHead's below (the rail's flex
+ * row and pb-4, the headline block's pt-10/md:pt-14 and flex direction, the
+ * kicker's measure and padding), and each headline line is a block of the
+ * same type, so the drawing sits exactly under the finished head.
+ */
+export function SectionHeadDrawing({
+  index,
+  label,
+  headline,
+  kicker,
+  className,
+}: SectionHeadProps) {
+  return (
+    <div className={className}>
+      <div className="relative flex items-baseline justify-between gap-6 pb-4">
+        <span
+          className="absolute bottom-0 left-0 right-0 h-px"
+          style={{ background: "var(--tone-line)" }}
+        />
+        <span className="mono-label" style={{ color: "var(--schem)" }}>
+          {index} / {label}
+        </span>
+        <span className="mono-label" style={{ color: "var(--tone-fg-4)", fontSize: "0.58rem" }}>
+          NIXE
+        </span>
+      </div>
+      <div className="flex flex-col gap-6 pt-10 md:pt-14 md:flex-row md:items-end md:justify-between">
+        <div
+          className="draft sh-drawn display-xl uppercase"
+          style={{ lineHeight: 0.95, "--lh": 0.95 } as CSSProperties}
+        >
+          <span className="draft-guides is-static" />
+          {headline.map((line, i) => (
+            <span key={`${line}-${i}`} className="draft-line">
+              <span className="sh-outline">{line}</span>
+            </span>
+          ))}
+        </div>
+        {kicker && (
+          <p
+            className="max-w-[34ch] text-sm leading-relaxed md:pb-3 md:text-right"
+            style={{ color: "var(--tone-fg-3)" }}
+          >
+            {kicker}
+          </p>
+        )}
+      </div>
+    </div>
+  );
 }
 
 /**
