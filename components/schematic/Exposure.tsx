@@ -4,94 +4,103 @@ import { useId, type CSSProperties, type ReactNode } from "react";
  * EXPOSURE: how a light plate meets a dark one.
  *
  * The site's idea is that everything exists twice, as a drawing and as the
- * finished system. At a boundary between a dark plate (night or ink) and a
- * light one, the light plate does not start at a hard edge: the dark carries
- * on into it and the scroll drains it away (or floods it in), like a
- * cyanotype print lifted from its bath. The dark carries the lit lattice and
- * the paper the faint one, on the same page-registered grid, so the grid
- * runs straight through every edge.
+ * finished system. Where a dark plate (night or ink) meets a light one, the
+ * light plate does not start at a hard edge. The dark carries on into it and
+ * the scroll drains it away (or floods it in), like a cyanotype print lifted
+ * from its bath. The dark carries the lit lattice and the paper the faint one,
+ * on one page-registered grid, so the grid runs straight through every edge.
  *
  * It lives INSIDE the light plate, as its last child, and paints the
  * neighbour's dark over the plate's own top or bottom band. Plates stay
- * opaque slabs; nothing paints outside its own plate.
+ * opaque slabs, and nothing paints outside its own plate.
  *
  * ─── API ────────────────────────────────────────────────────────────────
  *
- *   <Exposure edge="top" />                  LIP. A dark band at the top that
- *                                            drains up into the boundary as
- *                                            the plate rises (night → paper).
- *                                            Its edge is a tide line: dark on
- *                                            paper, invisible on the dark.
- *   <Exposure edge="bottom" tone="ink" />    FLOOD. A dark band at the foot
- *                                            that rises as the next, dark
- *                                            plate comes up (paper → ink).
- *                                            Its edge is a lit surface.
- *   <Exposure edge="top">{drawing}</Exposure>
- *                                            BATH. The plate arrives in the
- *                                            dark as its own drawing and
- *                                            rises out through a waterline
- *                                            held on screen at `surface`:
- *                                            above it the finished plate,
- *                                            below it the drawing, so what
- *                                            crosses the line develops. Once
- *                                            the boundary has nearly left the
- *                                            screen the bath drains: the
- *                                            waterline runs down the plate
- *                                            and out through its foot, so the
- *                                            plate is finished by the time it
- *                                            fills the screen. A lip clings
- *                                            to the top boundary meanwhile,
- *                                            so the dark plate above never
- *                                            meets paper.
+ *   <Exposure edge="top" />
+ *       LIP. The dark plate above carries on into this plate's top band and
+ *       drains back up into the boundary as the plate rises. It is gone
+ *       exactly when the boundary reaches the top of the screen, so the two
+ *       plates never meet on screen. Its edge is a tide line: dark on paper.
+ *
+ *   <Exposure edge="bottom" tone="ink" />
+ *       FLOOD. The dark plate below rises into this plate's foot as it comes
+ *       up the screen. Its edge is a lit surface.
+ *
+ *   <Exposure edge="top" foot="shore">{drawing}</Exposure>
+ *       BATH. The plate arrives in the dark as its own drawing, continuous
+ *       with the dark plate above it, and is developed by the scroll:
+ *         1. Until its top edge reaches the top of the screen the whole plate
+ *            is the drawing, on the dark (nothing light is on screen while
+ *            the plate above is).
+ *         2. Then a lit waterline comes down from the top of the screen and
+ *            descends the plate, decelerating. Above it is the finished
+ *            plate, so whatever it passes develops, from the top down.
+ *         3. It reaches the foot when the plate's top is `land` viewports
+ *            above the screen. With foot="shore" (a dark plate follows) it
+ *            lands `shore` above the foot as that plate's shore, and the band
+ *            deepens to `depth` as the dark plate comes up. With
+ *            foot="drain" (a light plate follows) it runs out through the
+ *            foot.
  *
  *   edge     "top" | "bottom"   which boundary of this plate is dark
- *   tone     "night" | "ink"    the neighbour's ground (default night)
- *   depth    CSS length         LIP/FLOOD: the band at its fullest. BATH: the
- *                               lip's depth. Keep it inside the plate's
- *                               padding: the band paints over content.
- *   from     CSS colour         the colour right at the boundary, when the
- *                               neighbour does not end on its plain ground
- *                               (the hero ends on a lit floor). It falls off
- *                               into the ground over `fall`, and the lattice
- *                               fades in under it, so the boundary itself
+ *   tone     "night" | "ink"    the dark's ground (default night)
+ *   depth    CSS length         LIP: the band at its fullest. FLOOD and a
+ *                               bath's shore: the band at its deepest. Keep it
+ *                               inside the plate's padding: it paints over
+ *                               content. Default 14vh.
+ *   from     CSS colour         the colour right at a top boundary, when the
+ *                               plate above does not end on its plain ground.
+ *                               It falls off into the ground over `fall`, with
+ *                               the lattice coming up under it, so the boundary
  *                               draws no line. May use theme variables.
  *   fall     CSS length         how far `from` falls off (default 30vh)
- *   surface  0..1               BATH: the waterline, as a fraction of the
- *                               viewport from the top (default 0.78)
- *   release  0..1               BATH: how far past the top of the screen the
- *                               boundary is, as a fraction of the viewport,
- *                               when the bath has fully drained (default
- *                               0.1). The waterline holds for the first half
- *                               of the run and drains over the second.
- *   label    string             BATH: a note on the waterline
+ *   foot     "drain" | "shore"  BATH: see above (default "drain")
+ *   shore    CSS length         BATH: the band the waterline leaves at the
+ *                               foot when it lands (default 36px)
+ *   land     number             BATH: viewports past the top of the screen
+ *                               the plate's top has gone when the waterline
+ *                               lands (default 0.6, from 0.3 to 1.2)
+ *   label    string             BATH: a tag riding the waterline, gone as it
+ *                               lands
  *   seed     number             varies the meniscus between instances
  *   children ReactNode          BATH: the plate's contents as a drawing.
  *                               LAYOUT CONTRACT: it is laid out over the
  *                               plate's whole box from its top edge, so it
- *                               must reproduce the plate's padding and
- *                               layout exactly (see FeaturedProjects'
- *                               WorkDrawing). aria-hidden.
+ *                               must reproduce the plate's padding and layout
+ *                               exactly (see FeaturedProjects' WorkDrawing).
+ *                               aria-hidden.
  *
- * A plate may carry two: a bath or lip at the top and a flood at the foot
- * (the Work plate does).
+ * A plate carries at most one exposure per edge. A bath with foot="shore"
+ * owns the foot too, so the plate takes no flood.
  *
  * ─── Mechanics ─────────────────────────────────────────────────────────
  *
- * CSS scroll-driven animations (app/styles/daylight.css) on a view timeline
- * whose subject is this element, which covers the plate. Every moving part
- * is a SLIDER: a box with a rectangular clip, translated one way, with its
- * ground counter-translated inside it, so the dark and its lattice stay
- * registered to the plate while the edge moves. The meniscus is not a
- * clip-path: it is a rim drawn over the straight edge. Measured, a
- * polygon clip-path on a moving layer cost about ten dropped frames per
- * pass in the compositor; rectangular clips and transforms cost none. So
- * nothing here has a mask, a CSS filter or an animated opacity, and every
- * frame is a compositor transform: no script, no layout read, no repaint.
+ * CSS scroll-driven animations (app/styles/daylight.css). Each part hangs off
+ * a SENSOR, an empty box 200vh tall at the plate's top or foot, whose view
+ * timeline therefore maps to that edge's position on screen exactly, in
+ * viewport heights, whatever the plate's height: progress (1 - y/vh) / 3 for
+ * an edge at y. The component turns its props into ranges on those timelines.
  *
- * Without scroll-driven animations (Firefox, Safari before 26) and under
- * reduced motion it is static: lips and floods at full depth, a bath
- * already drained. X-ray hides it (each plate is its own sheet there);
- * `data-xray-skip` keeps the classifier out of it.
+ * Every moving part is a SLIDER: a box with a rectangular clip, translated
+ * one way, with its ground counter-translated inside it, so the dark and its
+ * lattice stay registered to the plate while the edge moves. The meniscus is
+ * a rim drawn over the straight edge, not a clip-path. Measured, a polygon
+ * clip-path on a moving layer cost about ten dropped frames per pass, while
+ * rectangular clips and transforms cost none. So nothing here has a mask, a
+ * CSS filter or a large animated opacity, and every frame is a compositor
+ * transform: no script, no layout read, no repaint. The bath's shore deepens
+ * on the `translate` property while it descends on `transform`, so the two
+ * phases compose without sharing a keyframe list.
+ *
+ * Each dark slider carries `data-tone`, so the nav, which samples the
+ * `[data-tone]` box under its bar, inverts over the dark wherever the dark
+ * really is on screen.
+ *
+ * Without scroll-driven animations (Firefox; Safari before 26) and under
+ * reduced motion it is static: a lip at full depth (a bath shows one too, its
+ * plate finished), a flood or a shore at full depth. X-ray hides it, because
+ * each plate is its own sheet there; `data-xray-skip` keeps the classifier
+ * out of it.
  */
 
 type Tone = "night" | "ink";
@@ -102,12 +111,18 @@ export interface ExposureProps {
   depth?: string;
   from?: string;
   fall?: string;
-  surface?: number;
-  release?: number;
+  foot?: "drain" | "shore";
+  shore?: string;
+  land?: number;
   label?: string;
   seed?: number;
   children?: ReactNode;
 }
+
+/** A sensor's timeline: an edge at y = p viewports from the top of the
+ *  screen sits at this percentage of the sensor's cover range (the sensor
+ *  is 200vh tall, so the range is 3 viewports long). */
+const at = (p: number) => `${(Math.round(((1 - p) / 3) * 100000) / 1000).toFixed(3)}%`;
 
 /** The rim is drawn 1:1 in px over this width, centred, so its waves keep
  *  their size on every screen (a stretched SVG went jagged on phones). */
@@ -134,8 +149,8 @@ function meniscus(seed: number, amp: number): Array<[number, number]> {
   return out;
 }
 
-/** A line drawn on a meniscus: one path stroked four times (a bloom that is
- *  painted once, never filtered per frame). */
+/** A line drawn on a meniscus: one path stroked up to four times (a bloom
+ *  that is painted once, never filtered per frame). */
 function Rim({
   uid,
   seed,
@@ -166,7 +181,7 @@ function Rim({
       <defs>
         <path id={id} d={d} />
       </defs>
-      <use href={`#${id}`} className="exp-rim-air" />
+      {kind === "lit" && <use href={`#${id}`} className="exp-rim-air" />}
       <use href={`#${id}`} className="exp-rim-halo" />
       <use href={`#${id}`} className="exp-rim-glow" />
       <use href={`#${id}`} className="exp-rim-core" />
@@ -197,71 +212,85 @@ function Scanlines({ uid }: { uid: string }) {
   );
 }
 
+/** The dark's lit lattice and boundary colour (see .exp-ground). */
+function Ground({ className }: { className: string }) {
+  return <div className={`exp-slide-in exp-ground ${className}`} />;
+}
+
 export function Exposure({
   edge,
   tone = "night",
   depth = "14vh",
   from,
   fall = "30vh",
-  surface = 0.78,
-  release = 0.1,
+  foot = "drain",
+  shore = "36px",
+  land = 0.6,
   label,
   seed = 1,
   children,
 }: ExposureProps) {
   const uid = `exp${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const bath = children !== undefined && children !== null;
+  const bath = edge === "top" && children !== undefined && children !== null;
   const kind = bath ? "bath" : edge === "top" ? "lip" : "flood";
 
-  const s = Math.min(0.95, Math.max(0.3, surface));
-  const r = Math.min(0.5, Math.max(0, release));
+  const L = Math.min(1.2, Math.max(0.3, land));
   const vars = {
     "--exp-depth": depth,
     "--exp-fall": fall,
-    // The entry range is the viewport's height, so the waterline sits at
-    // entry (1 - surface).
-    "--exp-a": `${Math.round((1 - s) * 1000) / 10}%`,
-    "--exp-r": `${Math.round(r * 1000) / 10}vh`,
-    // The waterline holds for the first half of the bath's run, which
-    // spans (surface + release) viewports of scroll.
-    "--exp-hold": `${Math.round(((s + r) / 2) * 1000) / 10}vh`,
+    "--exp-shore": shore,
+    // Ranges on the sensors' timelines (see `at`).
+    "--exp-lip0": at(1),
+    "--exp-lip1": at(0),
+    "--exp-b0": at(0),
+    "--exp-b1": at(-L),
+    // The tag rides the line down and is gone as the line lands.
+    "--exp-t0": at(-L * 0.72),
+    "--exp-f0": at(1),
+    // A flood, and a shore's deepening, run while the foot climbs from the
+    // bottom of the screen to 38% of the way up it.
+    "--exp-f1": at(0.38),
     ...(from ? { "--exp-from": from } : {}),
   } as CSSProperties;
 
   return (
     <div
-      className={`exp exp--${kind} exp--${tone} exp--edge-${edge}`}
+      className={`exp exp--${kind} exp--${tone} exp--edge-${edge}${bath ? ` exp--foot-${foot}` : ""}`}
       style={vars}
       data-xray-skip
       aria-hidden
     >
-      {kind === "bath" && (
-        <>
-          {/* The plate under the bath: the drawing on the dark ground. */}
-          <div className="exp-slide exp-bath">
-            <div className="exp-slide-in exp-bath-in exp-ground">
-              <div className="exp-drawing plate-night">{children}</div>
+      {(kind === "lip" || kind === "bath") && (
+        <div className="exp-sensor exp-sensor--top">
+          {kind === "bath" && (
+            <div className="exp-sensor exp-sensor--foot">
+              {/* The plate under the bath: the drawing on the dark ground. */}
+              <div className="exp-slide exp-bath" data-tone={tone}>
+                <div className="exp-slide-in exp-bath-in">
+                  <Ground className="exp-ground--bath" />
+                  <div className="exp-drawing plate-night">{children}</div>
+                </div>
+              </div>
+              {/* The waterline: light through the surface and its scanlines
+                  below, damp paper above, a scale on the line, the meniscus. */}
+              <div className="exp-edge exp-bath-edge">
+                <span className="exp-glow" />
+                <Scanlines uid={uid} />
+                <span className="exp-wet exp-wet--up" />
+                <span className="exp-ruler" />
+                <span className="exp-tick exp-tick--l" />
+                <span className="exp-tick exp-tick--r" />
+                {label && <span className="exp-label">{label}</span>}
+                <Rim uid={`${uid}w`} seed={seed + 2} amp={4} kind="lit" />
+              </div>
             </div>
-          </div>
-          {/* The waterline: light through the surface and its scanlines
-              below, damp paper above, a scale on the line, the meniscus. */}
-          <div className="exp-edge exp-bath-edge">
-            <span className="exp-glow" />
-            <Scanlines uid={uid} />
-            <span className="exp-wet exp-wet--up" />
-            <span className="exp-ruler" />
-            <span className="exp-tick exp-tick--l" />
-            <span className="exp-tick exp-tick--r" />
-            {label && <span className="exp-label">{label}</span>}
-            <Rim uid={`${uid}w`} seed={seed + 2} amp={4} kind="lit" />
-          </div>
-        </>
-      )}
+          )}
 
-      {(kind === "bath" || kind === "lip") && (
-        <>
-          <div className="exp-slide exp-lip">
-            <div className="exp-slide-in exp-lip-in exp-ground" />
+          {/* A lip. On a bath it is the static state only: without
+              scroll-driven animation the plate is finished and the dark
+              above ends in this band. */}
+          <div className="exp-slide exp-lip" data-tone={tone}>
+            <Ground className="exp-lip-in" />
           </div>
           {/* The receding dark leaves a tide line on the paper. It is dark,
               so it only shows once there is paper under it. */}
@@ -269,19 +298,19 @@ export function Exposure({
             <span className="exp-wet exp-wet--down" />
             <Rim uid={`${uid}l`} seed={seed} amp={3.5} kind="tide" />
           </div>
-        </>
+        </div>
       )}
 
       {kind === "flood" && (
-        <>
-          <div className="exp-slide exp-flood">
-            <div className="exp-slide-in exp-flood-in exp-ground" />
+        <div className="exp-sensor exp-sensor--foot">
+          <div className="exp-slide exp-flood" data-tone={tone}>
+            <Ground className="exp-flood-in" />
           </div>
           <div className="exp-edge exp-flood-edge">
             <span className="exp-wet exp-wet--up exp-wet--short" />
             <Rim uid={`${uid}f`} seed={seed} amp={3.5} kind="lit" />
           </div>
-        </>
+        </div>
       )}
     </div>
   );

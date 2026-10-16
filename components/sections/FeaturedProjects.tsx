@@ -4,7 +4,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 
-import { PLATE_PAD, Plate, PlateInner, SectionHead, SectionHeadDrawing } from "@/components/Plate";
+import { PLATE_PAD, Plate, PlateInner, SectionHead, SectionHeadDrawing, SheetCorner } from "@/components/Plate";
 import { Exposure } from "@/components/schematic/Exposure";
 import { Lens } from "@/components/schematic/Lens";
 import { CardSchematic } from "@/components/sections/CardSchematic";
@@ -456,18 +456,22 @@ function CardBlueprint({ project }: { project: Project }) {
    Deliberately NOT the same chrome as the Shipped carousel: bare counter and
    bare text arrows here, labelled tabs and boxed arrows there.
 
-   THE EXPOSURE (2026-10-16). The plate arrives from the night hero still in
-   the dark, as its own drawing, and rises out of it through a waterline held
-   on screen: above the line the finished plate, below it the blueprint, so
-   the headline inks and the cards develop as they pass through. Once the
-   hero has nearly gone the bath drains: the waterline runs down the cards and
-   out through the plate's foot, so the plate is finished by the time it fills
-   the screen (a visitor who lands on #work never meets half-developed
-   cards). The drawing is the same layout rendered a second time
-   (WorkDrawing: SectionHeadDrawing, the strip, a track of CardBlueprints),
-   and the frame loop writes the track's transform to both tracks, so the
-   blueprint row moves with the real one. At the foot, Services' night floods
-   in. See components/schematic/Exposure.tsx.
+   THE EXPOSURE (2026-10-16). The night hero's dark carries straight on into
+   this plate, and the plate arrives in it as its own drawing: the headline in
+   outline on its guides, the cards as their blueprints (CardSchematic, the
+   drawing the lens and X-ray show). Nothing light is on screen while the hero
+   is. Once the plate's top reaches the top of the screen, a lit waterline
+   comes down out of it and descends the plate: above the line the finished
+   plate, below it the drawing, so the headline inks and then the cards
+   develop as the line passes them, from their tops down. It slows over the
+   cards, so they rise through a line that barely moves, and it lands in the
+   plate's foot as the shore of Services' night, which deepens as Services
+   comes up. All of it is scrubbed by the scroll and reversible.
+
+   The drawing is the same layout rendered a second time (WorkDrawing:
+   SectionHeadDrawing, the strip, a track of CardBlueprints), and the frame
+   loop writes the track's transform to both tracks, so the blueprint row
+   moves with the real one. See components/schematic/Exposure.tsx.
    ───────────────────────────────────────────────────────────────────────── */
 
 const AUTOPLAY_MS = 7000;
@@ -538,6 +542,8 @@ function WorkDrawing({
 }) {
   return (
     <div style={{ paddingTop: PLATE_PAD }}>
+      <SheetCorner at="tl" />
+      <SheetCorner at="tr" />
       <PlateInner>
         <SectionHeadDrawing {...HEAD} />
         <div className="flex items-center gap-5 md:gap-8">
@@ -1064,15 +1070,18 @@ export function FeaturedProjects() {
           </div>
       </motion.div>
 
-      {/* The night hero's dark carries on into the plate and the plate rises
-          out of it: see the note above the carousel constants. */}
+      {/* The night hero's dark carries on into the plate, and the scroll
+          develops it: see the note above the carousel constants. The bath
+          lands as the shore of Services' night, so the plate takes no
+          separate flood at its foot. */}
       <Exposure
         edge="top"
-        depth={`calc(${PLATE_PAD} - 22px)`}
         from="var(--work-from)"
-        fall="170px"
-        surface={0.78}
-        release={0.1}
+        fall="150px"
+        foot="shore"
+        shore="30px"
+        depth={`calc(${PLATE_PAD} - 30px)`}
+        land={0.62}
         label="Developing · Fig. 01–04"
       >
         <WorkDrawing
@@ -1084,9 +1093,6 @@ export function FeaturedProjects() {
           trackRef={drawTrackRef}
         />
       </Exposure>
-
-      {/* Services' night rises into the foot as Services comes up. */}
-      <Exposure edge="bottom" depth={`calc(${PLATE_PAD} - 18px)`} seed={7} />
     </Plate>
   );
 }

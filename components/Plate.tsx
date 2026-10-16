@@ -73,8 +73,9 @@ interface PlateProps {
   children: ReactNode;
 }
 
-/** One corner of a sheet's frame (the hero's bracket, in the plate's ink). */
-function SheetCorner({ at }: { at: "tl" | "tr" }) {
+/** One corner of a sheet's frame (the hero's bracket, in the plate's ink).
+ *  Exported for drawings that mirror a framed plate (an Exposure's bath). */
+export function SheetCorner({ at }: { at: "tl" | "tr" }) {
   return (
     <svg
       className={`sheet-corner sheet-corner--${at}`}
