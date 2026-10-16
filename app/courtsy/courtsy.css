@@ -279,3 +279,29 @@
     0 0 14px var(--tone-bg),
     0 0 24px color-mix(in srgb, var(--tone-bg) 70%, transparent);
 }
+
+/* ═════════════════════════════════════════════════════════════
+   01 · FEATURES: the detail views (FeatureDetails.tsx)
+   ═════════════════════════════════════════════════════════════ */
+/* The plotter head riding the wipe's edge: a hairline with a nib. */
+[data-theme="courtsy"] .courtsy-detail-head {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  right: 0;
+  width: 1px;
+  background: var(--schem);
+  box-shadow: 0 0 0 2px var(--schem-4), 0 0 14px 1px var(--schem-3);
+}
+[data-theme="courtsy"] .courtsy-detail-head::after {
+  content: "";
+  position: absolute;
+  left: -3px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -3.5px;
+  border-radius: 50%;
+  background: var(--schem);
+  box-shadow: 0 0 0 3px var(--schem-4);
+}

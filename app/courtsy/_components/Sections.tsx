@@ -25,6 +25,7 @@ import {
   STEPS_KICKER,
 } from "./content";
 import { CourtsyWordmark } from "./CourtsyWordmark";
+import { FeatureDetail } from "./FeatureDetails";
 import { PhoneShot, SHOT_RATIO } from "./Phone";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -70,7 +71,11 @@ export function Features() {
           className="mb-14 md:mb-20"
         />
 
-        <div className="grid grid-cols-1 gap-x-10 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
+        {/* A sheet of details: each feature drawn as the part of the app
+            that does it (FeatureDetails.tsx), its caption carrying the
+            feature's number. Two to a row until xl, where three still leave
+            each drawing legible. */}
+        <div className="grid grid-cols-1 gap-x-10 gap-y-16 md:grid-cols-2 xl:grid-cols-3">
           {FEATURES.map((f, i) => (
             <motion.article
               key={f.num}
@@ -81,9 +86,9 @@ export function Features() {
               transition={{ duration: 0.7, delay: (i % 3) * 0.08, ease: EASE }}
             >
               <Rule delay={(i % 3) * 0.08} />
-              <div className="mono-label mb-5" style={{ color: "var(--tone-fg-4)", fontSize: "0.58rem" }}>
-                {f.num} / Feature
-              </div>
+              {/* Plotted left to right along a row, the second row after the
+                  first when a tall screen shows both at once. */}
+              <FeatureDetail index={i} delay={0.2 + (i % 3) * 0.12 + Math.floor(i / 3) * 0.22} />
               <h3
                 className="mb-4"
                 style={{

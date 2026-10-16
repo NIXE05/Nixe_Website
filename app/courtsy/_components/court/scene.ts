@@ -357,7 +357,10 @@ export function drawCourt(f: CourtFrame): void {
   if (b2 > 0 && sqDimA > 0) {
     for (const d of SQ_DIMS) dim(p, view, d, seg(b2, d.s, d.e), sqDimA);
     for (const d of SQ_HEIGHTS) dim(p, view, d, seg(b2, d.s, d.e), sqDimA);
-    for (const n of SQ_WALL_LABELS) {
+    // The lesser wall heights only where there is room to letter them: on a
+    // phone the walls are a few dozen px tall and the copy beside the
+    // drawing states every one of them.
+    if (!f.compact) for (const n of SQ_WALL_LABELS) {
       const q = smooth(seg(b2, n.s, n.e)) * sqDimA;
       if (q <= 0.01) continue;
       at(view, n.at[0], n.at[1], n.at[2], Q);
