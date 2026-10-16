@@ -14,17 +14,19 @@ const THRESHOLD = 50;
 
 /**
  * The product nav: Courtsy's wordmark, a way back to NIXE, and the one action
- * the page exists for. It behaves like the homepage nav (condenses past a
- * quarter screen, hides on the way down, returns on the way up) and, like it,
- * probes the plate under it so it reads on ink as well as paper. Here the
- * probe swaps a tone class on the pill, so everything inside reads the same
- * --tone-* variables the plates do.
+ * the page exists for. It behaves like the NIXE nav: it condenses past a
+ * quarter screen, hides on the way down and returns on the way up, stays put
+ * while a pinned plate covers the screen (the court), and probes the plate
+ * under it so it reads on the dark plates (ink and night) as well as the light
+ * ones. The probe swaps a tone class on the pill, so everything inside,
+ * wordmark included, reads the same --tone-* variables the plates do.
  */
 export function CourtsyNav() {
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
-  const [onInk, setOnInk] = useState(false);
+  const [dark, setDark] = useState(true);
   const lastY = useRef(0);
+  const progressRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onScroll = () => {
@@ -34,14 +36,20 @@ export function CourtsyNav() {
 
       setScrolled(y > vh / 4);
 
-      let ink = false;
-      for (const el of document.querySelectorAll<HTMLElement>("[data-tone]")) {
-        const r = el.getBoundingClientRect();
-        if (r.top <= PROBE_Y && r.bottom > PROBE_Y) ink = el.dataset.tone === "ink";
-      }
-      setOnInk((prev) => (prev === ink ? prev : ink));
+      const max = Math.max(1, document.documentElement.scrollHeight - vh);
+      progressRef.current?.style.setProperty("transform", `scaleX(${Math.min(1, y / max)})`);
 
-      if (y > vh) {
+      let onDark = false;
+      let pinned = false;
+      for (const el of document.querySelectorAll<HTMLElement>("[data-tone]")) {
+        if (el.closest("nav")) continue;
+        const r = el.getBoundingClientRect();
+        if (r.top <= PROBE_Y && r.bottom > PROBE_Y) onDark = el.dataset.tone === "ink" || el.dataset.tone === "night";
+        if (el.dataset.pinned !== undefined && r.top <= 0 && r.bottom >= vh) pinned = true;
+      }
+      setDark((prev) => (prev === onDark ? prev : onDark));
+
+      if (y > vh && !pinned) {
         if (delta > THRESHOLD) setHidden(true);
         if (delta < -THRESHOLD) setHidden(false);
       } else {
@@ -71,26 +79,41 @@ export function CourtsyNav() {
       }}
     >
       <div
-        className={`${onInk ? "plate-ink" : "plate-paper"} relative flex w-full items-center justify-between gap-4`}
+        className={`${dark ? "plate-ink" : "plate-paper"} relative flex w-full items-center justify-between gap-4`}
         style={{
           color: "var(--tone-fg)",
           borderRadius: 10,
           transition:
-            "background-color 0.4s var(--ease-io), border-color 0.4s var(--ease-io), padding 0.5s var(--ease-out-x)",
+            "background-color 0.4s var(--ease-io), border-color 0.4s var(--ease-io), box-shadow 0.4s var(--ease-io), padding 0.5s var(--ease-out-x)",
           ...(scrolled
             ? {
-                background: onInk ? "rgba(10,10,10,0.72)" : "rgba(250,250,247,0.92)",
+                background: dark
+                  ? "color-mix(in srgb, var(--th-ink) 72%, transparent)"
+                  : "color-mix(in srgb, var(--th-paper) 92%, transparent)",
                 backdropFilter: "blur(16px)",
                 WebkitBackdropFilter: "blur(16px)",
                 border: "1px solid var(--tone-line-soft)",
-                boxShadow: onInk ? "none" : "0 2px 20px rgba(10,10,10,0.06)",
+                boxShadow: dark ? "none" : "0 2px 20px color-mix(in srgb, var(--shadow-tint) 8%, transparent)",
                 padding: "6px 6px 6px 14px",
               }
             : { border: "1px solid transparent", padding: 0 }),
         }}
       >
+        {/* Journey progress, along the pill's foot once it condenses. */}
+        <div
+          ref={progressRef}
+          aria-hidden
+          className="pointer-events-none absolute bottom-0 left-[14px] right-[14px] h-px origin-left"
+          style={{
+            background: "var(--tone-fg-2)",
+            transform: "scaleX(0)",
+            opacity: scrolled ? 0.5 : 0,
+            transition: "opacity 0.5s ease",
+          }}
+        />
+
         <a href="#top" aria-label="Courtsy, back to top" className="block py-2.5">
-          <CourtsyWordmark height={16} onInk={onInk} />
+          <CourtsyWordmark height={16} />
         </a>
 
         <div className="flex items-center gap-4 md:gap-6">

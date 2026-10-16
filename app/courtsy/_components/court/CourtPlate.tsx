@@ -324,7 +324,8 @@ function BeatCanvas({ index }: { index: number }) {
       F.u = index;
       F.x0 = 10;
       F.x1 = h.w - 10;
-      F.y0 = 64;
+      // Below the figure block, which takes the canvas's top-right corner.
+      F.y0 = 96;
       F.y1 = h.h - 10;
       F.top = 2;
       F.bottom = h.h - 4;
@@ -405,6 +406,10 @@ export function CourtPlate() {
 
   return (
     <Plate id="court" tone="night" bare pinned className="court-plate">
+      {/* The plate's heading for the outline; each beat's giant title is an h3. */}
+      <h2 className="sr-only">
+        {COURT.label}: {COURT.note}
+      </h2>
       <noscript
         dangerouslySetInnerHTML={{
           __html:

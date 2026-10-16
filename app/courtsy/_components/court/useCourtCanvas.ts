@@ -53,12 +53,15 @@ export function useCourtCanvas(opts: {
   measure?: (w: number, h: number) => void;
   /** Answer the pointer (fine pointers only). */
   sway?: boolean;
+  /** Redraw as the page scrolls: off for a drawing the scroll does not move. */
+  scroll?: boolean;
 }): void {
   const drawRef = useRef(opts.draw);
   drawRef.current = opts.draw;
   const measureRef = useRef(opts.measure);
   measureRef.current = opts.measure;
   const swayOn = opts.sway ?? true;
+  const scrollOn = opts.scroll ?? true;
   const { wrap: wrapRef, crisp: crispRef, glow: glowRef } = opts;
   const gateRef = opts.gate ?? opts.wrap;
 
@@ -169,7 +172,7 @@ export function useCourtCanvas(opts: {
       scrollAt = performance.now();
       kick();
     };
-    window.addEventListener("scroll", onScroll, { passive: true });
+    if (scrollOn) window.addEventListener("scroll", onScroll, { passive: true });
 
     const onPointer = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
@@ -210,5 +213,5 @@ export function useCourtCanvas(opts: {
       offXray();
       painter.dispose();
     };
-  }, [wrapRef, crispRef, glowRef, gateRef, swayOn]);
+  }, [wrapRef, crispRef, glowRef, gateRef, swayOn, scrollOn]);
 }

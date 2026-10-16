@@ -11,18 +11,23 @@ import { CourtsyNav } from "./_components/CourtsyNav";
 import { Download, Features, HowItWorks, ProductRow, Screens } from "./_components/Sections";
 
 /* ─────────────────────────────────────────────────────────────
-   Courtsy, on the plate system.
+   Courtsy, on the plate system, in its own night.
 
-     hero      paper   claim + the home screen under a lens
-     01 feat   bone    six features
-     02 app    INK     the five screens (tap to expand)
-     03 how    paper   create · plan · play · settle
-     04 get    INK     waitlist + datasheet
-     row       INK     product row, then the site footer
+     hero      NIGHT  claim + the home screen under a lens, over a
+                      badminton court plotted in luminous line
+     01 feat   paper  six features
+     02 court  NIGHT  the set piece: three courts to regulation at
+                      one scale, then a match scored and its fee
+                      split (pinned on md+)
+     03 app    bone   the five screens (tap to expand)
+     04 how    paper  create · plan · play · settle
+     05 get    INK    waitlist + datasheet
+     row       INK    product row, then the site footer
 
-   Five plates, so the footer's title block reads sheet 05 / 05.
+   Six plates, so the footer's title block reads sheet 06 / 06.
    Copy and facts live in _components/content.ts and are bounded
-   by what this page and /courtsy/privacy already state.
+   by what this page and /courtsy/privacy already state; the
+   courts' numbers are the governing bodies' (court/spec.ts).
    ───────────────────────────────────────────────────────────── */
 
 export default function CourtsyPage() {
@@ -39,7 +44,7 @@ export default function CourtsyPage() {
         <Download />
       </main>
       <ProductRow />
-      <Footer sheet="05 / 05" />
+      <Footer sheet="06 / 06" />
     </MotionConfig>
   );
 }

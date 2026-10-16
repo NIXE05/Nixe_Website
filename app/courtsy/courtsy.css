@@ -103,7 +103,7 @@
 [data-theme="courtsy"] .court-beat {
   position: relative;
   width: 100%;
-  aspect-ratio: 1 / 0.92;
+  aspect-ratio: 1 / 1.04;
   touch-action: pan-y pinch-zoom;
 }
 [data-theme="courtsy"] .court-beat-bleed {
@@ -183,4 +183,89 @@
 }
 [data-theme="courtsy"] .court-next:hover {
   color: var(--tone-fg);
+}
+
+/* ═════════════════════════════════════════════════════════════
+   THE HERO (CourtsyHero.tsx), on deep court
+   ═════════════════════════════════════════════════════════════ */
+[data-theme="courtsy"] .courtsy-hero {
+  overflow: clip;
+  min-height: min(100svh, 1100px);
+}
+/* Floodlight over the court behind the phone, a wash along the floor, and
+   the night closing in at the edges. Static: painted once. */
+[data-theme="courtsy"] .courtsy-hero-atmos {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 34% 48% at 74% 46%, color-mix(in srgb, var(--th-schem-lit) 17%, transparent), transparent 72%),
+    radial-gradient(ellipse 60% 30% at 62% 92%, color-mix(in srgb, var(--th-schem-lit) 11%, transparent), transparent 74%),
+    radial-gradient(ellipse 120% 100% at 60% 50%, transparent 55%, color-mix(in srgb, var(--th-night) 55%, black) 100%);
+}
+[data-theme="courtsy"] .courtsy-hero-court {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+[data-theme="courtsy"] .courtsy-hero-court canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+/* Keeps the copy legible where the court runs under it. */
+[data-theme="courtsy"] .courtsy-hero-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg,
+      color-mix(in srgb, var(--tone-bg) 86%, transparent) 0%,
+      color-mix(in srgb, var(--tone-bg) 62%, transparent) 34%,
+      transparent 58%),
+    linear-gradient(0deg, color-mix(in srgb, var(--tone-bg) 50%, transparent) 0%, transparent 22%);
+}
+@media (max-width: 1279px) {
+  [data-theme="courtsy"] .courtsy-hero-veil {
+    background:
+      linear-gradient(180deg,
+        color-mix(in srgb, var(--tone-bg) 82%, transparent) 0%,
+        color-mix(in srgb, var(--tone-bg) 70%, transparent) 46%,
+        transparent 62%);
+  }
+}
+/* "How it works": the plotter head on the line through the four stops. */
+[data-theme="courtsy"] .courtsy-step-head {
+  position: absolute;
+  right: -4px;
+  top: -4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--schem);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--schem) 14%, transparent);
+}
+[data-theme="courtsy"] .courtsy-step-head::before,
+[data-theme="courtsy"] .courtsy-step-head::after {
+  content: "";
+  position: absolute;
+  background: var(--schem);
+}
+[data-theme="courtsy"] .courtsy-step-head::before {
+  left: 4px;
+  top: -9px;
+  width: 1px;
+  height: 27px;
+}
+[data-theme="courtsy"] .courtsy-step-head::after {
+  top: 4px;
+  left: -9px;
+  height: 1px;
+  width: 27px;
+}
+
+[data-theme="courtsy"] .courtsy-hero-h1 {
+  text-shadow: 0 0 42px color-mix(in srgb, var(--th-schem-lit) 24%, transparent);
 }

@@ -20,7 +20,6 @@
  */
 
 import {
-  clamp01,
   easeInOut,
   easeOut,
   fitBox,
@@ -210,7 +209,7 @@ const EXTRA: string[][] = [
   [m2(AREA.ten), `${(AREA.ten / AREA.bad).toFixed(2)} × BADMINTON · ONE SCALE`],
   [m2(AREA.sq), `DIAGONAL · ${SQ.diagonal.toFixed(3)} M`],
   ["BADMINTON · SINGLES"],
-  [`${SPLITS[0]} · ÷ 2 · OF ${SPLITS.join(" · ")}`],
+  [`${SPLITS[0]} · ÷ 2`, `OF ${SPLITS.join(" · ")}`],
 ];
 
 /** Court paint: the night's pale, its bloom kept low so the lines read as
@@ -372,9 +371,10 @@ export function drawCourt(f: CourtFrame): void {
   /* ── The figure block ── */
   const beat = Math.max(0, Math.min(BEAT_COUNT - 1, Math.round(u)));
   const [num, name] = NAMES[beat];
+  const base = f.compact ? EXTRA[beat].slice(0, 1) : EXTRA[beat];
   const extra = f.xray
-    ? [...EXTRA[beat], `CAM · YAW ${Math.round((yaw * 180) / Math.PI)}° · PITCH ${Math.round((pitch * 180) / Math.PI)}°`]
-    : EXTRA[beat];
+    ? [...base, `CAM · YAW ${Math.round((yaw * 180) / Math.PI)}° · PITCH ${Math.round((pitch * 180) / Math.PI)}°`]
+    : base;
   // The closing line: once the split has settled, the balance the home
   // screen shows after it.
   const clear = beat === 4 ? smooth(seg(b4, 0.86, 1)) : 0;

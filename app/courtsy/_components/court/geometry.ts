@@ -289,7 +289,9 @@ export const MATCH_PTS: number[] = (() => {
   const out: number[] = [];
   for (const x of [-bh - 0.6, bh + 0.6]) for (const z of [-bw - 0.6, bw + 0.6]) out.push(x, 0, z);
   for (const z of [-bw, bw]) out.push(0, BAD.postH, z);
-  // Room for the rally's arcs above the court.
+  // Room for the rally's arcs above the court, and for the fee's chain
+  // dimension standing over the far side line.
   out.push(-4, 4.2, 0, 4, 4.2, 0);
+  for (const x of [-bh, bh]) out.push(x, 3.7, -bw);
   return out;
 })();

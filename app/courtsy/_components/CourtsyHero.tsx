@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/Button";
 import { PlateInner } from "@/components/Plate";
@@ -12,31 +12,63 @@ import { WaitlistButton } from "@/components/WaitlistButton";
 
 import { AppIcon, Chip } from "./AppIcon";
 import { HEADLINE, LEDE, META, RELEASE, SCREENS, STATUS } from "./content";
+import { HeroCourt } from "./court/HeroCourt";
 import { PhoneShot, STAGE } from "./Phone";
 import { PhoneSchematic } from "./PhoneSchematic";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
+/** A drafting corner, as the homepage hero carries at its frame. */
+function Corner({ pos }: { pos: "tl" | "tr" | "bl" | "br" }) {
+  const d = { tl: "M1 11L1 1L11 1", tr: "M1 1L11 1L11 11", br: "M11 1L11 11L1 11", bl: "M11 11L1 11L1 1" }[pos];
+  const at = {
+    tl: "top-[92px] left-5 md:left-9",
+    tr: "top-[92px] right-5 md:right-9",
+    bl: "bottom-6 left-5 md:left-9",
+    br: "bottom-6 right-5 md:right-9",
+  }[pos];
+  return (
+    <motion.svg
+      aria-hidden
+      className={`pointer-events-none absolute z-10 ${at}`}
+      width="18"
+      height="18"
+      viewBox="0 0 13 13"
+      fill="none"
+      style={{ color: "var(--schem-2)" }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.6, delay: 0.9 }}
+    >
+      <path d={d} stroke="currentColor" strokeWidth="1.2" />
+    </motion.svg>
+  );
+}
+
 /**
- * The hero is the claim on the left and the product on the right, and the
- * product is two things in one place: the finished home screen, and under it
- * the drawing it was built from (PhoneSchematic). The lens shows the drawing
- * wherever it goes: every region outlined where it sits, with leader lines to
- * what feeds it.
+ * The hero, on Courtsy's night: deep court. Three layers, as everywhere on
+ * the site, the drawing and the finished thing in one place:
  *
- * The stage below is half of a LAYOUT CONTRACT with PhoneSchematic. Change its
- * paddings or the phone's width in STAGE (Phone.tsx), never here, or the
+ *   the court   a badminton court plotted in luminous line as the page opens
+ *               (court/heroCourt.ts), the ground the product stands on
+ *   the app     the real home screen, lit like a screen in the dark
+ *   the lens    the drawing the home screen was built from (PhoneSchematic),
+ *               wherever the loupe goes
+ *
+ * The phone stage is half of a LAYOUT CONTRACT with PhoneSchematic. Change
+ * its paddings or the phone's width in STAGE (Phone.tsx), never here, or the
  * drawing slides off the screen it describes.
  */
 export function CourtsyHero() {
   const [lensOn, setLensOn] = useState(false);
   const [radius, setRadius] = useState(150);
   const [touch, setTouch] = useState(false);
+  const phoneRef = useRef<HTMLDivElement>(null);
 
-  // The lens arrives once the headline has been plotted: first the claim, then
-  // what is under it.
+  // The lens arrives once the headline has been plotted and the court is
+  // down: first the claim, then the ground, then what is under the screen.
   useEffect(() => {
-    const t = window.setTimeout(() => setLensOn(true), 1700);
+    const t = window.setTimeout(() => setLensOn(true), 2100);
     return () => window.clearTimeout(t);
   }, []);
 
@@ -59,11 +91,18 @@ export function CourtsyHero() {
   return (
     <section
       id="top"
-      data-tone="paper"
-      className="plate plate-paper relative overflow-hidden"
-      style={{ paddingTop: "clamp(124px, 16vh, 176px)", paddingBottom: "clamp(56px, 8vh, 96px)" }}
+      data-tone="night"
+      className="plate plate-night courtsy-hero relative"
+      style={{ paddingTop: "clamp(124px, 16vh, 176px)", paddingBottom: "clamp(64px, 9vh, 104px)" }}
     >
-      <div aria-hidden className="blueprint-dot pointer-events-none absolute inset-0" style={{ opacity: 0.75 }} />
+      <div aria-hidden className="courtsy-hero-atmos" />
+      <HeroCourt phoneRef={phoneRef} />
+      <div aria-hidden className="courtsy-hero-veil" />
+
+      <Corner pos="tl" />
+      <Corner pos="tr" />
+      <Corner pos="bl" />
+      <Corner pos="br" />
 
       <PlateInner className="relative z-10">
         <div className="grid grid-cols-1 items-center gap-14 xl:grid-cols-2 xl:gap-12">
@@ -89,7 +128,7 @@ export function CourtsyHero() {
               delay={0.1}
               // Sized so the longer line fills its column without wrapping:
               // full width below xl, half the measure beside the phone above it.
-              className="uppercase text-[length:clamp(2.3rem,11.4vw,5.7rem)] xl:text-[length:clamp(4rem,6.2vw,5.7rem)]"
+              className="courtsy-hero-h1 uppercase text-[length:clamp(2.3rem,11.4vw,5.7rem)] xl:text-[length:clamp(4rem,6.2vw,5.7rem)]"
               style={{
                 fontFamily: "var(--font-jakarta), system-ui, sans-serif",
                 fontWeight: 800,
@@ -138,7 +177,7 @@ export function CourtsyHero() {
               />
               {META.map((m) => (
                 <div key={m.label} className="flex flex-col gap-2">
-                  <dt className="mono-label" style={{ color: "var(--tone-fg-4)", fontSize: "0.58rem" }}>
+                  <dt className="mono-label" style={{ color: "var(--schem)", fontSize: "0.58rem" }}>
                     {m.label}
                   </dt>
                   <dd className="m-0" style={{ fontSize: "0.95rem", color: "var(--tone-fg-2)" }}>
@@ -155,19 +194,20 @@ export function CourtsyHero() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1, delay: 0.3, ease: EASE }}
           >
-            {/* The stage. The lens's coordinate readout gets a paper backing
-                here: on a narrow screen it lands on the capture, not on paper. */}
+            {/* The stage. The lens's coordinate readout gets a ground of its
+                own: on a narrow screen it lands on the capture. */}
             <div
               className="relative mx-auto w-full max-w-[640px] [&_.lens-readout]:bg-[var(--tone-bg)] [&_.lens-readout]:px-1.5 [&_.lens-readout]:py-1"
               style={{ paddingTop: STAGE.padTop, paddingBottom: STAGE.padBottom }}
             >
-              <div className="relative mx-auto" style={{ width: STAGE.phoneW }}>
+              <div ref={phoneRef} data-hero-phone className="relative mx-auto" style={{ width: STAGE.phoneW }}>
                 <Dimension axis="h" label="9 : 19.5" delay={0.6} style={{ left: 0, right: 0, top: -30 }} />
                 <PhoneShot
                   src={SCREENS[0].src}
                   alt={SCREENS[0].alt}
                   sizes="(max-width: 767px) 232px, 292px"
                   load="lcp"
+                  ground="night"
                 />
               </div>
 
@@ -184,7 +224,7 @@ export function CourtsyHero() {
             <div
               aria-hidden
               className="mx-auto flex max-w-[640px] items-center justify-between"
-              style={{ color: "var(--tone-fg-4)" }}
+              style={{ color: "var(--tone-fg-3)" }}
             >
               <span className="mono-label" style={{ fontSize: "0.54rem" }}>
                 Fig. 01 · Home

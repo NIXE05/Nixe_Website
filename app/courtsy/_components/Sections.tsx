@@ -60,7 +60,7 @@ function Rule({ delay = 0, className }: { delay?: number; className?: string }) 
 
 export function Features() {
   return (
-    <Plate id="features" tone="bone" index="01">
+    <Plate id="features" tone="paper" index="01">
       <PlateInner>
         <SectionHead
           index="01"
@@ -119,11 +119,11 @@ export function Screens() {
   useEffect(() => setMounted(true), []);
 
   return (
-    <Plate id="screens" tone="ink" index="02" className="overflow-hidden">
+    <Plate id="screens" tone="bone" index="03" className="overflow-hidden">
       <div aria-hidden className="blueprint-dot pointer-events-none absolute inset-0" />
       <PlateInner className="relative z-10">
         <SectionHead
-          index="02"
+          index="03"
           label="In the app"
           headline={["Five taps to", "match day."]}
           kicker={SCREENS_KICKER}
@@ -160,7 +160,7 @@ export function Screens() {
                     <PhoneShot
                       src={s.src}
                       alt={s.alt}
-                      onInk
+                      ground="paper"
                       load={i === 0 ? "echo" : "lazy"}
                       sizes="(max-width: 640px) 43vw, (max-width: 1024px) 29vw, 228px"
                     />
@@ -240,7 +240,7 @@ function Lightbox({
       aria-label="Courtsy screenshots"
       className="plate-paper fixed inset-0 z-[9500] flex flex-col"
       style={{
-        background: "rgba(250,250,247,0.97)",
+        background: "color-mix(in srgb, var(--th-paper) 97%, transparent)",
         backdropFilter: "blur(20px)",
         WebkitBackdropFilter: "blur(20px)",
         color: "var(--tone-fg)",
@@ -330,10 +330,10 @@ function Lightbox({
 
 export function HowItWorks() {
   return (
-    <Plate id="how" tone="paper" index="03">
+    <Plate id="how" tone="paper" index="04">
       <PlateInner>
         <SectionHead
-          index="03"
+          index="04"
           label="How it works"
           headline={["From booking to", "bragging rights."]}
           kicker={STEPS_KICKER}
@@ -351,6 +351,20 @@ export function HowItWorks() {
             viewport={SEEN}
             transition={{ duration: 1.5, ease: DRAW }}
           />
+          {/* The plotter head riding the line's end as it draws: a full-width
+              slider carrying the head at its right edge, so it moves by
+              transform alone and lands exactly where the line stops. */}
+          <motion.span
+            aria-hidden
+            className="pointer-events-none absolute left-0 right-0 hidden md:block"
+            style={{ top: 5, height: 0 }}
+            initial={{ x: "-100%", opacity: 0 }}
+            whileInView={{ x: "0%", opacity: [0, 1, 1, 0] }}
+            viewport={SEEN}
+            transition={{ x: { duration: 1.5, ease: DRAW }, opacity: { duration: 1.5, times: [0, 0.04, 0.8, 1] } }}
+          >
+            <span className="courtsy-step-head" />
+          </motion.span>
           {STEPS.map((s, i) => (
             <motion.li
               key={s.num}
@@ -415,11 +429,11 @@ const SPECS = [
 
 export function Download() {
   return (
-    <Plate id="download" tone="ink" index="04" className="overflow-hidden">
+    <Plate id="download" tone="ink" index="05" className="overflow-hidden">
       <div aria-hidden className="blueprint-dot pointer-events-none absolute inset-0" />
       <PlateInner className="relative z-10">
         <SectionHead
-          index="04"
+          index="05"
           label="Download"
           headline={["Get Courtsy", "for iOS."]}
           kicker={DOWNLOAD_NOTE}
@@ -479,7 +493,7 @@ export function ProductRow() {
           style={{ borderTop: "1px solid var(--tone-line)" }}
         >
           <a href="#top" aria-label="Courtsy, back to top" className="block">
-            <CourtsyWordmark height={18} onInk echo />
+            <CourtsyWordmark height={18} echo />
           </a>
           <span className="mono-label" style={{ color: "var(--tone-fg-3)" }}>
             A NIXE product · iOS 26+

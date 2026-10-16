@@ -17,9 +17,10 @@ export function AppIcon({
         width: size,
         height: size,
         borderRadius: "26%",
+        // The App Store tile is white: the product's own colour.
         background: "#FFFFFF",
         boxShadow:
-          "0 16px 34px -6px rgba(10,10,10,0.2), 0 3px 8px rgba(10,10,10,0.07), 0 0 0 1px rgba(10,10,10,0.06)",
+          "0 16px 34px -6px color-mix(in srgb, var(--shadow-tint) 22%, transparent), 0 3px 8px color-mix(in srgb, var(--shadow-tint) 8%, transparent), 0 0 0 1px var(--tone-line-soft)",
       }}
     >
       <Image

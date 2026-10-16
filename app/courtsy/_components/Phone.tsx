@@ -27,17 +27,29 @@ export const STAGE = {
   padBottom: 60,
 } as const;
 
-const SHADOW_PAPER =
-  "0 34px 70px -18px rgba(10,10,10,0.26), 0 10px 24px rgba(10,10,10,0.07), 0 0 0 1px var(--tone-line-soft)";
-const SHADOW_INK =
-  "0 34px 70px -18px rgba(0,0,0,0.7), 0 0 0 1px var(--tone-line)";
+/**
+ * The phone's depth, per ground. Every colour is the plate's: --shadow-tint
+ * is the theme's navy on light grounds and black on dark ones.
+ *   paper  a lifted device in the paper's own air
+ *   ink    a dark plate swallows a shadow: a hairline edge carries it
+ *   night  the screen is the light source: a rim and a glow in the drawing
+ *          colour, over a deep drop
+ */
+const SHADOWS = {
+  paper:
+    "0 34px 70px -18px color-mix(in srgb, var(--shadow-tint) 28%, transparent), 0 10px 24px color-mix(in srgb, var(--shadow-tint) 8%, transparent), 0 0 0 1px var(--tone-line-soft)",
+  ink: "0 34px 70px -18px color-mix(in srgb, var(--shadow-tint) 70%, transparent), 0 0 0 1px var(--tone-line)",
+  night:
+    "0 0 0 1px color-mix(in srgb, var(--th-schem-lit) 38%, transparent), 0 0 70px -14px color-mix(in srgb, var(--th-schem-lit) 42%, transparent), 0 44px 90px -24px color-mix(in srgb, var(--shadow-tint) 85%, transparent)",
+} as const;
+export type Ground = keyof typeof SHADOWS;
 
 export function PhoneShot({
   src,
   alt,
   sizes,
   load = "lazy",
-  onInk = false,
+  ground = "paper",
   style,
 }: {
   src: string;
@@ -51,8 +63,8 @@ export function PhoneShot({
    * "lazy"  everything else.
    */
   load?: "lcp" | "echo" | "lazy";
-  /** Ink plates swallow a dark shadow; there the edge is a hairline instead. */
-  onInk?: boolean;
+  /** The plate it sits on, which decides how its depth is drawn. */
+  ground?: Ground;
   style?: CSSProperties;
 }) {
   return (
@@ -61,8 +73,9 @@ export function PhoneShot({
       style={{
         aspectRatio: SHOT_RATIO,
         borderRadius: SHOT_RADIUS,
+        // The capture's own ground (iOS grouped grey), shown while it loads.
         background: "#F2F2F4",
-        boxShadow: onInk ? SHADOW_INK : SHADOW_PAPER,
+        boxShadow: SHADOWS[ground],
         ...style,
       }}
     >
