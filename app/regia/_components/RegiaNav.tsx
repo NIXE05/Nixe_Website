@@ -125,7 +125,7 @@ export function RegiaNav() {
 
   return (
     <nav
-      className="fixed top-0 left-0 right-0 z-[1000] flex items-center justify-between"
+      className="rg-nav fixed top-0 left-0 right-0 z-[1000] flex items-center justify-between"
       style={{
         transform: hidden ? "translateY(-100%)" : "translateY(0)",
         transition: "transform 0.45s var(--ease-out-x), padding 0.5s var(--ease-out-x)",
@@ -164,7 +164,7 @@ export function RegiaNav() {
           }}
         />
 
-        <Link href="/regia" aria-label="Regia home" className="no-underline">
+        <Link href="/regia" aria-label="Regia home" className="no-underline" style={{ color: fg, transition: "color 0.4s ease" }}>
           <RegiaWordmark size={scrolled ? 1 : 1.15} color={fg} />
         </Link>
 

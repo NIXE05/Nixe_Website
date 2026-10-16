@@ -10,6 +10,18 @@
    the hall's canvas, except the ledger drawing's one-shot clip-path. */
 
 /* ═════════════════════════════════════════════════════════════
+   FOCUS · a ring that reads on every ground
+   The site's ring is `1px dashed currentColor`. On a solid button that is
+   the button's own text colour, the plate's ground, so on Regia's night
+   the ring around a pale button was dark on dark, and the nav's wordmark
+   took the body's dark. Inside a plate the ring takes the plate's
+   foreground; in the nav, the bar's. X-ray keeps its own.
+   ═════════════════════════════════════════════════════════════ */
+html:not(.xray) [data-theme="regia"] .plate :focus-visible { outline-color: var(--tone-fg); }
+html:not(.xray) [data-theme="regia"] .rg-nav :focus-visible { outline-color: var(--th-fg); }
+html:not(.xray) [data-theme="regia"] .rg-nav[data-dark] :focus-visible { outline-color: var(--th-night-fg); }
+
+/* ═════════════════════════════════════════════════════════════
    THE HERO · the ledger drafted on Regia's night
    ═════════════════════════════════════════════════════════════ */
 
