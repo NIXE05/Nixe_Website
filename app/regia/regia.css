@@ -35,7 +35,10 @@ html:not(.xray) [data-theme="regia"] .rg-nav[data-dark] :focus-visible { outline
   background:
     radial-gradient(ellipse 36% 48% at 74% 50%, color-mix(in srgb, var(--th-schem-lit) 15%, transparent), transparent 72%),
     radial-gradient(ellipse 18% 24% at 74% 48%, color-mix(in srgb, var(--th-schem-lit) 9%, transparent), transparent 70%),
-    radial-gradient(ellipse 90% 24% at 50% 100%, color-mix(in srgb, var(--th-schem-lit) 8%, transparent), transparent 75%),
+    /* The floor glow sits above the hero's foot and is gone before it: the
+       hall's plate starts on the bare night, and a glow at this edge ended
+       in a hard line across the page. */
+    radial-gradient(ellipse 80% 20% at 50% 80%, color-mix(in srgb, var(--th-schem-lit) 8%, transparent), transparent 75%),
     radial-gradient(ellipse 120% 95% at 55% 50%, transparent 56%, color-mix(in srgb, var(--shadow-tint) 62%, transparent) 100%);
 }
 [data-theme="regia"] .rg-hero-atmos::before {
