@@ -460,13 +460,19 @@ function CardBlueprint({ project }: { project: Project }) {
    this plate, and the plate arrives in it as its own drawing: the headline in
    outline on its guides, the cards as their blueprints (CardSchematic, the
    drawing the lens and X-ray show). Nothing light is on screen while the hero
-   is. Once the plate's top reaches the top of the screen, a lit waterline
-   comes down out of it and descends the plate: above the line the finished
-   plate, below it the drawing, so the headline inks and then the cards
-   develop as the line passes them, from their tops down. It slows over the
-   cards, so they rise through a line that barely moves, and it lands in the
-   plate's foot as the shore of Services' night, which deepens as Services
-   comes up. All of it is scrubbed by the scroll and reversible.
+   is. Once the plate's top reaches the top of the screen, the bath drains: a
+   lit waterline comes in at the top of the screen and descends the plate at
+   a steady pace, about twice the scroll's. Above the line is the finished
+   plate and below it the drawing, so the headline inks and then the cards
+   develop as the line passes them, from their tops down. Over its last
+   stretch it eases out and comes to rest in the plate's foot as the shore of
+   Services' night, which deepens as Services comes up. All of it is scrubbed
+   by the scroll and reversible.
+
+   WORK_LAND sets the descent's length so the line has passed the cards by
+   the time their tops start leaving the screen, and anchor jumps (the nav's
+   Work, the hero's "See our work") land just after that, on the developed
+   row, rather than on the drawing the plate shows at its top.
 
    The drawing is the same layout rendered a second time (WorkDrawing:
    SectionHeadDrawing, the strip, a track of CardBlueprints), and the frame
@@ -505,8 +511,19 @@ const SPRING_STEP = 3.4;
 const SPRING_DRAG = 5.2;
 
 /** The plate's foot, deepened a little so the night rising into it from
- *  Services (the flood) sits clear of the cards' shadows. */
+ *  Services (the bath's shore) sits clear of the cards' shadows. */
 const WORK_PAD_BOTTOM = `calc(${PLATE_PAD} + 24px)`;
+
+/** The bath's descent, in viewport heights of scroll after the plate's top
+ *  reaches the top of the screen. The line passes the cards' foot at about
+ *  0.79 of it (the steady 60% plus most of the ease-out), when the control
+ *  strip still sits ~65px below the top of the screen at every size
+ *  measured (1280x720 to 1920x1080, and 390x844). */
+const WORK_LAND = 0.5;
+/** Anchor jumps land there, on the developed row. Lenis adds its own -8px
+ *  anchor offset, hence the 8px back. Applied only while the bath animates
+ *  (app/styles/daylight.css); otherwise the plate is finished at its top. */
+const WORK_ANCHOR = `calc(-${Math.round(WORK_LAND * 79 * 10) / 10}vh - 8px)`;
 
 const HEAD = {
   index: "01",
@@ -960,7 +977,7 @@ export function FeaturedProjects() {
       index="01"
       frame
       className={`work-plate ground-grid ${onscreen ? "is-onscreen" : ""}`}
-      style={{ paddingBottom: WORK_PAD_BOTTOM } as CSSProperties}
+      style={{ paddingBottom: WORK_PAD_BOTTOM, "--work-anchor": WORK_ANCHOR } as CSSProperties}
     >
       <PlateInner>
         <SectionHead {...HEAD} />
@@ -1081,7 +1098,7 @@ export function FeaturedProjects() {
         foot="shore"
         shore="30px"
         depth={`calc(${PLATE_PAD} - 30px)`}
-        land={0.62}
+        land={WORK_LAND}
         label="Developing · Fig. 01–04"
       >
         <WorkDrawing

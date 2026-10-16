@@ -74,16 +74,21 @@
 
    The element covers its plate and is a size container, so its
    parts measure the plate in cqh. Its parts hang off SENSORS:
-   empty boxes 200vh tall at the plate's top (--exp-top) or foot
-   (--exp-foot), whose view timelines map the edge's position on
-   screen to progress exactly, whatever the plate's height: an edge
-   at y = p viewports from the top of the screen is at cover
-   (1 - p) / 3. Exposure.tsx turns its props into ranges on them.
+   empty boxes 200vh tall at the plate's top or foot, whose view
+   timelines map the edge's position on screen to progress exactly,
+   whatever the plate's height: an edge at y = p viewports from the
+   top of the screen is at cover (1 - p) / 3. Exposure.tsx turns its
+   props into ranges on them.
+
+   Every edge is one object, a LIT SURFACE (.exp-edge): the meniscus
+   as a line of light, a glow on the dark side, a cyanotype cast on
+   the paper side, a ruler on the lattice's pitch hanging into the
+   dark. `--below` / `--above` say which side the dark is on.
 
    The base styles are the STATIC state (no scroll-driven animation,
    or reduced motion): lips and floods at full depth; a bath already
    drained, leaving its shore at full depth (or nothing), with a lip
-   at the top so the dark plate above still ends in a band.
+   at the top so the dark plate above still ends in a drawn edge.
    ═════════════════════════════════════════════════════════════ */
 .exp {
   position: absolute;
@@ -99,16 +104,12 @@
   --exp-g2: color-mix(in srgb, var(--th-schem-lit) 4.5%, transparent);
   /* A flood's band at its shallowest, when the foot first shows. */
   --exp-flood-min: 22px;
-  /* Where a bath's waterline waits, above the plate and out of sight
-     with everything that hangs off it, until the plate's top reaches
-     the top of the screen. */
-  --exp-pre: -210px;
-  /* Where it ends: as a shore, or out through the foot. */
+  /* Where a bath's waterline waits, just above the plate with all its
+     furniture out of sight, until the plate's top reaches the top of
+     the screen. */
+  --exp-pre: -24px;
+  /* Where it comes to rest: as a shore, or out through the foot. */
   --exp-end: calc(100cqh + 220px);
-  /* The descent: quick out of the top of the screen and through the
-     headline, then slowing, so the cards rise through a line that
-     barely moves, and a soft landing. */
-  --exp-ease: cubic-bezier(0.2, 0.74, 0.32, 1);
 }
 .exp--ink {
   --exp-dark: var(--th-ink);
@@ -128,9 +129,10 @@
 
 /* The dark ground. Top to bottom of the stack: the lattice dissolving
    toward a bath's foot (where the next dark plate's own ground takes
-   over), the boundary colour falling off (over the lattice, so the
-   grid comes up out of it rather than starting on a line), the lit
-   lattice on the page's registration, and the dark. */
+   over), a light pool carried on from the plate above (`light`), the
+   boundary colour falling off (over the lattice, so the grid comes up
+   out of it rather than starting on a line), the lit lattice on the
+   page's registration, and the dark. */
 .exp-ground {
   position: absolute;
   inset: 0;
@@ -139,6 +141,7 @@
     linear-gradient(to top,
       var(--exp-dark),
       color-mix(in srgb, var(--exp-dark) 0%, transparent) var(--exp-foot, 0px)),
+    var(--exp-light, none),
     linear-gradient(var(--exp-falldir, to bottom),
       var(--exp-from, var(--exp-dark)),
       color-mix(in srgb, var(--exp-from, var(--exp-dark)) 82%, transparent) calc(var(--exp-fall) * 0.14),
@@ -152,12 +155,13 @@
   background-size:
     100% 100%,
     100% 100%,
+    100% 100%,
     var(--grid-l) var(--grid-l),
     var(--grid-l) var(--grid-l),
     var(--grid-s) var(--grid-s),
     var(--grid-s) var(--grid-s);
-  background-position: 0 0, 0 0, var(--grid-pos), var(--grid-pos), var(--grid-pos), var(--grid-pos);
-  background-repeat: no-repeat, no-repeat, repeat, repeat, repeat, repeat;
+  background-position: 0 0, 0 0, 0 0, var(--grid-pos), var(--grid-pos), var(--grid-pos), var(--grid-pos);
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat, repeat, repeat, repeat;
 }
 .exp--edge-bottom { --exp-falldir: to top; }
 /* The bath's ground is the plate's own box, so its foot is the plate's. */
@@ -185,8 +189,8 @@
 
 /* The bath and its waterline are laid out from the plate's top (the
    foot sensor sits at the foot, hence -100cqh). The slider reaches
-   past the plate's foot by --exp-pre's depth, so the plate is covered
-   to the foot while the line waits above it. */
+   220px past the plate's foot, so the plate is covered to the foot
+   while the line waits above it. */
 .exp-bath { top: -100cqh; height: calc(100cqh + 220px); z-index: 1; }
 .exp-bath-edge { top: -100cqh; z-index: 2; }
 /* The lip sits over everything, so a line surfaces from under it. */
@@ -200,78 +204,76 @@
   --grid-pos: center calc(var(--grid-y, 0px) + var(--exp-depth) - 100cqh);
 }
 
-/* Static: the bath has drained to its shore at full depth, or out. */
+/* Static: the bath has drained to its shore at full depth, or out, and
+   its under-light has folded away into the line. */
 .exp-bath,
 .exp-bath-edge { transform: translate3d(0, calc(100cqh - var(--exp-depth)), 0); }
 .exp-bath-in { transform: translate3d(0, calc(var(--exp-depth) - 100cqh), 0); }
 .exp--foot-drain .exp-bath,
 .exp--foot-drain .exp-bath-edge { visibility: hidden; }
 .exp--bath .exp-label { visibility: hidden; }
+.exp-under {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0;
+  transform-origin: 50% 0;
+  scale: 1 0;
+}
 
-/* ─── Rims: a meniscus drawn as a line, one path stroked three or
-   four times (a glow that is painted once, not filtered per frame).
-   A LIT rim is a surface with light under it (a waterline, a
-   shore, a flood). A TIDE line is what receding dark leaves on
-   paper: dark, so it is invisible until there is paper under it. ─── */
+/* ─── The lit surface ─────────────────────────────────────────
+   The meniscus: one path stroked four times (a glow that is painted
+   once, not filtered per frame), and a fainter refracted line a few
+   px into the dark that drifts against it as the plate passes. */
 .exp-rim {
   position: absolute;
   left: 50%;
   display: block;
   overflow: visible;
 }
-.exp-rim use {
+.exp-rim use,
+.exp-rim path {
   fill: none;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
-.exp-rim--lit .exp-rim-air { stroke: var(--exp-lit); stroke-width: 30px; stroke-opacity: 0.045; }
-.exp-rim--lit .exp-rim-halo { stroke: var(--exp-lit); stroke-width: 14px; stroke-opacity: 0.1; }
-.exp-rim--lit .exp-rim-glow { stroke: var(--exp-lit); stroke-width: 5px; stroke-opacity: 0.42; }
-.exp-rim--lit .exp-rim-core { stroke: var(--th-night-fg); stroke-width: 1.5px; }
-.exp-rim--tide .exp-rim-halo { stroke: var(--exp-dark); stroke-width: 10px; stroke-opacity: 0.05; }
-.exp-rim--tide .exp-rim-glow { stroke: var(--exp-dark); stroke-width: 3px; stroke-opacity: 0.14; }
-.exp-rim--tide .exp-rim-core { stroke: var(--exp-dark); stroke-width: 1.2px; stroke-opacity: 0.5; }
+.exp-rim-air { stroke: var(--exp-lit); stroke-width: 30px; stroke-opacity: 0.045; }
+.exp-rim-halo { stroke: var(--exp-lit); stroke-width: 13px; stroke-opacity: 0.11; }
+.exp-rim-glow { stroke: var(--exp-lit); stroke-width: 4.5px; stroke-opacity: 0.46; }
+.exp-rim-core { stroke: var(--th-night-fg); stroke-width: 1.4px; }
+.exp-rim-refract { stroke: var(--exp-lit); stroke-width: 1px; stroke-opacity: 0.5; }
+.exp-rim--refract.exp-rim--below { margin-top: 5px; }
+.exp-rim--refract.exp-rim--above { margin-top: -5px; }
 
-/* Damp paper beside an edge, drying away from it. */
-.exp-wet {
-  position: absolute;
-  left: 0;
-  right: 0;
-}
-/* Above a surface: paper just out of the bath keeps a cyanotype cast
-   that dries away from the line. Blue, not grey: a dark wash here read
-   as a smudge. */
-.exp-wet--up {
-  bottom: 0;
-  height: 120px;
-  background: linear-gradient(to top,
-    color-mix(in srgb, var(--th-schem) 15%, transparent),
-    color-mix(in srgb, var(--th-schem) 6%, transparent) 26%,
-    color-mix(in srgb, var(--th-schem) 2%, transparent) 60%,
-    color-mix(in srgb, var(--th-schem) 0%, transparent));
-}
-.exp-wet--short { height: 64px; }
-.exp-wet--down {
-  top: 0;
-  height: 88px;
-  background: linear-gradient(to bottom,
-    color-mix(in srgb, var(--exp-dark) 13%, transparent),
-    color-mix(in srgb, var(--th-schem) 6%, transparent) 28%,
-    color-mix(in srgb, var(--th-schem) 2%, transparent) 62%,
-    color-mix(in srgb, var(--th-schem) 0%, transparent));
-}
-
-/* Under the waterline: light through the surface, and the lit
-   scanlines the Services sweep trails. */
+/* Light through the surface, on the dark side: a short bloom on every
+   edge, and on a bath a deep one with the Services sweep's scanlines,
+   which grows in with the line and folds back into it at rest. */
 .exp-glow {
   position: absolute;
   left: 0;
   right: 0;
+  height: 28px;
+}
+.exp-glow--below {
   top: 0;
+  background: linear-gradient(to bottom,
+    color-mix(in srgb, var(--exp-lit) 17%, transparent),
+    color-mix(in srgb, var(--exp-lit) 4%, transparent) 55%,
+    color-mix(in srgb, var(--exp-lit) 0%, transparent));
+}
+.exp-glow--above {
+  bottom: 0;
+  background: linear-gradient(to top,
+    color-mix(in srgb, var(--exp-lit) 17%, transparent),
+    color-mix(in srgb, var(--exp-lit) 4%, transparent) 55%,
+    color-mix(in srgb, var(--exp-lit) 0%, transparent));
+}
+.exp-glow--deep {
   height: 170px;
   background: linear-gradient(to bottom,
-    color-mix(in srgb, var(--exp-lit) 20%, transparent),
-    color-mix(in srgb, var(--exp-lit) 6%, transparent) 38%,
+    color-mix(in srgb, var(--exp-lit) 12%, transparent),
+    color-mix(in srgb, var(--exp-lit) 5%, transparent) 34%,
     color-mix(in srgb, var(--exp-lit) 0%, transparent));
 }
 .exp-scan {
@@ -282,22 +284,50 @@
 }
 .exp-scan-line { fill: color-mix(in srgb, var(--exp-lit) 13%, transparent); }
 
-/* The waterline is a scale: ticks on the lattice's own pitch, so the
-   grid above and below visibly lines up on it. */
+/* Paper just out of the dark keeps a cyanotype cast that dries away
+   from the line. Blue, not grey: a dark wash here read as a smudge. */
+.exp-wet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 120px;
+}
+.exp-wet--up {
+  bottom: 0;
+  background: linear-gradient(to top,
+    color-mix(in srgb, var(--th-schem) 14%, transparent),
+    color-mix(in srgb, var(--th-schem) 5.5%, transparent) 26%,
+    color-mix(in srgb, var(--th-schem) 2%, transparent) 60%,
+    color-mix(in srgb, var(--th-schem) 0%, transparent));
+}
+.exp-wet--down {
+  top: 0;
+  background: linear-gradient(to bottom,
+    color-mix(in srgb, var(--th-schem) 14%, transparent),
+    color-mix(in srgb, var(--th-schem) 5.5%, transparent) 26%,
+    color-mix(in srgb, var(--th-schem) 2%, transparent) 60%,
+    color-mix(in srgb, var(--th-schem) 0%, transparent));
+}
+.exp-flood-edge .exp-wet { height: 64px; }
+.exp-lip-edge .exp-wet { height: 76px; }
+
+/* The surface is a scale: ticks on the lattice's own pitch, hanging
+   into the dark, so the grid on either side visibly lines up on it. */
 .exp-ruler {
   position: absolute;
   left: 0;
   right: 0;
-  top: 3px;
   height: 9px;
   background-image:
     linear-gradient(90deg, color-mix(in srgb, var(--exp-lit) 72%, transparent) 1px, transparent 1px),
     linear-gradient(90deg, color-mix(in srgb, var(--exp-lit) 36%, transparent) 1px, transparent 1px);
   background-size: var(--grid-l) 9px, var(--grid-s) 4px;
   background-repeat: repeat-x;
-  background-position: center 0, center 0;
 }
-/* Registration ticks across the line at the plate's gutters, and its
+.exp-ruler--below { top: 3px; background-position: center 0, center 0; }
+.exp-ruler--above { top: -12px; background-position: center 100%, center 100%; }
+
+/* Registration ticks across a waterline at the plate's gutters, and its
    note on the dark side. */
 .exp-tick {
   position: absolute;
@@ -339,10 +369,10 @@
   @media (prefers-reduced-motion: no-preference) {
     /* BATH. The lip is the static state's; here the bath itself is
        the dark at the top until the plate's top reaches the top of
-       the screen. Then the waterline descends from above the screen
-       to its end (a shore, or out through the foot), and with a
-       shore the band deepens on the foot's timeline as the dark plate
-       below comes up. */
+       the screen. Then the waterline descends from just above the
+       screen to its rest (a shore, or out through the foot), and with
+       a shore the band deepens on the foot's timeline as the dark
+       plate below comes up. */
     .exp--bath .exp-lip,
     .exp--bath .exp-lip-edge { display: none; }
     .exp--bath .exp-bath,
@@ -352,7 +382,7 @@
       animation-fill-mode: both;
       animation-timeline: --exp-top;
       animation-range: cover var(--exp-b0) cover var(--exp-b1);
-      animation-timing-function: var(--exp-ease);
+      animation-timing-function: linear;
     }
     .exp--bath .exp-bath,
     .exp--bath .exp-bath-edge { animation-name: exp-bath-o; visibility: visible; }
@@ -362,23 +392,27 @@
     .exp--foot-shore .exp-bath-in {
       animation-timeline: --exp-top, --exp-foot;
       animation-range: cover var(--exp-b0) cover var(--exp-b1), cover var(--exp-f0) cover var(--exp-f1);
-      animation-timing-function: var(--exp-ease), linear;
     }
     .exp--foot-shore .exp-bath,
     .exp--foot-shore .exp-bath-edge { animation-name: exp-bath-o, exp-shore-o; }
     .exp--foot-shore .exp-bath-in { animation-name: exp-bath-i, exp-shore-i; }
-    /* The tag rides the line down and is gone by the time it lands. */
+    /* The under-light grows in as the line comes on screen and folds
+       back into it as it comes to rest; the tag rides the line through
+       the middle of its run and is gone before it lands. */
+    .exp--bath .exp-under,
     .exp--bath .exp-label {
       visibility: visible;
-      animation: exp-fade linear both;
+      animation-duration: auto;
+      animation-fill-mode: both;
+      animation-timing-function: linear;
       animation-timeline: --exp-top;
-      animation-range: cover var(--exp-t0) cover var(--exp-b1);
+      animation-range: cover var(--exp-b0) cover var(--exp-b1);
     }
+    .exp--bath .exp-under { animation-name: exp-under; }
+    .exp--bath .exp-label { animation-name: exp-tag; }
 
     /* LIP: drains up into the boundary as the plate rises, and is gone
-       exactly as the boundary reaches the top of the screen. Its tide
-       line and damp paper stay at the plate's top edge, out of sight
-       above the screen by then. */
+       exactly as the boundary reaches the top of the screen. */
     .exp--lip .exp-lip,
     .exp--lip .exp-lip-in,
     .exp--lip .exp-lip-edge {
@@ -407,23 +441,43 @@
     .exp--flood .exp-flood-in { animation-name: exp-flood-i; }
 
     /* Life: each meniscus drifts along its edge as the plate passes,
-       a lip's against a waterline's. */
+       and the refracted line drifts against it, so the surface
+       shimmers with the scroll. */
     .exp-rim {
       animation: exp-drift linear both;
       animation-timeline: --exp;
       animation-range: cover 0% cover 100%;
     }
-    .exp-rim--tide { animation-name: exp-drift-r; }
+    .exp-rim--refract { animation-name: exp-drift-r; }
   }
 }
 
+/* The descent, in plate px: a steady pace for the first 60% of its
+   run, then an ease-out (quadratic, entered at the same speed, so the
+   velocity never jumps) that brings the line to rest. On screen that is
+   about twice the scroll's pace, never the flash a front-loaded ease
+   made of it. */
 @keyframes exp-bath-o {
-  from { transform: translate3d(0, var(--exp-pre), 0); }
-  to { transform: translate3d(0, var(--exp-end), 0); }
+  0% {
+    transform: translate3d(0, var(--exp-pre), 0);
+    animation-timing-function: linear;
+  }
+  60% {
+    transform: translate3d(0, calc(var(--exp-pre) + 0.75 * (var(--exp-end) - var(--exp-pre))), 0);
+    animation-timing-function: cubic-bezier(0.3333, 0.6667, 0.6667, 1);
+  }
+  100% { transform: translate3d(0, var(--exp-end), 0); }
 }
 @keyframes exp-bath-i {
-  from { transform: translate3d(0, calc(-1 * var(--exp-pre)), 0); }
-  to { transform: translate3d(0, calc(-1 * var(--exp-end)), 0); }
+  0% {
+    transform: translate3d(0, calc(-1 * var(--exp-pre)), 0);
+    animation-timing-function: linear;
+  }
+  60% {
+    transform: translate3d(0, calc(-1 * (var(--exp-pre) + 0.75 * (var(--exp-end) - var(--exp-pre)))), 0);
+    animation-timing-function: cubic-bezier(0.3333, 0.6667, 0.6667, 1);
+  }
+  100% { transform: translate3d(0, calc(-1 * var(--exp-end)), 0); }
 }
 @keyframes exp-shore-o {
   from { translate: 0 0; }
@@ -432,6 +486,20 @@
 @keyframes exp-shore-i {
   from { translate: 0 0; }
   to { translate: 0 calc(var(--exp-depth) - var(--exp-shore)); }
+}
+@keyframes exp-under {
+  0% { scale: 1 0; }
+  9% { scale: 1 1; }
+  70% { scale: 1 1; }
+  100% { scale: 1 0.12; }
+}
+/* The tag shows while the line crosses the middle of the plate (on the
+   Work plate, its cards), not its head, where it would sit on the
+   kicker. */
+@keyframes exp-tag {
+  0%, 28% { opacity: 0; }
+  36%, 60% { opacity: 1; }
+  72%, 100% { opacity: 0; }
 }
 @keyframes exp-lip-o {
   from { transform: translate3d(0, 0, 0); }
@@ -449,16 +517,13 @@
   from { transform: translate3d(0, calc(var(--exp-flood-min) - var(--exp-depth)), 0); }
   to { transform: translate3d(0, 0, 0); }
 }
-@keyframes exp-fade {
-  to { opacity: 0; }
-}
 @keyframes exp-drift {
   from { transform: translate3d(-140px, 0, 0); }
   to { transform: translate3d(140px, 0, 0); }
 }
 @keyframes exp-drift-r {
-  from { transform: translate3d(140px, 0, 0); }
-  to { transform: translate3d(-140px, 0, 0); }
+  from { transform: translate3d(110px, 0, 0); }
+  to { transform: translate3d(-110px, 0, 0); }
 }
 
 /* X-ray: every plate is its own sheet. The exposure belongs to the
@@ -518,6 +583,16 @@ html.xray .exp * {
 .hero-plate.is-static ~ #work { --work-from: var(--th-night); }
 @media (prefers-reduced-motion: reduce) {
   #work { --work-from: var(--th-night); }
+}
+
+/* At its top the plate is still the drawing, so anchor jumps (the nav's
+   Work, the hero's "See our work") land on the developed row instead
+   (FeaturedProjects' WORK_ANCHOR). Only while the bath animates: without
+   it the plate is finished at its top, and that is where a jump belongs. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    #work { scroll-margin-top: var(--work-anchor, 0px); }
+  }
 }
 
 /* The image well: the plate's own family, cool, with the drafting grid

@@ -19,6 +19,12 @@ import { Exposure } from "@/components/schematic/Exposure";
 import { BookingLedger, RegiaDashboard } from "@/components/RegiaScreens";
 import { lockScroll } from "@/lib/scroll";
 
+/** The lower half of Services' floor glow, mirrored into this plate's top
+ *  (see the Exposure at the end of the plate). Same radii and fall-off as
+ *  .svc-atmos's; its blue is the drawing colour at the same alpha. */
+const SERVICES_FLOOR =
+  "radial-gradient(80vw 22vh at 50% 0, color-mix(in srgb, var(--th-schem) 11%, transparent), color-mix(in srgb, var(--th-schem) 0%, transparent) 75%)";
+
 const COURTSY_SHOTS = [
   "/apps/courtsy/screen-1.png",
   "/apps/courtsy/screen-2.png",
@@ -437,7 +443,10 @@ export function Shipped() {
   }, [active, paused, lightboxOpen, inView, reduced]);
 
   return (
-    <Plate id="shipped" tone="paper" index="03" frame className="overflow-hidden ground-grid">
+    // overflow-clip, never overflow-hidden: `hidden` makes the plate a scroll
+    // container, and the Exposure's view timelines then measure against the
+    // plate instead of the page and stand still (the lip sat fully drained).
+    <Plate id="shipped" tone="paper" index="03" frame className="overflow-clip ground-grid">
       <PlateInner>
         <SectionHead
           index="03"
@@ -581,8 +590,11 @@ export function Shipped() {
         )}
 
       {/* The night Services plate carries on into this one's top padding
-          and drains back up into the boundary as the plate rises. */}
-      <Exposure edge="top" depth={`calc(${PLATE_PAD} - 18px)`} seed={3} />
+          and drains back up into the boundary as the plate rises. Services'
+          stage ends on a floor glow under its title (app/styles/services.css,
+          .svc-atmos: an ellipse 80% x 22% at its bottom centre), so the lip
+          carries that light on from the boundary rather than starting flat. */}
+      <Exposure edge="top" depth={`calc(${PLATE_PAD} - 18px)`} seed={3} light={SERVICES_FLOOR} />
     </Plate>
   );
 }
