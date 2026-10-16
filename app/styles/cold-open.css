@@ -30,9 +30,10 @@
   z-index: 2000;
   display: none;
   pointer-events: none;
-  /* The film's first frame, before the script has drawn one. The script
-     drops it just before the X opens onto the page. */
-  background: #02050D;
+  /* The film's first frame, before the script has drawn one: the night
+     ground at 40% (boot.ts bg0). The script drops it just before the X
+     opens onto the page. */
+  background: var(--co-ground);
   contain: strict;
   /* A finger on the film skips it; it never pans or zooms the page. */
   touch-action: none;
@@ -48,11 +49,19 @@ html[data-intro="play"] .cold-open {
 }
 /* The page stays put until it is released, and the root paints the film's
    ground, so a classic scrollbar's reserved gutter is not a paper strip
-   down the side of the film. */
+   down the side of the film. The ground is the theme's night taken down to
+   40%; without color-mix() it is the night itself. */
 html[data-intro="play"],
 html[data-intro="skip"] {
+  --co-ground: var(--th-night);
   overflow: hidden;
-  background-color: #02050D;
+  background-color: var(--co-ground);
+}
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  html[data-intro="play"],
+  html[data-intro="skip"] {
+    --co-ground: color-mix(in srgb, var(--th-night) 40%, #000);
+  }
 }
 @keyframes coGone { to { visibility: hidden; pointer-events: none; } }
 
@@ -91,8 +100,9 @@ html[data-intro="skip"] .cold-open {
 /* The skip affordance: markup, so it is there from the first frame. It sits
    in the middle of the bottom letterbox bar (--co-bar is the bar's closed
    height, set by boot.ts), at the right, in the sheet's margin type. Any
-   key, click, wheel or touch skips; this only says so. It steps out of the
-   way when the push begins and the bars open. */
+   key, click, wheel or touch skips; this only says so. It stays where it is
+   while the bars open for the dive, and steps out of the way only when the
+   X opens onto the page. */
 .co-skip {
   position: absolute;
   right: 28px;
@@ -123,4 +133,4 @@ html[data-intro="skip"] .cold-open {
   .co-skip-fine { display: none; }
   .co-skip-touch { display: inline; }
 }
-.cold-open.is-dive .co-skip { opacity: 0; }
+.cold-open.is-open .co-skip { opacity: 0; }

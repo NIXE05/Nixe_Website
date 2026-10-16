@@ -1218,9 +1218,17 @@ export function coFilm() {
     var sb = M.min(36, 8 + cz * 6) * (1 - ph(t, T.punch0, 0.1));
     var xf = op > 0 && op < 1;
     if (sb > 0.5) halo(t, op > 0 ? 1 : 0, 1, xf ? 2 : -1, 1 - op, sb, 0.8);
-    g.fillStyle = rgba(pal.hot, 1);
-    inkPath(g, t, op > 0 ? 1 : 0);
-    g.fill("nonzero");
+    // Through the punch the other letters come too close to hold: their ink
+    // thins out and leaves only its wake (aperture()), so they pass the
+    // camera as streaks of light rather than as slabs of white.
+    var thin = 1 - sm(T.punch0 - 0.03, T.punch0 + 0.15, t);
+    if (thin > 0.004) {
+      g.globalAlpha = thin;
+      g.fillStyle = rgba(pal.hot, 1);
+      inkPath(g, t, op > 0 ? 1 : 0);
+      g.fill("nonzero");
+      g.globalAlpha = 1;
+    }
     if (xf) {
       g.globalAlpha = 1 - op;
       inkPath(g, t, 2);

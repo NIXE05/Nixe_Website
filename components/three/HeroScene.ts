@@ -1731,8 +1731,12 @@ export async function createHeroScene(o: HeroSceneOptions): Promise<HeroScene> {
   relayout();
   lastW = stage.clientWidth;
   // The names and notes are measured in their faces: again once those are in.
+  // Resizing the renderer clears the canvas, so it draws again (under the
+  // cold open too, where it is otherwise resting on its first frame).
   document.fonts?.ready.then(() => {
-    if (!disposed) relayout();
+    if (disposed) return;
+    relayout();
+    kick();
   });
 
   // Compile every program before the first frame, off the main thread where

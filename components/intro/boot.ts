@@ -22,7 +22,8 @@
  *   characters.
  * - The letterbox: the bars' closed height goes on the overlay as `--co-bar`,
  *   so the skip affordance (markup, cold-open.css) sits in the bottom bar the
- *   film draws. At the push it gets `is-dive` and steps out of the way.
+ *   film draws. It stays put while the bars open for the dive, and steps out
+ *   of the way only when the X opens onto the page (`is-open`).
  * - The aperture: just before the film opens its X onto the page, the
  *   overlay's own backstop colour is dropped, so the canvas's cut-out shows
  *   the page and not the overlay.
@@ -153,9 +154,12 @@ export function coBoot(engine: any, cfg: any) {
       }
       return fb;
     };
+    var bg = col("--tone-bg", [5, 10, 28]);
     var pal = {
-      bg: col("--tone-bg", [5, 10, 28]),
-      bg0: [2, 5, 13],
+      bg: bg,
+      // The dark before the light comes on: the night ground at 40%, as
+      // cold-open.css paints it before the first frame.
+      bg0: bg.map(function (v: number) { return Math.round(v * 0.4); }),
       sc: col("--schem", [142, 162, 255]),
       hot: col("--tone-fg", [238, 242, 255]),
       box: col("--tone-raise", [11, 18, 48]),
@@ -184,12 +188,17 @@ export function coBoot(engine: any, cfg: any) {
     var abs0 = performance.timeOrigin + T0;
     var stats = /[?&]costats/.test(qs);
     var alive = false, clocked = false;
-    var open = function () { root.style.background = "transparent"; };
+    // The aperture: the overlay's own ground goes, so the canvas's cut-out
+    // shows the page, and the skip affordance steps out of the way.
+    var open = function () {
+      root.style.background = "transparent";
+      root.classList.add("is-open");
+    };
     // The film's clock starts on its first drawn frame (a worker takes a
     // moment to spin up), and a stall in its opening moves it back (film.ts
     // loop()). Until the first frame lib/intro.ts reads the stamp above;
     // each new start re-stamps it, tells any waiter to re-time itself, and
-    // re-times the push, the aperture and the exit from it.
+    // re-times the aperture and the exit from it.
     var clock = function (abs: number) {
       if (FZ >= 0) return;
       clocked = true;
@@ -199,9 +208,7 @@ export function coBoot(engine: any, cfg: any) {
       dispatchEvent(new Event(cfg.cev));
       cues.forEach(function (c) { clearTimeout(c); });
       var at = function (ms: number) { return Math.max(0, ms - (performance.now() - T0)); };
-      // The push: the bars open and the skip affordance steps out of the way.
       cues = [
-        setTimeout(function () { root.classList.add("is-dive"); }, at(cfg.tm.push0 * 1000)) as any,
         setTimeout(open, at(cfg.tm.hit * 1000 - 120)) as any,
         setTimeout(function () {
           if (state === "play") root.classList.add("is-out");
@@ -210,7 +217,6 @@ export function coBoot(engine: any, cfg: any) {
       ];
     };
     if (FZ >= cfg.tm.hit - 0.05) open();
-    if (FZ >= cfg.tm.push0) root.classList.add("is-dive");
     var onMsg = function (m: any) {
       if (m.k === "alive") { alive = true; clock(m.t0); }
       else if (m.k === "slip") clock(m.t0);
