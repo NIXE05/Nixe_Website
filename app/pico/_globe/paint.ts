@@ -70,6 +70,11 @@ export class GlobePainter {
   private haloKey = "";
   private glowOn = true;
   private disposed = false;
+  /** Resolves once the mono face is in (or failed to load). */
+  private ready: Promise<void>;
+  /** Advance widths, so measuring never cuts a bitmap. */
+  private widths = new Map<string, number>();
+  private mctx: CanvasRenderingContext2D | null = null;
 
   constructor(crisp: HTMLCanvasElement, glow: HTMLCanvasElement, theme: Theme) {
     const c = crisp.getContext("2d");
@@ -83,20 +88,60 @@ export class GlobePainter {
     if (fam) this.mono = fam;
     // Labels are cached bitmaps: a cache cut from the fallback face is
     // dropped once the real one is in.
-    document.fonts
-      ?.load(`500 10px ${this.mono}`)
+    this.ready = (document.fonts ? document.fonts.load(`500 10px ${this.mono}`) : Promise.resolve([]))
       .then(() => {
         if (this.disposed) return;
         this.sprites.clear();
         this.glyphs.clear();
+        this.widths.clear();
       })
       .catch(() => {});
+  }
+
+  /**
+   * Cut label bitmaps ahead of need, a few per idle slice, once the face is
+   * in. A label first drawn mid-scroll otherwise cuts its canvas on that
+   * frame: measured on /pico, the frame where the trips' callouts first
+   * appear ran to 33 ms. `glyphs` are character sets for the live labels.
+   */
+  warm(
+    labels: readonly (readonly [string, number, boolean])[],
+    glyphs: readonly (readonly [string, number, boolean])[] = [],
+  ): void {
+    void this.ready.then(() => {
+      if (this.disposed) return;
+      const jobs: (() => void)[] = [];
+      for (const [t, size, hot] of labels) jobs.push(() => void this.sprite(t, size, hot));
+      for (const [chars, size, hot] of glyphs) {
+        for (const ch of new Set(chars)) if (ch !== " ") jobs.push(() => void this.glyph(ch, size, hot));
+      }
+      const idle = typeof window.requestIdleCallback === "function";
+      const slice = (deadline?: IdleDeadline) => {
+        if (this.disposed) return;
+        const end = performance.now() + (deadline ? Math.max(1, deadline.timeRemaining() - 1) : 5);
+        do jobs.shift()!();
+        while (jobs.length && performance.now() < end);
+        if (jobs.length) next();
+      };
+      const next = () => {
+        if (idle) window.requestIdleCallback(slice, { timeout: 1500 });
+        else window.setTimeout(() => slice(), 40);
+      };
+      if (jobs.length) next();
+    });
+  }
+
+  private measurer(size: number): CanvasRenderingContext2D {
+    if (!this.mctx) this.mctx = document.createElement("canvas").getContext("2d")!;
+    this.mctx.font = `500 ${size}px ${this.mono}`;
+    return this.mctx;
   }
 
   dispose(): void {
     this.disposed = true;
     this.sprites.clear();
     this.glyphs.clear();
+    this.widths.clear();
   }
 
   resize(w: number, h: number, dpr: number): void {
@@ -363,8 +408,18 @@ export class GlobePainter {
     return w;
   }
 
+  /** A label's width as `label()` sets it, without cutting its bitmap. */
   measure(text: string, size = 10): number {
-    return this.sprite(text, size, false).w;
+    const key = `${size}|${text}`;
+    const hit = this.widths.get(key);
+    if (hit !== undefined) return hit;
+    const m = this.measurer(size);
+    const track = size * 0.16;
+    let w = 0;
+    for (const ch of text) w += m.measureText(ch).width + track;
+    w = Math.ceil(w - track + 2);
+    this.widths.set(key, w);
+    return w;
   }
 
   private glyphs = new Map<string, Sprite & { adv: number }>();
@@ -373,9 +428,7 @@ export class GlobePainter {
     const hit = this.glyphs.get(key);
     if (hit) return hit;
     const dpr = this.dpr;
-    const m = document.createElement("canvas").getContext("2d")!;
-    m.font = `500 ${size}px ${this.mono}`;
-    const adv = m.measureText("0").width + size * 0.16;
+    const adv = this.measurer(size).measureText("0").width + size * 0.16;
     const w = Math.ceil(adv + 2);
     const h = Math.ceil(size * 1.5);
     const cv = document.createElement("canvas");
@@ -398,11 +451,7 @@ export class GlobePainter {
     if (hit) return hit;
     const dpr = this.dpr;
     const track = size * 0.16;
-    const m = document.createElement("canvas").getContext("2d")!;
-    m.font = `500 ${size}px ${this.mono}`;
-    let w = 0;
-    for (const ch of text) w += m.measureText(ch).width + track;
-    w = Math.ceil(w - track + 2);
+    const w = this.measure(text, size);
     const h = Math.ceil(size * 1.5);
     const cv = document.createElement("canvas");
     cv.width = Math.max(1, Math.round(w * dpr));

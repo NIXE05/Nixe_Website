@@ -4,7 +4,7 @@ import { motion, useMotionValue, useMotionValueEvent, useScroll, useTransform, t
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { loadCities, type Cities } from "@/app/pico/_globe/cities";
-import { drawGlobe, type GlobeFrame } from "@/app/pico/_globe/scene";
+import { drawGlobe, warmGlobe, type GlobeFrame } from "@/app/pico/_globe/scene";
 import { Ortho } from "@/app/pico/_globe/sphere";
 import { BEATS, STILL, Story, buildAt } from "@/app/pico/_globe/story";
 import { TRIPS } from "@/app/pico/_globe/trips";
@@ -76,6 +76,16 @@ const BEAT_COPY: { num: string; label: string; lede: string; body: string; tags:
 ];
 
 const HEADLINE = ["A holiday is", "not a folder."];
+
+/**
+ * The tour is the globe's idle state, but a page left open on it should not
+ * turn forever: after this long with no sign of life (scroll, pointer, a
+ * drag) the tour is put down on a hold, its pings at rest, and the loop
+ * sleeps. Any input takes it up again.
+ */
+const TOUR_PARK_MS = 30000;
+/** Equal, counting NaN (no pointer) as equal to itself. */
+const same = (a: number, b: number) => a === b || (a !== a && b !== b);
 
 /* ─── Shared frame plumbing ─────────────────────────────────── */
 
@@ -194,6 +204,11 @@ function GlobeStage() {
     prevY: NaN,
     moveAt: 0,
     backAt: -1e9,
+    /** Signs of life besides the scroll: the pointer's last place and time. */
+    px: NaN,
+    py: NaN,
+    lifeAt: 0,
+    parked: false,
   });
 
   const measureTrack = () => {
@@ -250,13 +265,16 @@ function GlobeStage() {
     gate: trackRef,
     grab: grabRef,
     measure,
-    onNear: () => {
+    onNear: (p) => {
       loadCities().then((c) => {
-        if (c) setCities(c);
+        if (!c) return;
+        setCities(c);
+        warmGlobe(p, false, c.countries);
       });
     },
     wants: () => {
       const S = st.current;
+      if (S.parked) return false;
       return performance.now() - S.moveAt < 700 || S.story.busy(performance.now() / 1000);
     },
     slow: () => {
@@ -289,6 +307,13 @@ function GlobeStage() {
       } else {
         story.step(s, resting, back, t, h.dt, h.dragging);
       }
+      if (!same(h.mx, S.px) || !same(h.my, S.py)) {
+        S.px = h.mx;
+        S.py = h.my;
+        S.lifeAt = now;
+      }
+      const life = Math.max(S.lifeAt, S.moveAt, story.lastDrag * 1000);
+      S.parked = story.tour.on && !story.tour.flying && now - life > TOUR_PARK_MS;
 
       const sp = Math.min(1, Math.max(0, story.eff / (BEATS - 1)));
       if (Math.abs(storyP.get() - sp) > 1e-4) storyP.set(sp);
@@ -299,6 +324,7 @@ function GlobeStage() {
       F.t = t;
       buildAt(story.eff, F);
       story.decorate(F, t);
+      if (S.parked) F.ping.fill(0);
       // The cities print once they have arrived; until then the sweep waits.
       if (!F.cities) F.print = 0;
       F.xray = h.xray;
@@ -458,7 +484,18 @@ function GlobeInView() {
   const [cities, setCities] = useState<Cities | null>(null);
   const citiesRef = useRef<Cities | null>(null);
   citiesRef.current = cities;
-  const st = useRef({ story: new Story(), cam: new Ortho(), F: null as GlobeFrame | null, t0: -1, w: 1, h: 1 });
+  const st = useRef({
+    story: new Story(),
+    cam: new Ortho(),
+    F: null as GlobeFrame | null,
+    t0: -1,
+    w: 1,
+    h: 1,
+    /** The scroll as a sign of life, and whether the tour is put down. */
+    sy: NaN,
+    lifeAt: 0,
+    parked: false,
+  });
 
   const { kick } = useGlobeCanvas({
     wrap: boxRef,
@@ -471,13 +508,16 @@ function GlobeInView() {
       st.current.w = w;
       st.current.h = h;
     },
-    onNear: () => {
+    onNear: (p) => {
       loadCities().then((c) => {
-        if (c) setCities(c);
+        if (!c) return;
+        setCities(c);
+        warmGlobe(p, true, c.countries);
       });
     },
     wants: () => {
       const S = st.current;
+      if (S.parked) return false;
       const t = performance.now() / 1000;
       return S.t0 < 0 || t - S.t0 < PLAY_S + 1 || S.story.busy(t);
     },
@@ -498,12 +538,20 @@ function GlobeInView() {
         const s = S.t0 < 0 ? -1.4 : -1.1 + ((t - S.t0) / PLAY_S) * 4.1;
         story.step(Math.min(3, s), s >= 3, false, t, h.dt, h.dragging);
       }
+      const sy = window.scrollY;
+      if (sy !== S.sy) {
+        S.sy = sy;
+        S.lifeAt = h.now;
+      }
+      const life = Math.max(S.lifeAt, story.lastDrag * 1000, S.t0 * 1000);
+      S.parked = story.tour.on && !story.tour.flying && h.now - life > TOUR_PARK_MS;
       const F = S.F ?? (S.F = newFrame(h, S.cam, null));
       F.p = h.p;
       F.cities = citiesRef.current;
       F.t = t;
       buildAt(story.eff, F);
       story.decorate(F, t);
+      if (S.parked) F.ping.fill(0);
       if (!F.cities) F.print = 0;
       F.xray = h.xray;
       F.compact = true;

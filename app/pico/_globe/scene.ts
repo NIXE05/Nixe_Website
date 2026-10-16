@@ -722,6 +722,41 @@ function drawLegend(f: GlobeFrame): void {
   }
 }
 
+/* ─── Warming ─── */
+
+/**
+ * Every label this scene can draw, at the size and ink it draws it, for the
+ * painter to cut while the browser is idle (GlobePainter.warm) rather than on
+ * the frame a callout first appears. Keep in step with the draw calls here.
+ * The phone's compact frame draws fewer: no figure block, legend or readout,
+ * and two lines per callout.
+ */
+export function warmGlobe(p: GlobePainter, compact: boolean, countries: number): void {
+  const size = compact ? 9 : 10;
+  const labels: [string, number, boolean][] = [
+    [`HOME · ${HOME.name.toUpperCase()}`, size, true],
+    ["FROM YOUR MAIN CURRENCY", size - 1, false],
+  ];
+  for (const L of LABEL) labels.push([L.a, size, true], [L.b, size - 1, false]);
+  const glyphs: [string, number, boolean][] = [];
+  if (!compact) {
+    labels.push(["NO LOCATION PERMISSION", size - 1, false]);
+    for (const L of LABEL) labels.push([L.c, size - 1, false]);
+    labels.push(
+      ["FIG. 04", size, true],
+      ["TRIPS · ORTHOGRAPHIC", size, false],
+      ["PLOT · COMPLETE", 9, true],
+      [`${countries} COUNTRIES · NATURAL EARTH`, 9, false],
+      ["TRIPS · PICO'S DEMO BOOK", 9, false],
+      ["CAPITAL · IN THE APP, OFFLINE", 9, false],
+      ["IN THE APP, OFFLINE", 9, false],
+    );
+    for (const name of LEGEND) labels.push([name, 9, false]);
+    glyphs.push(["PLOT·%0123456789OFCITIES,", 9, false], ["ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.°·", 10, true]);
+  }
+  p.warm(labels, glyphs);
+}
+
 /* ─── Figure block ─── */
 
 function drawFigure(f: GlobeFrame): void {

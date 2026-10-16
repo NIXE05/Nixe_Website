@@ -7,10 +7,10 @@ import { Button } from "@/components/Button";
 import { PlateInner } from "@/components/Plate";
 import { Dimension } from "@/components/schematic/Dimension";
 import { DraftHeadline } from "@/components/schematic/DraftHeadline";
-import { Lens } from "@/components/schematic/Lens";
 import { useLensFit } from "@/lib/useLensFit";
 
 import { DraftedDevice } from "./DraftedDevice";
+import { HeroLens } from "./HeroLens";
 import {
   HOME_UI,
   HeroFigure,
@@ -244,9 +244,9 @@ export function PicoHero({ onOpen, betaHref, betaLabel }: { onOpen: OpenShots; b
         </div>
       </PlateInner>
 
-      <Lens active={lensOn} radius={fit.radius} wander={fit.wander} label="Cutaway · where it lives">
+      <HeroLens active={lensOn} radius={fit.radius} wander={fit.wander} label="Cutaway · where it lives">
         <PicoHeroSchematic ctas={[betaLabel, "What it holds"]} />
-      </Lens>
+      </HeroLens>
     </section>
   );
 }

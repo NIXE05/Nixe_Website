@@ -347,6 +347,10 @@ html.xray [data-theme="pico"] .pk-device::after { display: none; }
   animation: blipPulse 2.6s ease-in-out infinite;
 }
 [data-theme="pico"] .pk-hero.is-away .pk-chip-dot { animation-play-state: paused; }
+/* The hero rests when its lens is put down (HeroLens): the pulse stops at
+   full strength, and starts again with the next sign of life. A running
+   CSS animation costs a style pass every frame, even an opacity one. */
+[data-theme="pico"] .pk-hero[data-resting] .pk-chip-dot { animation: none; }
 
 [data-theme="pico"] .pk-hero-phones { position: relative; z-index: 2; }
 [data-theme="pico"] .pk-drafted .pk-device-screen { background: var(--th-night); }

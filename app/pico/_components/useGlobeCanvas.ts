@@ -50,8 +50,9 @@ export function useGlobeCanvas(opts: {
   grab?: RefObject<HTMLElement | null>;
   draw: (f: GlobeHostFrame) => void;
   measure?: (w: number, h: number) => void;
-  /** Called when the gate comes into reach (load data here). */
-  onNear?: () => void;
+  /** Called when the gate comes into reach (load data here, and warm the
+   *  painter's labels). */
+  onNear?: (p: GlobePainter) => void;
   /** After a frame: does the loop need another one? Defaults to yes. */
   wants?: () => boolean;
   /** While true, the loop draws every other frame: slow motion (a held
@@ -210,7 +211,7 @@ export function useGlobeCanvas(opts: {
       (entries) => {
         if (near || !entries[entries.length - 1].isIntersecting) return;
         near = true;
-        nearRef.current?.();
+        nearRef.current?.(painter);
         nearIo.disconnect();
       },
       { rootMargin: "150% 0px" },
