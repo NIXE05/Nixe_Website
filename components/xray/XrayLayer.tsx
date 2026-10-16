@@ -7,6 +7,7 @@ import { flushSync } from "react-dom";
 import { classify } from "@/components/xray/classify";
 import { XrayOverlay, type Boot, type SheetInfo } from "@/components/xray/XrayOverlay";
 import { whenIntroHandsOver } from "@/lib/intro";
+import { checkThemeMarker } from "@/lib/theme";
 import { setXray } from "@/lib/xray";
 
 /**
@@ -186,12 +187,14 @@ function WipeRing({ ring, parts }: { ring: Ring; parts: React.RefObject<RingPart
       <defs>
         {/* The wavefront: light gathered behind the edge, brightest at it,
             so the drawing is lit as it is uncovered (and a frame of jitter
-            between the edge and the page it reveals reads as light). */}
+            between the edge and the page it reveals reads as light). In the
+            page's drawing colour (the --xr-wave* tones, xray.css), set as
+            style rather than as attributes so var() resolves. */}
         <radialGradient id={band} cx="50%" cy="50%" r="50%">
-          <stop offset="0.86" stopColor="rgb(77, 107, 255)" stopOpacity="0" />
-          <stop offset="0.965" stopColor="rgb(96, 124, 255)" stopOpacity={inward ? 0.2 : 0.12} />
-          <stop offset="0.995" stopColor="rgb(140, 160, 255)" stopOpacity={inward ? 0.5 : 0.2} />
-          <stop offset="1" stopColor="rgb(160, 178, 255)" stopOpacity={inward ? 0.55 : 0.2} />
+          <stop offset="0.86" style={{ stopColor: "var(--xr-wave)" }} stopOpacity="0" />
+          <stop offset="0.965" style={{ stopColor: "var(--xr-wave-2)" }} stopOpacity={inward ? 0.2 : 0.12} />
+          <stop offset="0.995" style={{ stopColor: "var(--xr-wave-lit)" }} stopOpacity={inward ? 0.5 : 0.2} />
+          <stop offset="1" style={{ stopColor: "var(--xr-wave-hot)" }} stopOpacity={inward ? 0.55 : 0.2} />
         </radialGradient>
       </defs>
       <g
@@ -201,7 +204,8 @@ function WipeRing({ ring, parts }: { ring: Ring; parts: React.RefObject<RingPart
       >
         {/* Bloom as stacked strokes rather than a blur: no filter to
             re-rasterise on every frame of the wipe. A white-hot core inside
-            saturated blue reads as light on the pale sheets and the dark. */}
+            the saturated drawing colour reads as light on the pale sheets
+            and the dark. */}
         <circle cx={x} cy={y} r={r} style={{ fill: `url(#${band})`, stroke: "none" }} />
         <circle className="xr-ring-b3" cx={x} cy={y} r={r} />
         <circle className="xr-ring-b2" cx={x} cy={y} r={r} />
@@ -682,6 +686,12 @@ export function XrayLayer() {
     },
     [],
   );
+
+  // Development only: a product route's theme, and X-ray's rules for its nav,
+  // need its data-theme marker to be a direct child of <body> (lib/theme.ts).
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "production") checkThemeMarker();
+  }, [path]);
 
   const onDock = (e: React.MouseEvent<HTMLButtonElement>) => {
     // A pointer click wipes from the click; a keyboard press from the dock.

@@ -26,20 +26,26 @@ Always run `pnpm build` after making changes to confirm zero TypeScript errors b
 
 Typography classes (`hero-headline`, `display-xl`, `display-l`, etc.) are defined as **plain CSS classes** in `app/globals.css` — NOT as Tailwind `@utility` directives. This is intentional: Tailwind v4's `@utility` content-scanning was unreliable and caused classes to silently not apply. Do not convert them back to `@utility`.
 
-## Design tokens
+## Design tokens: the theme (2026-10-15)
 
-Colors are defined in `@theme` inside `app/globals.css` and used as `text-nixe-ink`, `bg-nixe-paper`, etc.:
+**Every colour comes from a theme: the `--th-*` primitives on `:root` in `app/globals.css` (comment block "THEME → TONES").** NIXE's theme is the default, "blueprint daylight": cool drafting paper by day and navy by night, so the light plates and the night set pieces read as one sheet. The user's complaint was that warm bone and paper met cool navy at hard edges. Each product's pages swap in that product's palette (see "Product themes" below).
 
-| Token | Hex | Role |
+| Primitive | Role | NIXE |
 |---|---|---|
-| `nixe-paper` | `#FAFAF7` | Light plate |
-| `nixe-bone` | `#F1F0EA` | Alternate light plate |
-| `nixe-stone` | `#E5E4DF` | Borders |
-| `nixe-ash` | `#C9C8C2` | Muted/decorative |
-| `nixe-ink` | `#0A0A0A` | Dark plate, primary text on light |
-| `nixe-graphite` | `#2A2A2A` | Secondary text |
-| `nixe-smoke` | `#6B6B6B` | Labels, captions |
-| `nixe-pearl` | `#F5F4EF` | Text/elements on dark |
+| `--th-paper` / `--th-bone` | light plate grounds | `#F4F6FA` / `#E9EDF5` |
+| `--th-raise` / `--th-raise-2` | card surface on paper / on bone | `#FFFFFF` / `#F8FAFD` |
+| `--th-fg` | text on light | `#0B1020` |
+| `--th-night` / `-night-raise` / `-night-fg` | luminous set-piece ground, its raised surface, text on dark | `#050A1C` / `#0B1230` / `#EEF2FF` |
+| `--th-ink` / `--th-ink-raise` | calm reading dark (Contact, the footer, a product's dark plates) | `#070C1D` / `#0D1430` |
+| `--th-schem` | drawing colour on light. Must stay at or above 4.5:1 on paper, bone and schem-bg, because small labels are drawn in it | `#2B4BF2` |
+| `--th-schem-lit` | drawing colour on dark | `#8EA2FF` |
+| `--th-schem-bg` / `-bg-dark` | lens and X-ray ground, light / dark | `#EEF2FE` / `#081032` |
+| `--th-shadow` | card-shadow tint; read it through `--shadow-tint` | `#18245A` |
+| `--th-accent` | product accent for rare UI highlights | same as `--th-fg` (NIXE has none) |
+
+Markup never reads a primitive. It reads the tone variables (next section), which the tone blocks derive from the primitives. Only the tone blocks, the root and body backgrounds, and the drawing layer read `--th-*` directly. **Canvas code reads the primitives through `lib/theme.ts` (`readTheme()`) at draw or activation time and never caches them at mount**, because the root layout's overlays outlive client-side navigation from one theme to another.
+
+The Tailwind `nixe-*` colours in `@theme` (`text-nixe-ink`, `bg-nixe-paper`, …) are the old **warm** values, kept only for back-compat. Never use them for anything plate-level or new.
 
 ## Architecture — plates
 
@@ -59,15 +65,37 @@ The homepage is a stack of **plates**: opaque slabs of colour with hard edges be
 
 ### The tone system (`components/Plate.tsx` + `globals.css`)
 
-`<Plate tone="paper" | "bone" | "ink">` applies `.plate .plate-{tone}`, which publishes CSS variables that everything inside reads instead of hard-coding ink colours:
+`<Plate tone="paper" | "bone" | "ink" | "night">` applies `.plate .plate-{tone}`, which publishes CSS variables that everything inside reads instead of hard-coding ink colours:
 
-`--tone-bg`, `--tone-fg`, `--tone-fg-2/3/4` (descending emphasis), `--tone-line`, `--tone-line-soft`, `--tone-fill`, `--tone-raise` (card surface), `--dot` (blueprint grid).
+`--tone-bg`, `--tone-fg`, `--tone-fg-2/3/4` (descending emphasis), `--tone-line`, `--tone-line-soft`, `--tone-fill`, `--tone-raise` (card surface), `--dot` (blueprint grid), `--schem*` (the drawing, see V2), `--shadow-tint` (theme-tinted on light, black on dark; use it at an alpha, e.g. `color-mix(in srgb, var(--shadow-tint) 8%, transparent)`), and on night `--glow`.
 
-**Write section markup against these variables, never `rgba(10,10,10,…)` literals** — that is what lets the same component read correctly on paper and on near-black. `Button.tsx` is the reference case: `solid` is `background: var(--tone-fg); color: var(--tone-bg)`, so it inverts per plate with no overrides. `.plate-ink` also sets `color-scheme: dark` so native form controls and the autofill rule follow the plate.
+Every step is computed from the theme's primitives on a fixed alpha ladder (`color-mix(in srgb, <primitive> N%, transparent)`): text on light at 72/52/34%, lines at 13% and 7%, fill at 3.5%. Ink and night have their own ladders, listed in `globals.css`. A `@supports not (color-mix)` block restates NIXE's steps as plain rgba for browsers without `color-mix()`, which includes iOS 15. Keep it in step with NIXE's primitives.
+
+**Write section markup against these variables and never against colour literals (hex, `rgba(10,10,10,…)`, the warm `#FAFAF7`/`#F1F0EA`).** That is what lets the same component read correctly on paper and on near-black, in every theme. `Button.tsx` is the reference case: `solid` is `background: var(--tone-fg); color: var(--tone-bg)`, so it inverts per plate with no overrides. `.plate-ink` and `.plate-night` also set `color-scheme: dark`, so native form controls and the autofill rule follow the plate.
 
 Companion components: `PlateInner` (standard `max-w-[1440px]` + gutters) and `SectionHead` (the index-rail + headline chrome every plate opens with).
 
 `Plate` also takes `pinned` (sets `data-pinned`), which the nav reads to stop auto-hiding while that plate covers the viewport. Only Services uses it.
+
+### Product themes (`data-theme`, 2026-10-15)
+
+The user's call was "own night + own ink". On `/clavis`, `/pico`, `/regia` and `/courtsy`, and on their `/privacy` pages, the paper, the dark grounds **and the whole drawing layer** take the product's palette: schematic lines, the lens, X-ray, guides, drafted-headline outlines and dimensions. In the user's words: "if you are doing the Clavis page you can adopt that X-ray things in the Clavis amber colour". `/team` and the homepage stay NIXE, and the homepage set pieces (cold open, hero, Services) keep their own colours.
+
+- **How it switches.** Each product's `layout.tsx` wraps its pages in `<div data-theme="<product>" className="contents">`, and the privacy pages inherit it because they are nested under that layout. `:root:has(> body > [data-theme="<product>"])` in `globals.css` swaps the `--th-*` primitives on `<html>` itself. Overlays portalled to `<body>` (cursor, X-ray, plot marks, lightboxes, the mobile menu) therefore follow the theme with no JS and no flash.
+- **The marker must be a direct child of `<body>`.** The child combinators keep `:has()` cheap on every DOM insertion, and X-ray's nav rules (`xray.css`, `classify.ts`, `XrayOverlay.tsx`) also look for `body > [data-theme] > nav`. **Never wrap the root layout's `{children}`** in a provider div or a `template.tsx`, because every product's theme would vanish silently. In development, `XrayLayer` logs a console error if the marker is anywhere else (`checkThemeMarker` in `lib/theme.ts`).
+- **Browser chrome.** Each product layout exports `viewport.themeColor` as its paper. The homepage exports `#050A1C`, because it opens on night.
+- **Each product's drawing colour.** The light value is deepened from the brand colour wherever the brand colour would put small labels under 4.5:1:
+
+  | Theme | Drawing on light | Drawing on dark | Accent | Notes |
+  |---|---|---|---|---|
+  | NIXE | `#2B4BF2` | `#8EA2FF` | none | blueprint blue |
+  | Clavis | `#A94E08` (amber-700, deepened) | `#F59E0B` | `#F59E0B` | ivory ground, slate darks |
+  | Pico | `#177582` | `#57BECB` | `#1C8C9B` | text `#13171D`: Paper.swift's `#222831` deepened so the privacy policy's 62% small print (`MUTED`) holds 4.5:1 |
+  | Regia | `#9C5719` | `#D4844A` | `#B5651D` | lens ground `#FAF1E6`: the app's `#F5E6D3` read as a tan card |
+  | Courtsy | `#0066D5` | `#3D9BFF` | `#007AFF` | iOS greys, deep-court navy |
+
+- **X-ray ink on light sheets** is the drawing colour scaled in linear light until it is no lighter than NIXE's blue (`--xr-ink` in `xray.css`; `deepen()` in `lib/theme.ts` for the canvas). Every theme's sheet therefore reads at NIXE's contrast, and its `-2` step holds 4.5:1 on the bone sheet. NIXE's own ink is unchanged by it.
+- **Contrast is checked per theme, not assumed.** Before changing a primitive, measure `--tone-fg-2/3`, the privacy `MUTED` step and X-ray's `--xr-ink-2` on paper and bone in that theme.
 
 ### Motion tokens (`globals.css` `:root`)
 
@@ -229,7 +257,7 @@ Screenshots are real simulator captures (iPhone 17 Pro, iOS 26.5), light mode, s
 
 **Every product page is on the plate system** (`Plate`/`PlateInner`/`SectionHead`/`Button` + `--tone-*`): `/regia` and `/pico` were built that way, and `/courtsy` and `/clavis` were rebuilt onto it in v2 (2026-10-15). Each keeps its own product nav and wordmark, has one lens moment (see V2), and ends with a slim product row followed by the shared `<Footer sheet="…">`. Page-specific components live in `app/<route>/_components/`.
 
-- **Clavis keeps its amber** (`#F59E0B`) as the *product* accent, used sparingly (wordmark dot, status chip, one highlight). It is never the drawing colour. Its UI mockups keep their own internal colours because they depict the product.
+- **Clavis keeps its amber** (`#F59E0B`) as the *product* accent (`--th-accent`), used sparingly: the wordmark dot, the status chip and one highlight. Since 2026-10-15, amber is also **Clavis's drawing colour**. That was the user's call, and it reverses the earlier rule that amber is never the drawing colour. On light grounds the drawing is amber-700 taken a step deeper (`#A94E08`) so its labels hold 4.5:1 (see "Product themes"). It is still never a button or body copy. Its UI mockups keep their own internal colours because they depict the product.
 - **The Courtsy lens** outlines regions measured in pixels from `public/apps/courtsy/screen-1.png`. Replace that capture and the drawing must be re-measured. Its screenshot alt texts were rewritten in v2 because three described screens that were not in the images.
 - **The Pico lens** shows where data lives (this iPhone → your own private CloudKit database; "NIXE server: none"). It deliberately lists no network requests: FX is not sold on /pico, and a list without it would read as complete.
 
@@ -243,7 +271,7 @@ The user asked for a "version upgrade" with the wow factor of two other projects
 
 **Everything exists twice: as a drawing and as the finished system.** Motion is the act of going from one to the other: construction lines, then the outline, then ink. The **lens** lets you look back through any finished surface at the drawing underneath it.
 
-- **Blueprint blue is the drawing, and only the drawing.** `--schem` / `--schem-2/3/4` / `--schem-bg` live on `:root` and are restated per plate tone (pale blue on navy inside ink plates). They are used for construction lines, dimensions, the lens, and the plotter head. Never use them for a button, body copy, or a product accent. If the user ever wants pure monochrome back, it is these tokens.
+- **The drawing colour is the drawing, and only the drawing.** `--schem` / `--schem-2/3/4` / `--schem-bg` live on `:root` and are restated per plate tone: inside ink and night plates they become the lit colour on the deep ground. The colour depends on the theme. It is blueprint blue on NIXE pages and the product's own colour on that product's pages (see "Product themes"). Use these tokens for construction lines, dimensions, the lens and the plotter head. Never use them for a button, body copy or a product accent; the accent is `--th-accent`. If the user ever wants pure monochrome back, change the `--th-schem*` primitives.
 - Write new markup against `--tone-*` and `--schem*` as before. Shared primitives live in `components/schematic/`, `components/brand/`, `components/chrome/` and `components/intro/`.
 
 ### The mark (`lib/mark.ts`, `components/brand/NixeMark.tsx`)
@@ -258,7 +286,7 @@ After v2 the user said "I like the approach but I need the wow factor" and chose
 - **Cold open** (`components/intro/*`, `app/styles/cold-open.css`, `lib/intro.ts`, gate in `lib/introScript.ts`): a ~3.4s canvas film on navy. The canvas and an inline script are server-rendered, so it starts during HTML parse; it draws in a Web Worker on an OffscreenCanvas where available. Beats: ignition, construction sheet, the mark traced huge, ink, a pull-back revealing the mark as the core of the system drawing, then the X opens as a window and the camera dives through it into the live hero. Same rules as before: homepage only, once per session, never on a deep link or under reduced motion, any input skips. Timing: `APERTURE_MS`/`HANDOVER_MS`/`DONE_MS`, measured from the film's first frame (`__nixeIntroT0`, re-stamped once; `CLOCK_EVENT`). `introXFrame()` is where the X sits at the aperture; the 3D hero frames its own X there for the match cut. Review params (`?intro`, `?intro=T`, `&film=main`, `&costats`) work only in dev or with `sessionStorage nixe-review=1`.
 - **3D hero** (`components/sections/Hero.tsx`, `components/three/*`, `app/styles/hero.css`): vanilla three.js, dynamically imported. "The System": security, intelligence and product platforms, a trust-boundary dome that stops red threat packets, the NIXE X at the core. Pinned scroll track: fill (schematic → system), un-draft of the headline, explode with labelled bills of materials, dive to the X. In-shader X-ray lens follows the pointer; whole-scene wireframe under site X-ray. Static luminous fallback without WebGL or under reduced motion. **Shaders must stay NaN-safe** (no `pow` of possibly-negative bases, clamped fresnel, floored `fwidth` divisors): a NaN once flashed the whole frame black through the bloom. `LAYER_ITEMS` in `components/three/model.ts` duplicates About's capabilities; keep them in step.
 - **Services** (`components/sections/Services.tsx`, `components/services/*`, `app/styles/services.css`): night tone, giant drafted titles (`GiantTitle.tsx`), canvas assemblies scrubbed by scroll (`services/scene/*`: rings and a pin-tumbler cylinder; a guarded network; an exploded iPhone showing Pico's home screen), a scan line that hands each panel over. All the pinned-plate rules above still hold (copy cut, rail tabs, keys, stacked below md).
-- **X-ray** (`components/xray/*`, `lib/xray.ts`, `app/styles/xray.css`): hold X, or tap the bottom-right dock (it carries the "Hold X" invitation; don't add another). A View Transition wipes out from the pointer; every page becomes its blueprint, with lens drawings laid over their stages, line-art images, a measured overlay and a sheet HUD. `html.xray` + the `nixe:xray` event; `data-xray-skip` opts a subtree out (the 3D hero restyles itself). Work-card lenses arm and stay on while X-ray is on.
+- **X-ray** (`components/xray/*`, `lib/xray.ts`, `app/styles/xray.css`): hold X, or tap the bottom-right dock (it carries the "Hold X" invitation; don't add another). A View Transition wipes out from the pointer; every page becomes its blueprint, with lens drawings laid over their stages, line-art images, a measured overlay and a sheet HUD. `html.xray` + the `nixe:xray` event; `data-xray-skip` opts a subtree out (the 3D hero restyles itself). Work-card lenses arm and stay on while X-ray is on. **X-ray is drawn in the page's theme:** amber on /clavis, teal on /pico, copper on /regia, system blue on /courtsy and blueprint blue elsewhere. Every colour in `xray.css` is mixed from the `--th-*` primitives, and the canvas reads the same primitives through `lib/theme.ts` each time the overlay mounts. The overlay is keyed by path, so a client-side navigation redraws it in the new route's colour. Light sheets are inked with `--xr-ink` (see "Product themes").
 - **Cursor over night plates** drops the difference blend and glows pearl (difference-white over navy reads pale yellow).
 
 ### Drafted headlines (`components/schematic/DraftHeadline.tsx`)
@@ -304,6 +332,13 @@ A loupe that shows the drawing under a surface, registered to it. The lens moves
 
 ## Pending work
 
+- **Hero → Work seam (the theme's homepage follow-up).** The theme made the plates cool, but the seam the user complained about is not finished. The Work cards' image wells are still warm literals, and they all need to move to `--tone-*`/`--th-*`, with `--shadow-tint` for the shadows. In `FeaturedProjects.tsx`:
+  - the image gradients `#ECEBE5`/`#F4F3EE` → `#DCDBD6` (around line 111);
+  - the browser-mock chrome `#FBFBF9` → `#F2F1EC` (around line 141);
+  - the `rgba(250,250,247,…)` chip grounds (around lines 256 and 284);
+  - the `rgba(10,10,10,…)` borders and shadows.
+
+  The hero's last frame is also still a mid-navy floor that cuts hard to the near-white bone plate; consider ending it toward the paper colour.
 - **v2 + the wow pass are committed on branch `v2` and not deployed.** The first v2 commit also carries the pre-v2 live work that had been deployed from an uncommitted tree.
 - **Provision Resend.** The project currently has *no* environment variables at all, so `/api/contact` answers 503 in production and the form shows "email us directly". Either `vercel integration add resend` on the linked `nixe-website` project (injects `RESEND_API_KEY`) or paste a key, then set `CONTACT_TO` and move `CONTACT_FROM` to an address on a verified `nixe.in` domain. See `.env.example`.
 - **Deploys are CLI-only.** `vercel deploy --prod --yes` from the repo root; it aliases `nixe.in` on success. The GitHub → Vercel integration has been stale since ~June 2026, so pushing to `main` does not build.

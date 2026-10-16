@@ -47,9 +47,11 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  // The page opens on a paper plate. Ink plates opt themselves into dark form
-  // controls locally via `color-scheme: dark` on .plate-ink.
-  themeColor: "#FAFAF7",
+  // The browser's chrome takes the theme's paper (--th-paper, globals.css); a
+  // product layout restates it with its own, and the homepage, which opens on
+  // the night hero, with --th-night (app/page.tsx). Dark plates opt themselves
+  // into dark form controls locally via `color-scheme: dark` on .plate-ink/-night.
+  themeColor: "#F4F6FA",
   colorScheme: "light",
 };
 

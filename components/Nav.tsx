@@ -105,10 +105,13 @@ export function Nav() {
   }, [menuOpen]);
 
   // While the menu is open the bar is sitting on its own ink takeover, so it
-  // reads as if it were over an ink plate whatever is actually beneath.
+  // reads as if it were over an ink plate whatever is actually beneath. The
+  // colours are the theme's (globals.css --th-*), not literals, so the bar
+  // sits in the same air as the plates it crosses.
   const ink = onInk || menuOpen;
-  const fg = ink ? "#F5F4EF" : "#0A0A0A";
-  const fgDim = ink ? "rgba(245,244,239,0.72)" : "rgba(10,10,10,0.72)";
+  const fg = ink ? "var(--th-night-fg)" : "var(--th-fg)";
+  const fgDim = `color-mix(in srgb, ${fg} 72%, transparent)`;
+  const rim = `color-mix(in srgb, ${fg} ${ink ? 20 : 12}%, transparent)`;
 
   return (
     <nav
@@ -125,15 +128,17 @@ export function Nav() {
         style={
           scrolled
             ? {
-                background: ink ? "rgba(10,10,10,0.72)" : "rgba(250,250,247,0.92)",
+                background: ink
+                  ? "color-mix(in srgb, var(--th-ink) 72%, transparent)"
+                  : "color-mix(in srgb, var(--th-paper) 92%, transparent)",
                 backdropFilter: "blur(16px)",
                 WebkitBackdropFilter: "blur(16px)",
                 borderRadius: "10px",
                 padding: "6px 14px",
-                border: `1px solid ${
-                  ink ? "rgba(245,244,239,0.14)" : "rgba(10,10,10,0.08)"
-                }`,
-                boxShadow: ink ? "none" : "0 2px 20px rgba(10,10,10,0.06)",
+                border: `1px solid color-mix(in srgb, ${fg} ${ink ? 14 : 8}%, transparent)`,
+                boxShadow: ink
+                  ? "none"
+                  : "0 2px 20px color-mix(in srgb, var(--shadow-tint) 8%, transparent)",
               }
             : {}
         }
@@ -228,7 +233,7 @@ export function Nav() {
             className="mono-label px-4 py-2"
             style={{
               color: fgDim,
-              border: `1px solid ${ink ? "rgba(245,244,239,0.2)" : "rgba(10,10,10,0.12)"}`,
+              border: `1px solid ${rim}`,
               transition: "color 0.4s ease, border-color 0.4s ease",
             }}
           >
@@ -243,7 +248,7 @@ export function Nav() {
             className="mono-label flex h-[36px] w-[44px] items-center justify-center"
             style={{
               color: fg,
-              border: `1px solid ${ink ? "rgba(245,244,239,0.2)" : "rgba(10,10,10,0.12)"}`,
+              border: `1px solid ${rim}`,
               transition: "color 0.4s ease, border-color 0.4s ease",
             }}
           >

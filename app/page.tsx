@@ -1,3 +1,4 @@
+import type { Viewport } from "next";
 import { Footer } from "@/components/Footer";
 import { ColdOpen } from "@/components/intro/ColdOpen";
 import { Nav } from "@/components/Nav";
@@ -23,6 +24,14 @@ import { Shipped } from "@/components/sections/Shipped";
  *   05 cntct  INK     form + direct lines
  *   footer    INK     continues the contact plate
  */
+
+/**
+ * The homepage opens on the navy cold open and the night hero (--th-night,
+ * app/globals.css), so the browser's chrome takes that rather than the paper
+ * the root layout gives every other NIXE page.
+ */
+export const viewport: Viewport = { themeColor: "#050A1C" };
+
 export default function Home() {
   return (
     <>

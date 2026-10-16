@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 
 import { classify, recheck, watchMutations } from "@/components/xray/classify";
 import { drawImageAsLines } from "@/components/xray/lineart";
+import { deepen, mix, readTheme, rgba, XR_INK_LUMINANCE } from "@/lib/theme";
 
 /**
  * Everything X-ray adds to the page while it is on, and nothing while it is
@@ -67,26 +68,78 @@ type Pal = {
   cross: string;
   hot: string;
   glow: string;
+  /** A plotter head's bloom, from its core out. */
+  bloom0: string;
+  bloom1: string;
+  bloom2: string;
+  /** A carriage's trail (clear → lit) and the glow along its rail. */
+  trail0: string;
+  trail1: string;
+  rail: string;
+  /** The sheet's own ground: the knockout behind a label off any plate. */
+  chip: string;
 };
 
-const LIGHT: Pal = {
-  ink: "#2B4BF2",
-  ink2: "rgba(43, 75, 242, 0.8)",
-  ink3: "rgba(43, 75, 242, 0.55)",
-  faint: "rgba(43, 75, 242, 0.28)",
-  cross: "rgba(43, 75, 242, 0.42)",
-  hot: "#1531C7",
-  glow: "rgba(43, 75, 242, 0.35)",
-};
-const DARK: Pal = {
-  ink: "#8EA2FF",
-  ink2: "rgba(142, 162, 255, 0.85)",
-  ink3: "rgba(142, 162, 255, 0.58)",
-  faint: "rgba(142, 162, 255, 0.3)",
-  cross: "rgba(142, 162, 255, 0.45)",
-  hot: "#EEF2FF",
-  glow: "rgba(120, 146, 255, 0.85)",
-};
+/**
+ * The drawing's two palettes (light sheets, dark sheets) in the page's theme,
+ * matching what xray.css derives from the same --th-* primitives: blueprint
+ * blue on NIXE pages, the product's colour on a product's pages. Read when the
+ * overlay mounts, which is every activation and every client-side navigation
+ * while X-ray is on (XrayLayer keys the overlay by path), so a route that
+ * changes the theme is redrawn in its own colour.
+ */
+function palettes() {
+  const th = readTheme();
+  const lit = th.schemLit;
+  // The bloom on the dark sheets: the lit colour a fifth of the way to the
+  // deep one (xray.css --xr-bloom).
+  const bloom = mix(lit, th.schem, 0.2);
+  // The light sheets' ink: the drawing colour deepened to no lighter than
+  // NIXE's blue, as xray.css's --xr-ink is (unchanged on NIXE's pages).
+  const ink = deepen(th.schem, XR_INK_LUMINANCE);
+  const LIGHT: Pal = {
+    ink: rgba(ink),
+    ink2: rgba(ink, 0.8),
+    ink3: rgba(ink, 0.55),
+    faint: rgba(ink, 0.28),
+    cross: rgba(ink, 0.42),
+    // xray.css --xr-hot: the ink three tenths of the way to the text.
+    hot: rgba(mix(ink, th.fg, 0.3)),
+    glow: rgba(ink, 0.35),
+    bloom0: rgba(ink, 0.42),
+    bloom1: rgba(ink, 0.16),
+    bloom2: rgba(ink, 0),
+    trail0: rgba(ink, 0),
+    trail1: rgba(ink, 0.1),
+    rail: rgba(ink, 0.28),
+    chip: rgba(th.schemBg),
+  };
+  const DARK: Pal = {
+    ink: rgba(lit),
+    ink2: rgba(lit, 0.85),
+    ink3: rgba(lit, 0.58),
+    faint: rgba(lit, 0.3),
+    cross: rgba(lit, 0.45),
+    hot: rgba(th.nightFg),
+    glow: rgba(bloom, 0.85),
+    bloom0: rgba(mix(lit, th.nightFg, 0.1), 0.75),
+    bloom1: rgba(bloom, 0.32),
+    bloom2: rgba(bloom, 0),
+    trail0: rgba(bloom, 0),
+    trail1: rgba(bloom, 0.16),
+    rail: rgba(bloom, 0.5),
+    chip: rgba(th.night),
+  };
+  return {
+    LIGHT,
+    DARK,
+    // The pointer's lamp over the dark sheets, from its centre out.
+    lamp: [rgba(bloom, 0.11), rgba(bloom, 0.045), rgba(bloom, 0)] as const,
+    // Photographs' line work (lineart.ts): the light sheets' ink on light; on
+    // dark the lit colour lifted toward white, so thin edges still read.
+    art: { light: ink, dark: mix(lit, th.nightFg, 0.44) },
+  };
+}
 
 const MIN: Record<Kind, [number, number]> = {
   section: [1, 1],
@@ -109,7 +162,7 @@ const RANK: Record<Kind, number> = {
 };
 
 const EXCLUDE =
-  ".xr-own, .lens-layer, [data-xray-skip], .cold-open, .cur, .plot-marks, body > nav, #nixe-menu";
+  ".xr-own, .lens-layer, [data-xray-skip], .cold-open, .cur, .plot-marks, body > nav, body > [data-theme] > nav, #nixe-menu";
 
 const pad = (n: number, l = 2) => String(Math.max(0, Math.round(n))).padStart(l, "0");
 const clamp01 = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
@@ -328,6 +381,7 @@ export function XrayOverlay({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const html = document.documentElement;
+    const { LIGHT, DARK, lamp, art } = palettes();
 
     // ── State ───────────────────────────────────────────────────────────
     let plates: Plate[] = [];
@@ -386,7 +440,7 @@ export function XrayOverlay({
     const collect = () => {
       const found = new Map<Element, Target>();
       plates = [];
-      navPill = document.querySelector<HTMLElement>("body > nav > div");
+      navPill = document.querySelector<HTMLElement>("body > nav > div, body > [data-theme] > nav > div");
       const main = document.querySelector("main");
       const plateEls = Array.from(document.querySelectorAll<HTMLElement>(".plate[data-tone]")).filter(
         (p) => p.getClientRects().length > 0 && !p.closest(EXCLUDE),
@@ -398,7 +452,7 @@ export function XrayOverlay({
       plateEls.forEach((p) => {
         const dark = p.dataset.tone === "ink" || p.dataset.tone === "night";
         const bg = getComputedStyle(p).backgroundColor;
-        const chip = bg && bg !== "rgba(0, 0, 0, 0)" ? bg : dark ? "#050A1C" : "#EDF1FC";
+        const chip = bg && bg !== "rgba(0, 0, 0, 0)" ? bg : dark ? DARK.chip : LIGHT.chip;
         const i = set.indexOf(p);
         const { name, named } = plateName(p, i === 0);
         const pl: Plate = {
@@ -430,7 +484,7 @@ export function XrayOverlay({
         if (found.has(el)) return;
         if (el.closest(EXCLUDE)) return;
         const pl = plateOf(el);
-        found.set(el, { el, kind, tag, dark: pl ? pl.dark : false, chip: pl ? pl.chip : "#EDF1FC" });
+        found.set(el, { el, kind, tag, dark: pl ? pl.dark : false, chip: pl ? pl.chip : LIGHT.chip });
       };
       plates.forEach((p) =>
         add(p.el, "section", (p.sheet ? `Sheet ${pad(p.sheet)} · ${p.name}` : p.name).toUpperCase()),
@@ -563,9 +617,9 @@ export function XrayOverlay({
       const rb = big ? 14 : 10;
       const g = ctx.createRadialGradient(x, y, 0, x, y, rb);
       const dark = pal === DARK;
-      g.addColorStop(0, dark ? "rgba(150, 172, 255, 0.75)" : "rgba(43, 75, 242, 0.42)");
-      g.addColorStop(0.35, dark ? "rgba(120, 146, 255, 0.32)" : "rgba(43, 75, 242, 0.16)");
-      g.addColorStop(1, "rgba(77, 107, 255, 0)");
+      g.addColorStop(0, pal.bloom0);
+      g.addColorStop(0.35, pal.bloom1);
+      g.addColorStop(1, pal.bloom2);
       ctx.globalAlpha = alpha;
       ctx.fillStyle = g;
       ctx.beginPath();
@@ -706,7 +760,7 @@ export function XrayOverlay({
     type Seg = { y0: number; y1: number; pal: Pal; chip: string };
     let segs: Seg[] = [];
     const toneAt = (y: number): Seg =>
-      segs.find((s) => y >= s.y0 && y < s.y1) ?? { y0: 0, y1: H, pal: LIGHT, chip: "#EDF1FC" };
+      segs.find((s) => y >= s.y0 && y < s.y1) ?? { y0: 0, y1: H, pal: LIGHT, chip: LIGHT.chip };
 
     /** A vertical line coloured per plate it crosses, with an optional gap. */
     const vline = (x: number, a: number, b: number, key: keyof Pal, gapA = -1, gapB = -1) => {
@@ -931,9 +985,9 @@ export function XrayOverlay({
           if (s.pal !== DARK || s.y1 < py - lampR || s.y0 > py + lampR) continue;
           if (!lit) {
             const g = ctx.createRadialGradient(px, py, 0, px, py, lampR);
-            g.addColorStop(0, "rgba(120, 146, 255, 0.11)");
-            g.addColorStop(0.45, "rgba(120, 146, 255, 0.045)");
-            g.addColorStop(1, "rgba(120, 146, 255, 0)");
+            g.addColorStop(0, lamp[0]);
+            g.addColorStop(0.45, lamp[1]);
+            g.addColorStop(1, lamp[2]);
             ctx.fillStyle = g;
             lit = true;
           }
@@ -1227,20 +1281,19 @@ export function XrayOverlay({
           const a = Math.max(y0, s.y0);
           const b = Math.min(y1, s.y1);
           if (b <= a) continue;
-          const dark = s.pal === DARK;
           const trail = ctx.createLinearGradient(x - 90, 0, x, 0);
-          trail.addColorStop(0, "rgba(77, 107, 255, 0)");
-          trail.addColorStop(1, dark ? "rgba(120, 146, 255, 0.16)" : "rgba(43, 75, 242, 0.1)");
+          trail.addColorStop(0, s.pal.trail0);
+          trail.addColorStop(1, s.pal.trail1);
           ctx.globalAlpha = fade;
           ctx.fillStyle = trail;
           ctx.fillRect(x - 90, a, 90, b - a);
           ctx.beginPath();
           ctx.moveTo(x, a);
           ctx.lineTo(x, b);
-          ctx.strokeStyle = dark ? "rgba(120, 146, 255, 0.5)" : "rgba(43, 75, 242, 0.28)";
+          ctx.strokeStyle = s.pal.rail;
           ctx.lineWidth = 6;
           ctx.stroke();
-          ctx.strokeStyle = dark ? "#EEF2FF" : s.pal.hot;
+          ctx.strokeStyle = s.pal.hot;
           ctx.lineWidth = 1.25;
           ctx.stroke();
           ctx.lineWidth = 1;
@@ -1515,14 +1568,15 @@ export function XrayOverlay({
           img.addEventListener(
             "load",
             () => {
-              if (alive) void drawImageAsLines(img, darkOf(img));
+              if (alive) void drawImageAsLines(img, darkOf(img) ? art.dark : art.light, darkOf(img));
             },
             { once: true },
           );
           step();
           return;
         }
-        void drawImageAsLines(img, darkOf(img)).finally(() => idle(step));
+        const dark = darkOf(img);
+        void drawImageAsLines(img, dark ? art.dark : art.light, dark).finally(() => idle(step));
       };
       step();
     };

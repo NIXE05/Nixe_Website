@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
@@ -21,6 +21,22 @@ export const metadata: Metadata = {
   },
 };
 
+/** The browser chrome takes this theme's paper (--th-paper, app/globals.css). */
+export const viewport: Viewport = { themeColor: "#F2F2F7" };
+
+/**
+ * Every Courtsy page, its privacy policy included, wears Courtsy's theme. The
+ * marker is the route's outermost element, a direct child of <body>, which is
+ * what `:root:has(> body > [data-theme="courtsy"])` (app/globals.css) looks for
+ * to swap the --th-* primitives on <html>: plates, the drawing layer, X-ray and
+ * the overlays portalled to <body> all take Courtsy's palette, so keep it
+ * outermost. `contents`, so it adds no box: the page's fixed nav and its
+ * plates lay out exactly as they did without it.
+ */
 export default function CourtsyLayout({ children }: { children: ReactNode }) {
-  return children;
+  return (
+    <div data-theme="courtsy" className="contents">
+      {children}
+    </div>
+  );
 }

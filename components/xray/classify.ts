@@ -47,8 +47,9 @@ const SKIP_TAGS = new Set([
 /**
  * Subtrees the pass never enters: our own UI, opt-outs, layers that only
  * exist as drawings already (lenses, drafting guides), the fixed site navs
- * (tinted as a whole in CSS, because they recolour themselves as they scroll),
- * and the global chrome.
+ * (tinted as a whole in CSS, because they recolour themselves as they scroll;
+ * a product page's sits inside its layout's data-theme wrapper), and the
+ * global chrome.
  */
 const SKIP_SUBTREE = [
   ".xr-own",
@@ -62,6 +63,7 @@ const SKIP_SUBTREE = [
   ".cur",
   ".plot-marks",
   "body > nav",
+  "body > [data-theme] > nav",
 ].join(",");
 
 const PLATEISH = /(^|\s)plate-(paper|bone|ink|night)(\s|$)/;
@@ -69,6 +71,15 @@ const PLATEISH = /(^|\s)plate-(paper|bone|ink|night)(\s|$)/;
 const seen = new WeakSet<Element>();
 
 type RGBA = { r: number; g: number; b: number; a: number };
+
+/**
+ * color(srgb …), as color-mix() results compute. A channel can arrive in
+ * exponent form or a hair outside 0–1 (X-ray's deepened ink, xray.css,
+ * computes Courtsy's zero red as 3.2e-7), so any float is accepted.
+ */
+const F = String.raw`(-?[\d.]+(?:e[-+]?\d+)?)`;
+const SRGB = new RegExp(String.raw`^color\(srgb\s+${F}\s+${F}\s+${F}(?:\s*\/\s*([\d.]+%?))?\s*\)$`, "i");
+const channel = (s: string) => Math.min(255, Math.max(0, parseFloat(s) * 255));
 
 function parseColor(v: string): RGBA | null {
   // Computed colours come back as rgb()/rgba(), or color(srgb …) for
@@ -78,10 +89,10 @@ function parseColor(v: string): RGBA | null {
     const a = m[4] === undefined ? 1 : m[4].endsWith("%") ? parseFloat(m[4]) / 100 : parseFloat(m[4]);
     return { r: +m[1], g: +m[2], b: +m[3], a };
   }
-  m = v.match(/^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+%?))?\s*\)$/i);
+  m = v.match(SRGB);
   if (m) {
     const a = m[4] === undefined ? 1 : m[4].endsWith("%") ? parseFloat(m[4]) / 100 : parseFloat(m[4]);
-    return { r: +m[1] * 255, g: +m[2] * 255, b: +m[3] * 255, a };
+    return { r: channel(m[1]), g: channel(m[2]), b: channel(m[3]), a };
   }
   return null;
 }
@@ -93,6 +104,13 @@ function parseHex(v: string): RGBA | null {
   const n = parseInt(m[1], 16);
   return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255, a: 1 };
 }
+
+/**
+ * A palette variable. --xr-ink, --xr-hot and --xr-bg are registered as
+ * <color> (xray.css), so they compute to rgb() or color(srgb …) whatever
+ * theme primitives they are mixed from; hex is still accepted.
+ */
+const paletteColor = (v: string): RGBA | null => parseColor(v.trim()) ?? parseHex(v);
 
 const near = (a: RGBA, b: RGBA, tol = 14) =>
   Math.abs(a.r - b.r) <= tol && Math.abs(a.g - b.g) <= tol && Math.abs(a.b - b.b) <= tol;
@@ -127,10 +145,11 @@ function classifyOne(el: HTMLElement): void {
   const cs = getComputedStyle(el);
   const tags: string[] = [];
 
-  // The palette this element sits on, as the X-ray CSS restates it per plate.
-  const ink = parseHex(cs.getPropertyValue("--xr-ink"));
-  const hot = parseHex(cs.getPropertyValue("--xr-hot"));
-  const sheet = parseHex(cs.getPropertyValue("--xr-bg"));
+  // The palette this element sits on, as the X-ray CSS restates it per plate
+  // (and per theme: on /clavis the "blueprint" is amber).
+  const ink = paletteColor(cs.getPropertyValue("--xr-ink"));
+  const hot = paletteColor(cs.getPropertyValue("--xr-hot"));
+  const sheet = paletteColor(cs.getPropertyValue("--xr-bg"));
   const inFamily = (c: RGBA) => (ink && near(c, ink)) || (hot && near(c, hot));
 
   // ── Fills ────────────────────────────────────────────────────────────────

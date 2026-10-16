@@ -17,56 +17,95 @@
    ───────────────────────────────────────────────────────────────────── */
 
 /* ─── Palette ────────────────────────────────────────────────────────
-   Light sheets (paper, bone, and anything outside a plate) are a pale
-   blueprint: blue ink on a cool sheet. Dark sheets (ink, night) are the
-   luminous blueprint the night set pieces use: pale blue on navy, with
-   the hottest lines near-white and glowing. */
+   Drawn in the page's theme (the --th-* primitives, globals.css): the
+   blueprint is blue on NIXE pages and the product's own colour on a
+   product's pages (amber on /clavis, teal on /pico, copper on /regia,
+   blue on /courtsy). Light sheets (paper, bone, and anything outside a
+   plate) are the drawing colour, deepened to no lighter than NIXE's
+   blue, on its pale ground. Dark sheets (ink, night) are the luminous
+   version the night set pieces use: the lit drawing colour on a deep
+   ground, the hottest lines near-white and glowing.
+
+   --xr-ink, --xr-hot and --xr-bg are registered as colours (below), so
+   the classifier reads them as resolved colours (rgb() or color(srgb …))
+   whatever they are mixed from. */
+@property --xr-ink { syntax: "<color>"; inherits: true; initial-value: #2B4BF2; }
+@property --xr-hot { syntax: "<color>"; inherits: true; initial-value: #1531C7; }
+@property --xr-bg { syntax: "<color>"; inherits: true; initial-value: #EDF1FC; }
+
 html.xray,
 html.xray .plate-paper,
 html.xray .plate-bone {
-  --xr-bg: #EDF1FC;
-  --xr-raise: #E2E8FA;
-  --xr-ink: #2B4BF2;
-  --xr-ink-2: rgba(43, 75, 242, 0.86);
-  --xr-ink-3: rgba(43, 75, 242, 0.64);
-  --xr-ink-4: rgba(43, 75, 242, 0.46);
-  --xr-hot: #1531C7;
+  --xr-bg: var(--th-schem-bg);
+  --xr-raise: color-mix(in srgb, var(--th-schem) 6%, var(--th-schem-bg));
+  /* The sheet's ink: the drawing colour, deepened where its labels need it
+     (see below). Everything drawn on a light sheet is mixed from it, so
+     the classifier recognises all of it as one family. The ladder keeps
+     the page's order of emphasis; its second step, which the sheet's body
+     copy and labels are drawn in, holds 4.5:1 on the bone sheet in every
+     theme. */
+  --xr-ink: var(--th-schem);
+  --xr-ink-2: color-mix(in srgb, var(--xr-ink) 92%, transparent);
+  --xr-ink-3: color-mix(in srgb, var(--xr-ink) 64%, transparent);
+  --xr-ink-4: color-mix(in srgb, var(--xr-ink) 46%, transparent);
+  --xr-hot: color-mix(in srgb, var(--xr-ink) 70%, var(--th-fg));
   /* Display type is inked deeper than the rest of the drawing, so the
      headline still leads the pale sheet the way it leads the page. */
-  --xr-type: #1D3BD8;
-  --xr-line: rgba(43, 75, 242, 0.5);
-  --xr-line-2: rgba(43, 75, 242, 0.28);
-  --xr-grid: rgba(43, 75, 242, 0.075);
-  --xr-grid-2: rgba(43, 75, 242, 0.2);
-  --xr-wm: rgba(43, 75, 242, 0.26);
+  --xr-type: color-mix(in srgb, var(--xr-ink) 80%, var(--th-fg));
+  --xr-line: color-mix(in srgb, var(--xr-ink) 50%, transparent);
+  --xr-line-2: color-mix(in srgb, var(--xr-ink) 28%, transparent);
+  --xr-grid: color-mix(in srgb, var(--xr-ink) 7.5%, transparent);
+  --xr-grid-2: color-mix(in srgb, var(--xr-ink) 20%, transparent);
+  --xr-wm: color-mix(in srgb, var(--xr-ink) 26%, transparent);
   --xr-glow: none;
 }
 html.xray .plate-bone {
-  --xr-bg: #E6EBF9;
-  --xr-raise: #DCE3F7;
+  --xr-bg: color-mix(in srgb, var(--th-schem) 4%, var(--th-schem-bg));
+  --xr-raise: color-mix(in srgb, var(--th-schem) 9%, var(--th-schem-bg));
+}
+/* The light sheets are inked no lighter than NIXE's blueprint blue. A
+   product's drawing colour is tuned to 4.5:1 at full strength, which left
+   its X-ray labels a step below NIXE's (Regia 3.4:1 against NIXE's 4.1 for
+   the same labels). Here it is scaled in linear light, which keeps its
+   hue, until its luminance is at most #2B4BF2's (0.1196), so every theme's
+   sheet reads at NIXE's contrast and NIXE's own ink is unchanged.
+   --xr-k is a fragment: its r, g and b are the channels of the colour it
+   is substituted into. The color-mix() hands the result back in sRGB,
+   which components/xray/classify.ts reads. lib/theme.ts deepen() is the
+   same sum for the canvas. Without relative colour the ink stays the
+   plain drawing colour, as above. */
+@supports (color: color(from red srgb-linear calc(r * min(1, 0.1196 / (0.2126 * r + 0.7152 * g + 0.0722 * b))) g b)) {
+  html.xray,
+  html.xray .plate-paper,
+  html.xray .plate-bone {
+    --xr-k: min(1, 0.1196 / (0.2126 * r + 0.7152 * g + 0.0722 * b));
+    --xr-ink: color-mix(in srgb, color(from var(--th-schem) srgb-linear calc(r * var(--xr-k)) calc(g * var(--xr-k)) calc(b * var(--xr-k))) 100%, transparent);
+  }
 }
 html.xray .plate-ink,
 html.xray .plate-night {
-  --xr-bg: #050A1C;
-  --xr-raise: #0A1433;
-  --xr-ink: #8EA2FF;
-  --xr-ink-2: rgba(142, 162, 255, 0.88);
-  --xr-ink-3: rgba(142, 162, 255, 0.66);
-  --xr-ink-4: rgba(142, 162, 255, 0.48);
-  --xr-hot: #EEF2FF;
-  --xr-type: #C7D2FF;
-  --xr-line: rgba(142, 162, 255, 0.52);
-  --xr-line-2: rgba(142, 162, 255, 0.28);
-  --xr-grid: rgba(142, 162, 255, 0.07);
-  --xr-grid-2: rgba(142, 162, 255, 0.16);
-  --xr-wm: rgba(142, 162, 255, 0.3);
-  --xr-glow: drop-shadow(0 0 5px rgba(120, 146, 255, 0.6));
+  --xr-bg: var(--th-night);
+  --xr-raise: var(--th-night-raise);
+  --xr-ink: var(--th-schem-lit);
+  --xr-ink-2: color-mix(in srgb, var(--th-schem-lit) 88%, transparent);
+  --xr-ink-3: color-mix(in srgb, var(--th-schem-lit) 66%, transparent);
+  --xr-ink-4: color-mix(in srgb, var(--th-schem-lit) 48%, transparent);
+  --xr-hot: var(--th-night-fg);
+  --xr-type: color-mix(in srgb, var(--th-night-fg) 60%, var(--th-schem-lit));
+  --xr-line: color-mix(in srgb, var(--th-schem-lit) 52%, transparent);
+  --xr-line-2: color-mix(in srgb, var(--th-schem-lit) 28%, transparent);
+  --xr-grid: color-mix(in srgb, var(--th-schem-lit) 7%, transparent);
+  --xr-grid-2: color-mix(in srgb, var(--th-schem-lit) 16%, transparent);
+  --xr-wm: color-mix(in srgb, var(--th-schem-lit) 30%, transparent);
+  /* The bloom: the lit colour leaning a fifth toward the deep one. */
+  --xr-bloom: color-mix(in srgb, var(--th-schem-lit) 80%, var(--th-schem));
+  --xr-glow: drop-shadow(0 0 5px color-mix(in srgb, var(--xr-bloom) 60%, transparent));
 }
 /* Ink plates sit a shade lighter than night ones, so the plate rhythm of
    the finished page survives in the drawing. */
 html.xray .plate-ink {
-  --xr-bg: #071030;
-  --xr-raise: #0D1940;
+  --xr-bg: var(--th-schem-bg-dark);
+  --xr-raise: color-mix(in srgb, var(--th-schem-lit) 6%, var(--th-schem-bg-dark));
 }
 
 /* ─── 1. Tone variables, restated ───────────────────────────────────── */
@@ -109,7 +148,7 @@ html.xray .plate {
 html.xray .plate-ink,
 html.xray .plate-night {
   /* Luminous: body copy carries a faint bloom on the dark sheets. */
-  text-shadow: 0 0 14px rgba(110, 138, 255, 0.28);
+  text-shadow: 0 0 14px color-mix(in srgb, var(--xr-bloom) 28%, transparent);
 }
 
 /* Switching: no transitions for the frame the class flips, so every
@@ -343,39 +382,50 @@ html.xray #hero canvas.absolute.inset-0 {
 
 /* The fixed site navs recolour themselves as they cross plates, so the
    classifier leaves them alone and the measuring loop publishes the tone
-   under the bar on <html> instead (data-xr-nav). */
-html.xray body > nav {
-  --xr-nav: #2B4BF2;
-  --xr-nav-line: rgba(43, 75, 242, 0.45);
-  --xr-nav-fill: rgba(237, 241, 252, 0.94);
+   under the bar on <html> instead (data-xr-nav). A product page's nav sits
+   one level down, inside its layout's data-theme wrapper (display:
+   contents, so it is still fixed to the viewport). */
+html.xray body > nav,
+html.xray body > [data-theme] > nav {
+  /* The light sheet's ink, which the bar inherits from <html>. */
+  --xr-nav: var(--xr-ink);
+  --xr-nav-line: color-mix(in srgb, var(--xr-ink) 45%, transparent);
+  --xr-nav-fill: color-mix(in srgb, var(--th-schem-bg) 94%, transparent);
 }
-html.xray[data-xr-nav="dark"] body > nav {
-  --xr-nav: #B4C2FF;
-  --xr-nav-line: rgba(142, 162, 255, 0.5);
-  --xr-nav-fill: rgba(5, 10, 28, 0.92);
+html.xray[data-xr-nav="dark"] body > nav,
+html.xray[data-xr-nav="dark"] body > [data-theme] > nav {
+  --xr-nav: color-mix(in srgb, var(--th-schem-lit) 55%, var(--th-night-fg));
+  --xr-nav-line: color-mix(in srgb, var(--th-schem-lit) 50%, transparent);
+  --xr-nav-fill: color-mix(in srgb, var(--th-night) 92%, transparent);
 }
 html.xray body > nav,
-html.xray body > nav * {
+html.xray body > nav *,
+html.xray body > [data-theme] > nav,
+html.xray body > [data-theme] > nav * {
   color: var(--xr-nav) !important;
   background-color: transparent !important;
   background-image: none !important;
   border-color: var(--xr-nav-line) !important;
   text-shadow: none !important;
 }
-html.xray body > nav :is(.h-px, .w-px) {
+html.xray body > nav :is(.h-px, .w-px),
+html.xray body > [data-theme] > nav :is(.h-px, .w-px) {
   background-color: var(--xr-nav-line) !important;
 }
-html.xray body > nav svg :is(path, line, rect, circle) {
+html.xray body > nav svg :is(path, line, rect, circle),
+html.xray body > [data-theme] > nav svg :is(path, line, rect, circle) {
   stroke: currentColor !important;
 }
-html.xray body > nav > div:first-child {
+html.xray body > nav > div:first-child,
+html.xray body > [data-theme] > nav > div:first-child {
   outline: 1px dashed var(--xr-nav-line);
   outline-offset: 2px;
 }
 /* Condensed, the pill keeps a ground (the loop sets data-xr-nav-fill when
    the real pill has one), so copy scrolling under the bar does not read
    through it. */
-html.xray[data-xr-nav-fill] body > nav > div:first-child {
+html.xray[data-xr-nav-fill] body > nav > div:first-child,
+html.xray[data-xr-nav-fill] body > [data-theme] > nav > div:first-child {
   background-color: var(--xr-nav-fill) !important;
 }
 
@@ -431,22 +481,30 @@ html[data-xr-vt]::view-transition-old(xr-ring) {
   fill: none;
   vector-effect: non-scaling-stroke;
 }
-/* The edge: a white-hot core inside saturated blue, so it reads as light on
-   the pale sheets as well as the dark ones. The two outer blooms scale with
-   the wave (no non-scaling stroke), so the glow grows as it travels instead
-   of smothering the first few frames. */
+/* The wave's colours: the drawing colour saturated toward its lit tone,
+   then lighter toward the edge (the radial band in XrayLayer reads these). */
+.xr-ring {
+  --xr-wave: color-mix(in srgb, var(--th-schem) 60%, var(--th-schem-lit));
+  --xr-wave-2: color-mix(in srgb, var(--th-schem) 40%, var(--th-schem-lit));
+  --xr-wave-lit: var(--th-schem-lit);
+  --xr-wave-hot: color-mix(in srgb, var(--th-schem-lit) 80%, var(--th-night-fg));
+}
+/* The edge: a white-hot core inside the saturated drawing colour, so it
+   reads as light on the pale sheets as well as the dark ones. The two outer
+   blooms scale with the wave (no non-scaling stroke), so the glow grows as
+   it travels instead of smothering the first few frames. */
 .xr-ring .xr-ring-b3 {
-  stroke: rgba(77, 107, 255, 0.1);
+  stroke: color-mix(in srgb, var(--xr-wave) 10%, transparent);
   stroke-width: 56px;
   vector-effect: none;
 }
 .xr-ring .xr-ring-b2 {
-  stroke: rgba(77, 107, 255, 0.2);
+  stroke: color-mix(in srgb, var(--xr-wave) 20%, transparent);
   stroke-width: 18px;
   vector-effect: none;
 }
 .xr-ring .xr-ring-b1 {
-  stroke: rgba(77, 107, 255, 0.72);
+  stroke: color-mix(in srgb, var(--xr-wave) 72%, transparent);
   stroke-width: 5px;
 }
 .xr-ring .xr-ring-core {
@@ -454,30 +512,30 @@ html[data-xr-vt]::view-transition-old(xr-ring) {
   stroke-width: 1.6px;
 }
 .xr-ring .xr-ring-bezel {
-  stroke: rgba(77, 107, 255, 0.85);
+  stroke: color-mix(in srgb, var(--xr-wave) 85%, transparent);
   stroke-width: 1px;
 }
 /* The compass: centre mark, radius dimension and its reading. */
 .xr-ring-hud .xr-ring-centre {
-  stroke: #4D6BFF;
+  stroke: var(--xr-wave);
   stroke-width: 1.5px;
 }
 .xr-ring-hud .xr-ring-arm {
-  stroke: rgba(77, 107, 255, 0.9);
+  stroke: color-mix(in srgb, var(--xr-wave) 90%, transparent);
   stroke-width: 1px;
   stroke-dasharray: 10 4 2 4;
 }
 .xr-ring-hud .xr-ring-arrow {
-  fill: #4D6BFF;
+  fill: var(--xr-wave);
   stroke: none;
 }
 .xr-ring-hud .xr-ring-chip {
-  fill: #050A1C;
-  stroke: rgba(142, 162, 255, 0.7);
+  fill: var(--th-night);
+  stroke: color-mix(in srgb, var(--th-schem-lit) 70%, transparent);
   stroke-width: 1px;
 }
 .xr-ring-hud .xr-ring-text {
-  fill: #EEF2FF;
+  fill: var(--th-night-fg);
   font-family: var(--font-jetbrains), ui-monospace, monospace;
   font-size: 10px;
   font-weight: 500;
@@ -500,12 +558,15 @@ html[data-xr-vt]::view-transition-old(xr-ring) {
    Fixed bottom-right on every page. Off, it is a mono pill with a
    crosshair. On, info cells grow out to its left and it reads as a
    drawing's title block: X-RAY · section · SHEET n/N · how to exit.
-   Its own luminous-blueprint ground, so it reads on any plate. */
+   Its own luminous ground (the theme's night, drawn in its lit colour),
+   so it reads on any plate. */
 .xr-dock {
-  --xr-d-bg: #050A1C;
-  --xr-d-line: rgba(142, 162, 255, 0.42);
-  --xr-d-ink: #8EA2FF;
-  --xr-d-hot: #EEF2FF;
+  --xr-d-bg: var(--th-night);
+  --xr-d-lit: var(--th-schem-lit);
+  --xr-d-line: color-mix(in srgb, var(--xr-d-lit) 42%, transparent);
+  --xr-d-ink: var(--xr-d-lit);
+  --xr-d-hot: var(--th-night-fg);
+  --xr-d-bloom: color-mix(in srgb, var(--th-schem-lit) 80%, var(--th-schem));
   position: fixed;
   right: max(16px, env(safe-area-inset-right));
   bottom: max(16px, env(safe-area-inset-bottom));
@@ -527,9 +588,9 @@ html[data-xr-vt]::view-transition-old(xr-ring) {
   white-space: nowrap;
   cursor: pointer;
   box-shadow:
-    0 0 0 4px rgba(142, 162, 255, 0.06),
-    0 10px 30px -10px rgba(5, 10, 28, 0.45),
-    0 0 22px -6px rgba(110, 138, 255, 0.45);
+    0 0 0 4px color-mix(in srgb, var(--xr-d-lit) 6%, transparent),
+    0 10px 30px -10px color-mix(in srgb, var(--xr-d-bg) 45%, transparent),
+    0 0 22px -6px color-mix(in srgb, var(--xr-d-bloom) 45%, transparent);
   opacity: 0;
   transform: translateY(8px);
   transition:
@@ -558,15 +619,15 @@ html[data-xr-vt]::view-transition-old(xr-ring) {
   pointer-events: none;
 }
 .xr-dock:hover {
-  border-color: rgba(142, 162, 255, 0.75);
+  border-color: color-mix(in srgb, var(--xr-d-lit) 75%, transparent);
 }
 .xr-dock:focus-visible {
-  outline: 1.5px solid #8EA2FF;
+  outline: 1.5px solid var(--xr-d-lit);
   outline-offset: 3px;
 }
 .xr-dock.is-on {
   border-radius: 2px;
-  border-color: rgba(142, 162, 255, 0.6);
+  border-color: color-mix(in srgb, var(--xr-d-lit) 60%, transparent);
 }
 
 .xr-cell {
@@ -587,18 +648,18 @@ html[data-xr-vt]::view-transition-old(xr-ring) {
   color: var(--xr-d-ink);
 }
 .xr-cell .xr-k {
-  color: rgba(142, 162, 255, 0.5);
+  color: color-mix(in srgb, var(--xr-d-lit) 50%, transparent);
 }
 .xr-cell .xr-v {
   color: var(--xr-d-hot);
-  text-shadow: 0 0 10px rgba(142, 162, 255, 0.55);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--xr-d-lit) 55%, transparent);
 }
 .xr-cross {
   flex: none;
   width: 14px;
   height: 14px;
   color: var(--xr-d-hot);
-  filter: drop-shadow(0 0 4px rgba(142, 162, 255, 0.7));
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--xr-d-lit) 70%, transparent));
   transition: transform 0.6s var(--ease-out);
 }
 /* The reticle turns a quarter as the pointer arrives: an instrument being
@@ -612,8 +673,8 @@ html[data-xr-vt]::view-transition-old(xr-ring) {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #EEF2FF;
-  box-shadow: 0 0 8px 1px rgba(142, 162, 255, 0.9);
+  background: var(--xr-d-hot);
+  box-shadow: 0 0 8px 1px color-mix(in srgb, var(--xr-d-lit) 90%, transparent);
   animation: xrLive 1.6s ease-in-out infinite;
 }
 @keyframes xrLive {
@@ -649,7 +710,7 @@ html[data-xr-vt]::view-transition-old(xr-ring) {
 }
 .xr-page {
   display: none;
-  color: rgba(142, 162, 255, 0.62);
+  color: color-mix(in srgb, var(--xr-d-lit) 62%, transparent);
   text-shadow: none;
 }
 @media (min-width: 1024px) {
@@ -721,7 +782,7 @@ html[data-xr-vt]::view-transition-old(xr-ring) {
   font-weight: 500;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #EEF2FF;
+  color: var(--th-night-fg);
 }
 @media (min-width: 768px) {
   .xr-hint {
@@ -734,9 +795,9 @@ html[data-xr-vt]::view-transition-old(xr-ring) {
   align-items: center;
   gap: 10px;
   padding: 9px 12px;
-  background: rgba(5, 10, 28, 0.94);
-  border: 1px solid rgba(142, 162, 255, 0.42);
-  box-shadow: 0 0 22px -6px rgba(110, 138, 255, 0.45);
+  background: color-mix(in srgb, var(--th-night) 94%, transparent);
+  border: 1px solid color-mix(in srgb, var(--th-schem-lit) 42%, transparent);
+  box-shadow: 0 0 22px -6px color-mix(in srgb, color-mix(in srgb, var(--th-schem-lit) 80%, var(--th-schem)) 45%, transparent);
   animation: xrHintIn 0.7s var(--ease-out) both;
 }
 .xr-hint-key {
@@ -745,17 +806,17 @@ html[data-xr-vt]::view-transition-old(xr-ring) {
   min-width: 18px;
   height: 18px;
   padding: 0 4px;
-  border: 1px solid rgba(142, 162, 255, 0.7);
+  border: 1px solid color-mix(in srgb, var(--th-schem-lit) 70%, transparent);
   border-bottom-width: 2px;
-  color: #EEF2FF;
+  color: var(--th-night-fg);
   letter-spacing: 0;
-  text-shadow: 0 0 8px rgba(142, 162, 255, 0.8);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--th-schem-lit) 80%, transparent);
 }
 .xr-hint-lead {
   width: 1px;
   height: 18px;
   margin-right: 34px;
-  background: linear-gradient(#8EA2FF, rgba(142, 162, 255, 0.2));
+  background: linear-gradient(var(--th-schem-lit), color-mix(in srgb, var(--th-schem-lit) 20%, transparent));
   transform-origin: top;
   animation: xrLead 0.5s var(--ease-out) 0.35s both;
 }
@@ -799,7 +860,7 @@ html[data-xr-vt]::view-transition-old(xr-ring) {
     width: 12px;
     height: 1px;
     margin: 0;
-    background: linear-gradient(90deg, rgba(142, 162, 255, 0.2), #8EA2FF);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--th-schem-lit) 20%, transparent), var(--th-schem-lit));
     transform-origin: left;
     animation-name: xrLeadX;
   }

@@ -5,6 +5,9 @@
 @import "./styles/services.css";
 @import "./styles/xray.css";
 
+/* Legacy utilities (text-nixe-ink, bg-nixe-paper, …), kept for the few
+   components that still use them. These warm values predate the theme:
+   plates and shared chrome read the --th-* primitives below, never these. */
 @theme {
   --color-nixe-paper:    #FAFAF7;
   --color-nixe-bone:     #F1F0EA;
@@ -27,15 +30,21 @@
     --ease-io:    cubic-bezier(0.25, 0, 0.25, 1);   /* crossfades only */
 
     /* The schematic register. The site has two layers everywhere: the
-       finished system in ink, and the drawing underneath it in blueprint blue.
-       Blue is reserved for that drawing: construction lines, dimensions, the
-       lens, the plotter head. Never a button, never body copy. These are the
-       paper values; plates restate them per tone. */
-    --schem:    #2B4BF2;
-    --schem-2:  rgba(43, 75, 242, 0.55);
-    --schem-3:  rgba(43, 75, 242, 0.24);
-    --schem-4:  rgba(43, 75, 242, 0.09);
-    --schem-bg: #F3F5FD;
+       finished system in ink, and the drawing underneath it in the theme's
+       drawing colour (blueprint blue on NIXE pages, the product's own colour
+       on a product's pages). That colour is reserved for the drawing:
+       construction lines, dimensions, the lens, the plotter head. Never a
+       button, never body copy. These are the light-ground values; plates
+       restate them per tone. */
+    --schem:    var(--th-schem);
+    --schem-2:  color-mix(in srgb, var(--th-schem) 55%, transparent);
+    --schem-3:  color-mix(in srgb, var(--th-schem) 24%, transparent);
+    --schem-4:  color-mix(in srgb, var(--th-schem) 9%, transparent);
+    --schem-bg: var(--th-schem-bg);
+    /* Card and pill shadows: tinted by the theme on light grounds, so a
+       shadow reads as depth in the same air as the paper, not as grey dirt.
+       Use at an alpha: color-mix(in srgb, var(--shadow-tint) 8%, transparent). */
+    --shadow-tint: var(--th-shadow);
   }
 
   *, *::before, *::after {
@@ -44,8 +53,8 @@
 
   body {
     font-family: var(--font-jakarta), system-ui, sans-serif;
-    background-color: #FAFAF7;
-    color: #0A0A0A;
+    background-color: var(--th-paper);
+    color: var(--th-fg);
     line-height: 1.6;
     /* `clip`, not `hidden` — `hidden` turns <body> into a scroll container and
        breaks `position: sticky` (the pinned Services section depends on it). */
@@ -58,9 +67,9 @@
     /* Positioned so Framer's useScroll can measure targets against the root
        container it defaults to; static <html> makes it warn on every load. */
     position: relative;
-    background-color: #FAFAF7;
+    background-color: var(--th-paper);
     scrollbar-width: thin;
-    scrollbar-color: rgba(10, 10, 10, 0.25) transparent;
+    scrollbar-color: color-mix(in srgb, var(--th-fg) 25%, transparent) transparent;
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior-y: none;
     /* The cold open hides overflow while it plays; reserving the gutter
@@ -70,15 +79,15 @@
 
   /* Ink-plate text selection — the paper inverts */
   ::selection {
-    background: #0A0A0A;
-    color: #F5F4EF;
+    background: var(--th-fg);
+    color: var(--th-paper);
   }
 
   /* Selection inverts again inside ink plates so it stays legible */
   .plate-ink ::selection,
   .plate-night ::selection {
-    background: #F5F4EF;
-    color: #0A0A0A;
+    background: var(--th-night-fg);
+    color: var(--th-ink);
   }
 
   :focus-visible {
@@ -102,13 +111,179 @@
 }
 
 /* ─────────────────────────────────────────────────────────────
-   PLATES — the tone system
+   THEME → TONES — the colour contract
 
-   Every section is an opaque "plate" that paints its own colour.
-   A plate publishes a small set of tone variables; everything
-   inside reads from them instead of hard-coding rgba(10,10,10,…),
-   so the same markup is legible on paper and on ink.
+   1. PRIMITIVES. A theme is a set of plain hex colours on :root,
+      the --th-* below. NIXE is the default. A route opts into a
+      product's theme by rendering
+        <div data-theme="clavis" className="contents">
+      around its pages (its layout.tsx does; /privacy pages nest
+      under it and inherit), and `:root:has(> body > [data-theme=…])`
+      swaps the primitives on <html> itself. Overlays portalled to
+      <body> (cursor, X-ray, plot marks, lightboxes, the mobile menu)
+      therefore follow the theme with no JS and no flash. The marker
+      must be a direct child of <body>, which a route layout's
+      outermost element is: the child combinators keep :has() from
+      searching the whole document on every DOM insertion (measured:
+      a bare descendant :has() made the style pass after each
+      insertion two to four times dearer). So never wrap the root
+      layout's {children}: in development the console says so if the
+      marker ends up anywhere else (lib/theme.ts checkThemeMarker).
+      Canvas code reads the primitives through lib/theme.ts at the
+      moment it draws, never once at mount: the root layout's
+      overlays outlive client-side navigation from one theme to
+      another.
+
+        --th-paper, --th-bone       light plate grounds
+        --th-raise, --th-raise-2    card surface on paper / on bone
+        --th-fg                     text on light
+        --th-night, -night-raise,   luminous set-piece ground, its
+          -night-fg                 raised surface, text on dark
+        --th-ink, --th-ink-raise    calm reading dark: Contact, the
+                                    footer, product dark plates
+        --th-schem                  drawing colour on light. At least
+                                    4.5:1 on paper, bone and schem-bg,
+                                    because small mono labels are
+                                    drawn in it: deepen the brand
+                                    colour rather than fail that
+        --th-schem-lit              drawing colour on dark (luminous)
+        --th-schem-bg, -bg-dark     X-ray and lens ground, light / dark
+        --th-shadow                 tint for card shadows
+        --th-accent                 product accent for rare UI
+                                    highlights (NIXE has none: = fg)
+
+   2. TONES. Every section is an opaque "plate" that paints its own
+      colour. A plate's tone (paper, bone, ink, night) derives the
+      variables its contents read (--tone-*, --dot, --schem*,
+      --shadow-tint) from the primitives, so the same markup is
+      legible on paper and on ink, in every theme. Never hard-code
+      a colour inside a plate. Alphas are mixed from a primitive on
+      fixed ladders: color-mix(in srgb, <primitive> N%, transparent).
+
+   3. THE DRAWING IS PER THEME. On NIXE pages the drawing layer is
+      blueprint blue. On a product's pages all of it (schematic
+      lines, the lens, X-ray, guides, drafted-headline outlines,
+      dimensions) is drawn in that product's colour: Clavis amber,
+      Pico teal, Regia copper, Courtsy blue. What has not changed:
+      the drawing colour is never a button and never body copy.
    ───────────────────────────────────────────────────────────── */
+
+/* NIXE · blueprint daylight. Cool drafting paper by day, navy by night,
+   so the light plates and the night set pieces read as one sheet. */
+:root {
+  --th-paper:         #F4F6FA;
+  --th-bone:          #E9EDF5;
+  --th-raise:         #FFFFFF;
+  --th-raise-2:       #F8FAFD;
+  --th-fg:            #0B1020;
+  --th-night:         #050A1C;
+  --th-night-raise:   #0B1230;
+  --th-night-fg:      #EEF2FF;
+  --th-ink:           #070C1D;
+  --th-ink-raise:     #0D1430;
+  --th-schem:         #2B4BF2;
+  --th-schem-lit:     #8EA2FF;
+  --th-schem-bg:      #EEF2FE;
+  --th-schem-bg-dark: #081032;
+  --th-shadow:        #18245A;
+  --th-accent:        #0B1020;
+}
+
+/* Clavis · the app's ivory ground and slate darks, drawn in amber. The
+   drawing on light is amber-700 a step deeper (#B45309 → #A94E08):
+   #B45309 measures 4.1:1 on bone, under what its labels need. */
+:root:has(> body > [data-theme="clavis"]) {
+  --th-paper:         #F5F3EF;
+  --th-bone:          #ECE8E1;
+  --th-raise:         #FFFFFF;
+  --th-raise-2:       #FAF8F5;
+  --th-fg:            #0C0A09;
+  --th-night:         #0B1120;
+  --th-night-raise:   #142036;
+  --th-night-fg:      #F5F3EF;
+  --th-ink:           #0F172A;
+  --th-ink-raise:     #1A2438;
+  --th-schem:         #A94E08;
+  --th-schem-lit:     #F59E0B;
+  --th-schem-bg:      #FBF3E4;
+  --th-schem-bg-dark: #0E1626;
+  --th-shadow:        #1E293B;
+  --th-accent:        #F59E0B;
+}
+
+/* Pico · Paper.swift's neutral canvas and true-black dark mode, drawn in
+   its teal accent. On light the teal is deepened (#1C8C9B → #177582):
+   the accent itself is 3.4:1 on bone. The text is Paper.swift's ink
+   (#222831) taken two steps deeper, same hue: every text step is a
+   fraction of it, and at #222831 the privacy policy's 62% small print
+   (app/_privacy/tokens.ts MUTED, which exists to hold 4.5:1) measured
+   4.1:1 on bone. #13171D holds it at 4.6:1 or better on paper, bone
+   and the policy's boxed notes. */
+:root:has(> body > [data-theme="pico"]) {
+  --th-paper:         #F3F3F4;
+  --th-bone:          #ECECEC;
+  --th-raise:         #FFFFFF;
+  --th-raise-2:       #F7F7F8;
+  --th-fg:            #13171D;
+  --th-night:         #000000;
+  --th-night-raise:   #1B2432;
+  --th-night-fg:      #ECEDEF;
+  --th-ink:           #000000;
+  --th-ink-raise:     #1B2432;
+  --th-schem:         #177582;
+  --th-schem-lit:     #57BECB;
+  --th-schem-bg:      #EAF6F7;
+  --th-schem-bg-dark: #03191C;
+  --th-shadow:        #1A1D22;
+  --th-accent:        #1C8C9B;
+}
+
+/* Regia · the venue app's cream paper and warm darks, drawn in copper.
+   On light the copper is deepened (#B5651D → #9C5719): the accent itself
+   is 3.9:1 on its own lens ground. That ground is the app's soft accent
+   (#F5E6D3) lifted to the lightness every other theme's drawing ground
+   shares: at the app's value the lens and the X-ray sheet read as a tan
+   card rather than paper, and their labels lost contrast. */
+:root:has(> body > [data-theme="regia"]) {
+  --th-paper:         #FAF8F3;
+  --th-bone:          #F3EEE4;
+  --th-raise:         #FFFFFF;
+  --th-raise-2:       #FDFBF7;
+  --th-fg:            #1A1A1A;
+  --th-night:         #161513;
+  --th-night-raise:   #211E1A;
+  --th-night-fg:      #F5F0E6;
+  --th-ink:           #161513;
+  --th-ink-raise:     #211E1A;
+  --th-schem:         #9C5719;
+  --th-schem-lit:     #D4844A;
+  --th-schem-bg:      #FAF1E6;
+  --th-schem-bg-dark: #1F1710;
+  --th-shadow:        #3A2A1A;
+  --th-accent:        #B5651D;
+}
+
+/* Courtsy · iOS grouped-background greys and a deep-court navy, drawn in
+   system blue. On light the blue is deepened (#007AFF → #0066D5): system
+   blue is 3.3:1 on bone. */
+:root:has(> body > [data-theme="courtsy"]) {
+  --th-paper:         #F2F2F7;
+  --th-bone:          #E9E9F0;
+  --th-raise:         #FFFFFF;
+  --th-raise-2:       #F7F7FA;
+  --th-fg:            #0B0B0F;
+  --th-night:         #04152E;
+  --th-night-raise:   #0B2242;
+  --th-night-fg:      #F2F5FA;
+  --th-ink:           #050B16;
+  --th-ink-raise:     #0E1A2E;
+  --th-schem:         #0066D5;
+  --th-schem-lit:     #3D9BFF;
+  --th-schem-bg:      #EAF3FF;
+  --th-schem-bg-dark: #031228;
+  --th-shadow:        #0B1E3F;
+  --th-accent:        #007AFF;
+}
 
 .plate {
   position: relative;
@@ -117,77 +292,144 @@
   color: var(--tone-fg);
 }
 
-.plate-paper {
-  --tone-bg:        #FAFAF7;
-  --tone-fg:        #0A0A0A;
-  --tone-fg-2:      rgba(10, 10, 10, 0.72);
-  --tone-fg-3:      rgba(10, 10, 10, 0.52);
-  --tone-fg-4:      rgba(10, 10, 10, 0.34);
-  --tone-line:      rgba(10, 10, 10, 0.13);
-  --tone-line-soft: rgba(10, 10, 10, 0.07);
-  --tone-fill:      rgba(10, 10, 10, 0.035);
-  --tone-raise:     #FFFFFF;
-  --dot:            rgba(10, 10, 10, 0.055);
-  --schem-bg:       #F3F5FD;
-}
-
+.plate-paper,
 .plate-bone {
-  --tone-bg:        #F1F0EA;
-  --tone-fg:        #0A0A0A;
-  --tone-fg-2:      rgba(10, 10, 10, 0.72);
-  --tone-fg-3:      rgba(10, 10, 10, 0.52);
-  --tone-fg-4:      rgba(10, 10, 10, 0.34);
-  --tone-line:      rgba(10, 10, 10, 0.13);
-  --tone-line-soft: rgba(10, 10, 10, 0.07);
-  --tone-fill:      rgba(10, 10, 10, 0.035);
-  --tone-raise:     #FAFAF7;
-  --dot:            rgba(10, 10, 10, 0.05);
-  --schem-bg:       #ECEEF7;
+  --tone-bg:        var(--th-paper);
+  --tone-fg:        var(--th-fg);
+  --tone-fg-2:      color-mix(in srgb, var(--th-fg) 72%, transparent);
+  --tone-fg-3:      color-mix(in srgb, var(--th-fg) 52%, transparent);
+  --tone-fg-4:      color-mix(in srgb, var(--th-fg) 34%, transparent);
+  --tone-line:      color-mix(in srgb, var(--th-fg) 13%, transparent);
+  --tone-line-soft: color-mix(in srgb, var(--th-fg) 7%, transparent);
+  --tone-fill:      color-mix(in srgb, var(--th-fg) 3.5%, transparent);
+  --tone-raise:     var(--th-raise);
+  --dot:            color-mix(in srgb, var(--th-fg) 5.5%, transparent);
+  --schem:          var(--th-schem);
+  --schem-2:        color-mix(in srgb, var(--th-schem) 55%, transparent);
+  --schem-3:        color-mix(in srgb, var(--th-schem) 24%, transparent);
+  --schem-4:        color-mix(in srgb, var(--th-schem) 9%, transparent);
+  --schem-bg:       var(--th-schem-bg);
+  --shadow-tint:    var(--th-shadow);
 }
 
+/* Bone is paper a shade down; its cards rise to raise-2 and its lens
+   ground leans into it, so a loupe never reads as a hole in the plate. */
+.plate-bone {
+  --tone-bg:        var(--th-bone);
+  --tone-raise:     var(--th-raise-2);
+  --dot:            color-mix(in srgb, var(--th-fg) 5%, transparent);
+  --schem-bg:       color-mix(in srgb, var(--th-schem-bg) 55%, var(--th-bone));
+}
+
+/* INK: the calm reading dark (Contact, the footer, a product's dark
+   plates). Text is the night's pale; the drawing becomes a true
+   blueprint, luminous lines on its own deep ground. */
 .plate-ink {
-  --tone-bg:        #0A0A0A;
-  --tone-fg:        #F5F4EF;
-  --tone-fg-2:      rgba(245, 244, 239, 0.70);
-  --tone-fg-3:      rgba(245, 244, 239, 0.46);
-  --tone-fg-4:      rgba(245, 244, 239, 0.30);
-  --tone-line:      rgba(245, 244, 239, 0.17);
-  --tone-line-soft: rgba(245, 244, 239, 0.09);
-  --tone-fill:      rgba(245, 244, 239, 0.05);
-  --tone-raise:     #141414;
-  --dot:            rgba(245, 244, 239, 0.07);
-  /* On ink the drawing becomes a true blueprint: pale lines on deep navy. */
-  --schem:          #8EA2FF;
-  --schem-2:        rgba(142, 162, 255, 0.6);
-  --schem-3:        rgba(142, 162, 255, 0.28);
-  --schem-4:        rgba(142, 162, 255, 0.11);
-  --schem-bg:       #0A1030;
+  --tone-bg:        var(--th-ink);
+  --tone-fg:        var(--th-night-fg);
+  --tone-fg-2:      color-mix(in srgb, var(--th-night-fg) 70%, transparent);
+  --tone-fg-3:      color-mix(in srgb, var(--th-night-fg) 46%, transparent);
+  --tone-fg-4:      color-mix(in srgb, var(--th-night-fg) 30%, transparent);
+  --tone-line:      color-mix(in srgb, var(--th-night-fg) 17%, transparent);
+  --tone-line-soft: color-mix(in srgb, var(--th-night-fg) 9%, transparent);
+  --tone-fill:      color-mix(in srgb, var(--th-night-fg) 5%, transparent);
+  --tone-raise:     var(--th-ink-raise);
+  --dot:            color-mix(in srgb, var(--th-night-fg) 7%, transparent);
+  --schem:          var(--th-schem-lit);
+  --schem-2:        color-mix(in srgb, var(--th-schem-lit) 60%, transparent);
+  --schem-3:        color-mix(in srgb, var(--th-schem-lit) 28%, transparent);
+  --schem-4:        color-mix(in srgb, var(--th-schem-lit) 11%, transparent);
+  --schem-bg:       var(--th-schem-bg-dark);
+  /* A shadow has to be darker than the ground it falls on. */
+  --shadow-tint:    #000000;
   color-scheme: dark;
 }
 
 /* NIGHT: the luminous blueprint, for the cinematic set pieces (the cold
-   open, the hero, Services). Deep navy rather than ink, and the drawing
-   layer glows. Reading plates stay on paper/bone; ink stays for Contact
-   and the footer. */
+   open, the hero, Services). Deeper than ink, its lines drawn from the
+   lit drawing colour rather than from the text, so the whole plate
+   glows. Reading plates stay on paper/bone; ink stays for Contact and
+   the footer. */
 .plate-night {
-  --tone-bg:        #050A1C;
-  --tone-fg:        #EEF2FF;
-  --tone-fg-2:      rgba(238, 242, 255, 0.74);
-  --tone-fg-3:      rgba(238, 242, 255, 0.50);
-  --tone-fg-4:      rgba(238, 242, 255, 0.32);
-  --tone-line:      rgba(142, 162, 255, 0.24);
-  --tone-line-soft: rgba(142, 162, 255, 0.12);
-  --tone-fill:      rgba(142, 162, 255, 0.06);
-  --tone-raise:     #0B1230;
-  --dot:            rgba(142, 162, 255, 0.12);
-  --schem:          #8EA2FF;
-  --schem-2:        rgba(142, 162, 255, 0.62);
-  --schem-3:        rgba(142, 162, 255, 0.30);
-  --schem-4:        rgba(142, 162, 255, 0.12);
-  --schem-bg:       #081032;
+  --tone-bg:        var(--th-night);
+  --tone-fg:        var(--th-night-fg);
+  --tone-fg-2:      color-mix(in srgb, var(--th-night-fg) 74%, transparent);
+  --tone-fg-3:      color-mix(in srgb, var(--th-night-fg) 50%, transparent);
+  --tone-fg-4:      color-mix(in srgb, var(--th-night-fg) 32%, transparent);
+  --tone-line:      color-mix(in srgb, var(--th-schem-lit) 24%, transparent);
+  --tone-line-soft: color-mix(in srgb, var(--th-schem-lit) 12%, transparent);
+  --tone-fill:      color-mix(in srgb, var(--th-schem-lit) 6%, transparent);
+  --tone-raise:     var(--th-night-raise);
+  --dot:            color-mix(in srgb, var(--th-schem-lit) 12%, transparent);
+  --schem:          var(--th-schem-lit);
+  --schem-2:        color-mix(in srgb, var(--th-schem-lit) 62%, transparent);
+  --schem-3:        color-mix(in srgb, var(--th-schem-lit) 30%, transparent);
+  --schem-4:        color-mix(in srgb, var(--th-schem-lit) 12%, transparent);
+  --schem-bg:       var(--th-schem-bg-dark);
+  --shadow-tint:    #000000;
   /* Glow for luminous lines: filter: drop-shadow(var(--glow)). */
-  --glow:           0 0 6px rgba(120, 146, 255, 0.55);
+  --glow:           0 0 6px color-mix(in srgb, var(--th-schem-lit) 55%, transparent);
   color-scheme: dark;
+}
+
+/* Without color-mix() (Safari before 16.2, so iOS 15; Chrome before 111;
+   Firefox before 113) every mixed step above is invalid when computed:
+   text steps would inherit full-strength ink and every hairline would
+   fall back to currentColor. Those browsers get NIXE's steps as plain
+   rgba instead, on every route (on a product page that makes the text
+   NIXE's near-black rather than the product's: a shade, not a break).
+   Keep these in step with NIXE's primitives and the ladders above. */
+@supports not (color: color-mix(in srgb, red 50%, red)) {
+  :root {
+    --schem-2: rgba(43, 75, 242, 0.55);
+    --schem-3: rgba(43, 75, 242, 0.24);
+    --schem-4: rgba(43, 75, 242, 0.09);
+  }
+  html {
+    scrollbar-color: rgba(11, 16, 32, 0.25) transparent;
+  }
+  .plate-paper,
+  .plate-bone {
+    --tone-fg-2:      rgba(11, 16, 32, 0.72);
+    --tone-fg-3:      rgba(11, 16, 32, 0.52);
+    --tone-fg-4:      rgba(11, 16, 32, 0.34);
+    --tone-line:      rgba(11, 16, 32, 0.13);
+    --tone-line-soft: rgba(11, 16, 32, 0.07);
+    --tone-fill:      rgba(11, 16, 32, 0.035);
+    --dot:            rgba(11, 16, 32, 0.055);
+    --schem-2:        rgba(43, 75, 242, 0.55);
+    --schem-3:        rgba(43, 75, 242, 0.24);
+    --schem-4:        rgba(43, 75, 242, 0.09);
+  }
+  .plate-bone {
+    --dot:            rgba(11, 16, 32, 0.05);
+    --schem-bg:       #ECF0FA;
+  }
+  .plate-ink {
+    --tone-fg-2:      rgba(238, 242, 255, 0.70);
+    --tone-fg-3:      rgba(238, 242, 255, 0.46);
+    --tone-fg-4:      rgba(238, 242, 255, 0.30);
+    --tone-line:      rgba(238, 242, 255, 0.17);
+    --tone-line-soft: rgba(238, 242, 255, 0.09);
+    --tone-fill:      rgba(238, 242, 255, 0.05);
+    --dot:            rgba(238, 242, 255, 0.07);
+    --schem-2:        rgba(142, 162, 255, 0.60);
+    --schem-3:        rgba(142, 162, 255, 0.28);
+    --schem-4:        rgba(142, 162, 255, 0.11);
+  }
+  .plate-night {
+    --tone-fg-2:      rgba(238, 242, 255, 0.74);
+    --tone-fg-3:      rgba(238, 242, 255, 0.50);
+    --tone-fg-4:      rgba(238, 242, 255, 0.32);
+    --tone-line:      rgba(142, 162, 255, 0.24);
+    --tone-line-soft: rgba(142, 162, 255, 0.12);
+    --tone-fill:      rgba(142, 162, 255, 0.06);
+    --dot:            rgba(142, 162, 255, 0.12);
+    --schem-2:        rgba(142, 162, 255, 0.62);
+    --schem-3:        rgba(142, 162, 255, 0.30);
+    --schem-4:        rgba(142, 162, 255, 0.12);
+    --glow:           0 0 6px rgba(142, 162, 255, 0.55);
+  }
 }
 
 /* Autofill follows the plate it sits in rather than assuming paper */
@@ -203,7 +445,7 @@
 .blueprint-dot {
   background-image: radial-gradient(
     circle,
-    var(--dot, rgba(10, 10, 10, 0.055)) 1px,
+    var(--dot, color-mix(in srgb, var(--th-fg) 5.5%, transparent)) 1px,
     transparent 1px
   );
   background-size: 32px 32px;
@@ -520,7 +762,7 @@ body::after {
   inset: 0;
   pointer-events: none;
   user-select: none;
-  color: var(--tone-bg, #FAFAF7);
+  color: var(--tone-bg, var(--th-paper));
   -webkit-text-stroke: 1px var(--schem);
   background-image: repeating-linear-gradient(180deg,
     transparent 0 var(--g-cap),
@@ -577,8 +819,8 @@ body::after {
   transition: opacity 0.45s var(--ease-io), visibility 0s linear 0.45s;
   box-shadow:
     0 0 0 1px var(--schem-2),
-    0 22px 60px -18px rgba(10, 10, 10, 0.32),
-    inset 0 0 40px rgba(43, 75, 242, 0.06);
+    0 22px 60px -18px color-mix(in srgb, var(--shadow-tint) 32%, transparent),
+    inset 0 0 40px color-mix(in srgb, var(--schem) 6%, transparent);
 }
 .lens.is-on {
   opacity: 1;
@@ -735,15 +977,16 @@ body::after {
 .cur.is-hidden > *,
 .cur.is-away > * { opacity: 0 !important; }
 
-/* Over night plates: no blend, pearl with a blueprint glow. */
-.cur.is-night { color: #EEF2FF; }
+/* Over night plates: no blend (difference-white over navy reads pale
+   yellow), the night's own pale with a glow in the lit drawing colour. */
+.cur.is-night { color: var(--th-night-fg); }
 .cur.is-night > * {
   mix-blend-mode: normal;
-  filter: drop-shadow(0 0 4px rgba(142, 162, 255, 0.75));
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--th-schem-lit) 75%, transparent));
 }
-.cur.is-night .cur-dot { background: #EEF2FF; }
-.cur.is-night .cur-corner { border-color: #EEF2FF; }
-.cur.is-night .cur-label { border-color: #EEF2FF; }
+.cur.is-night .cur-dot { background: var(--th-night-fg); }
+.cur.is-night .cur-corner { border-color: var(--th-night-fg); }
+.cur.is-night .cur-label { border-color: var(--th-night-fg); }
 
 /* Plot marks: a registration tick wherever you click. */
 .plot-marks {

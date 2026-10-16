@@ -1,10 +1,13 @@
 /**
  * Photographs and screenshots, drawn as their own line work.
  *
- * Each <img> is redrawn once as Sobel edges in blueprint ink (with a bloom
- * on the dark sheets), cached as a blob URL, and shown in place of the photo
- * through CSS `content: url()` on the same element, so object-fit, the box and
- * the layout are untouched.
+ * Each <img> is redrawn once as Sobel edges in the drawing's ink (with a
+ * bloom on the dark sheets), cached as a blob URL, and shown in place of the
+ * photo through CSS `content: url()` on the same element, so object-fit, the
+ * box and the layout are untouched. The ink is the page theme's drawing
+ * colour, passed in by the caller at the time it draws (XrayOverlay reads it
+ * through lib/theme.ts), so /clavis draws its screenshots in amber and the
+ * homepage in blue.
  *
  * Why not a live SVG filter (the obvious way)? It was built that way first.
  * Chrome rebuilds an SVG filter's graph on every hit test and pre-paint walk
@@ -16,13 +19,12 @@
  *
  * The edge pass runs in a small inline worker (main-thread fallback), the
  * resize and PNG encode are the browser's. Results are cached per source,
- * size and sheet for the session, so a second X-ray is instant.
+ * size, sheet and ink for the session, so a second X-ray is instant and a
+ * theme change can never reuse another theme's drawing.
  */
 
-type RGB = [number, number, number];
+import type { RGB } from "@/lib/theme";
 
-const LIGHT: RGB = [43, 75, 242];
-const DARK: RGB = [184, 196, 255];
 const GAIN = 2.4;
 const CUT = 0.1;
 /**
@@ -137,10 +139,11 @@ function displayScale(img: HTMLImageElement, w: number, h: number): number {
 }
 
 /**
- * The line art for an image as it is shown right now, or null when it cannot
- * be made (not loaded, zero size, a tainted canvas).
+ * The line art for an image as it is shown right now, in `ink`, or null when
+ * it cannot be made (not loaded, zero size, a tainted canvas). `dark` adds the
+ * bloom the dark sheets carry.
  */
-export function lineArt(img: HTMLImageElement, dark: boolean): Promise<string | null> {
+export function lineArt(img: HTMLImageElement, ink: RGB, dark: boolean): Promise<string | null> {
   if (!img.complete || !img.naturalWidth || !img.naturalHeight) return Promise.resolve(null);
   const box = img.getBoundingClientRect();
   if (box.width < 4 || box.height < 4) return Promise.resolve(null);
@@ -159,7 +162,7 @@ export function lineArt(img: HTMLImageElement, dark: boolean): Promise<string | 
   // Bitmap pixels per device pixel on screen: the bloom is sized in device
   // pixels, so it scales with this.
   const k = Math.max(1, s / Math.max(shown, 1e-3));
-  const key = `${img.currentSrc || img.src}|${dark ? "d" : "l"}|${W}x${H}`;
+  const key = `${img.currentSrc || img.src}|${ink.join(",")}|${dark ? "d" : "l"}|${W}x${H}`;
   const hit = cache.get(key);
   if (hit) return hit;
 
@@ -173,7 +176,7 @@ export function lineArt(img: HTMLImageElement, dark: boolean): Promise<string | 
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(img, 0, 0, W, H);
       const src = ctx.getImageData(0, 0, W, H);
-      const out = await edges(src.data.buffer, W, H, dark ? DARK : LIGHT);
+      const out = await edges(src.data.buffer, W, H, ink);
       ctx.clearRect(0, 0, W, H);
       ctx.putImageData(new ImageData(new Uint8ClampedArray(out), W, H), 0, 0);
 
@@ -202,11 +205,11 @@ export function lineArt(img: HTMLImageElement, dark: boolean): Promise<string | 
   return job;
 }
 
-/** Apply line art to one image (idempotent per source and size). */
-export async function drawImageAsLines(img: HTMLImageElement, dark: boolean): Promise<void> {
-  const want = `${img.currentSrc || img.src}|${dark ? "d" : "l"}`;
+/** Apply line art to one image (idempotent per source, ink and sheet). */
+export async function drawImageAsLines(img: HTMLImageElement, ink: RGB, dark: boolean): Promise<void> {
+  const want = `${img.currentSrc || img.src}|${ink.join(",")}|${dark ? "d" : "l"}`;
   if (img.dataset.xrArt === want) return;
-  const url = await lineArt(img, dark);
+  const url = await lineArt(img, ink, dark);
   if (!url || !img.isConnected) return;
   img.style.setProperty("--xr-art", `url("${url}")`);
   img.dataset.xrArt = want;
