@@ -21,6 +21,17 @@
  *     net, drawn between the singles sidelines; centre serviceline halfway
  *     between them; a centre mark 10 cm long inside each baseline; centre
  *     serviceline and centre mark 5 cm wide, other lines 2.5-5 cm.
+ *   ITF Rules of Tennis 2026, Appendix X, "Suggestions on how to mark out a
+ *     court": first the net, a straight line 12.80 m long; from its centre X
+ *     mark a, b at 4.11 m (the inner sidelines), A, B at 5.48 m (the outer
+ *     sidelines) and N, N at 6.40 m (the net posts). Peg two tapes at A and
+ *     B; on one take 16.18 m (the diagonal of the half-court), on the other
+ *     11.89 m (the sideline), and pull both taut: they meet at C, a corner.
+ *     Reverse them for D. Check CD, the baseline, at 10.97 m. Identical
+ *     procedure the other side of the net completes the court.
+ *   The diagonals are each body's own check that a court is square: BWF
+ *     Diagram A, "Diagonal length of full court = 14.723m"; World Squash 4.01,
+ *     "Diagonals: 11665mm".
  *   World Squash, Specifications for Squash Courts, Appendix 1 (singles):
  *     9750 x 6400 mm between playing surfaces, diagonal 11665 mm; lower edge
  *     of the front wall line 4570 mm, of the service line 1780 mm, of the
@@ -72,6 +83,10 @@ export const TEN = {
   postOut: 0.914,
   postH: 1.07,
   netCentre: 0.914,
+  /** Appendix X: the net line, post to post, and the two tapes. */
+  netLine: 12.8,
+  tapeDiag: 16.18,
+  tapeSide: 11.89,
 } as const;
 
 /* ─── Squash (World Squash, singles) ─── */

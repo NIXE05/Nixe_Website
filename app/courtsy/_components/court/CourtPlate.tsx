@@ -231,6 +231,15 @@ function Stage({ trackRef, pressed }: { trackRef: RefObject<HTMLDivElement | nul
       F.t = h.t;
       F.u = u;
       F.B = S.B;
+      // Development only: pin the beat and the builds to review one frame of
+      // the drawing (window.__court = { u, B }), as heroDrawing's __heroCam.
+      if (process.env.NODE_ENV !== "production") {
+        const o = (window as unknown as { __court?: { u: number; B: number[] } }).__court;
+        if (o) {
+          F.u = o.u;
+          F.B = o.B;
+        }
+      }
       F.x0 = R.x0;
       F.x1 = R.x1;
       F.y0 = R.y0;

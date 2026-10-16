@@ -313,6 +313,54 @@ export class Painter {
     return partial;
   }
 
+  /**
+   * Stroke the part of a projected polyline between parameters `t0` and `t1`
+   * (0..1 along its vertices). The ink that follows a plotted outline is the
+   * range [0, ink]; the outline still ahead of it is [ink, t]. Returns the
+   * end point in `tip` when the range stops short of the end.
+   */
+  polyRange(
+    buf: Float32Array,
+    n: number,
+    t0: number,
+    t1: number,
+    a: number,
+    width = 1.2,
+    hot = false,
+    glow = 1,
+    tip?: Float32Array,
+  ): boolean {
+    if (n < 2 || t1 <= t0 || t1 <= 0) return false;
+    const f0 = Math.max(0, t0) * (n - 1);
+    const f1 = Math.min(1, t1) * (n - 1);
+    const i0 = Math.floor(f0);
+    const i1 = Math.floor(f1);
+    this.open(glow > 0);
+    {
+      const r = f0 - i0;
+      const o = i0 * 3;
+      const x = i0 < n - 1 ? buf[o] + (buf[o + 3] - buf[o]) * r : buf[o];
+      const y = i0 < n - 1 ? buf[o + 1] + (buf[o + 4] - buf[o + 1]) * r : buf[o + 1];
+      this.mv(x, y);
+    }
+    for (let i = i0 + 1; i <= i1; i++) this.ln(buf[i * 3], buf[i * 3 + 1]);
+    let partial = false;
+    if (i1 < n - 1) {
+      const r = f1 - i1;
+      const o = i1 * 3;
+      const x = buf[o] + (buf[o + 3] - buf[o]) * r;
+      const y = buf[o + 1] + (buf[o + 4] - buf[o + 1]) * r;
+      this.ln(x, y);
+      if (tip) {
+        tip[0] = x;
+        tip[1] = y;
+      }
+      partial = true;
+    }
+    this.stroke(a, width, hot, glow);
+    return partial;
+  }
+
   line(x1: number, y1: number, x2: number, y2: number, a: number, width = 1, hot = false, glow = 1): void {
     this.open(glow > 0);
     this.mv(x1, y1);
@@ -345,7 +393,10 @@ export class Painter {
     this.stroke(a, width, hot, glow);
   }
 
-  dot(x: number, y: number, r: number, a: number, hot = true): void {
+  /** A lit dot. `halo` is the bloom's reach beyond the dot (px, drawn on the
+   *  quarter-resolution glow canvas): 7 for a plotter's nib, small for an
+   *  anchor that must not read as a light. */
+  dot(x: number, y: number, r: number, a: number, hot = true, halo = 7): void {
     const A = a * this.alpha;
     if (A <= 0.003) return;
     const c = this.c;
@@ -354,11 +405,12 @@ export class Painter {
     c.beginPath();
     c.arc(x, y, r, 0, Math.PI * 2);
     c.fill();
+    if (halo <= 0) return;
     const g = this.g;
-    g.globalAlpha = Math.min(1, A * 0.9);
+    g.globalAlpha = Math.min(1, A * (halo >= 7 ? 0.9 : 0.5));
     g.fillStyle = hot ? this.pal.glowHot : this.pal.glowCool;
     g.beginPath();
-    g.arc(x, y, r + 7, 0, Math.PI * 2);
+    g.arc(x, y, r + halo, 0, Math.PI * 2);
     g.fill();
   }
 

@@ -1,10 +1,12 @@
 /**
  * Drawing primitives for the courts: plotted polylines with a plotter head at
- * the tip, dimensions that draw themselves out from the centre, callouts led
- * out to a label column, the floor's metre grid, the nets and the squash
- * walls. Immediate mode and allocation-free per frame (scratch buffers below),
- * so a frame is a pure function of its inputs and the scroll can scrub it
- * both ways.
+ * the tip and the ink following it, construction runs, dimensions that draw
+ * themselves out from the centre, callouts led out to a label column, the
+ * floor's metre grid, the nets and the squash walls. Immediate mode and
+ * allocation-free per frame (scratch buffers below), so a frame is a pure
+ * function of its inputs and the scroll can scrub it both ways.
+ *
+ * Sources: spec.ts and geometry.ts (every number drawn here).
  */
 
 import { clamp01, easeOut, lerp, seg, smooth, type View } from "@/components/services/scene/engine";
@@ -64,6 +66,116 @@ export function plotAll(p: Painter, view: View, lines: Line[], b: number, ink: I
     if (plot(p, view, L, t, k)) busy = true;
   }
   return busy;
+}
+
+/**
+ * A line plotted and then painted, the site's draft in a court's terms: the
+ * plotter head runs the line in the drawing colour (the outline, thin), and
+ * the paint follows behind it in the night's white (the ink, at the line's
+ * own weight, with its bloom). `t` is how far the outline has run and `ti`
+ * how far the ink has followed (ti ≤ t). Returns true while the head is out.
+ */
+export function plotInked(p: Painter, view: View, line: Line, t: number, ti: number, a: number, glow: number, lift = 0): boolean {
+  if (t <= 0 || a <= 0.003) return false;
+  const n = Math.min(line.n, MAXP);
+  for (let i = 0; i < n; i++) {
+    W[i * 3] = line.pts[i * 3];
+    W[i * 3 + 1] = line.pts[i * 3 + 1] + lift;
+    W[i * 3 + 2] = line.pts[i * 3 + 2];
+  }
+  view.project(W, n, S);
+  const inked = Math.min(ti, t);
+  if (inked > 0) p.polyRange(S, n, 0, inked, a, line.w, true, glow);
+  let mid = false;
+  if (t > inked + 1e-4) {
+    // The outline still ahead of the paint: luminous blue, a hairline.
+    mid = p.polyRange(S, n, inked, t, Math.min(1, a * 1.05), 1, false, 0.7, TIP);
+    if (mid) p.head(TIP[0], TIP[1], Math.min(1, a * 1.1));
+  }
+  return mid;
+}
+
+/** A court's lines against its build `b`: each line outlined in its own
+ *  window and inked `lag` behind it. `fade` (per line, optional) scales a
+ *  line's strength, for the singles court lit inside the doubles one. */
+export function plotAllInked(
+  p: Painter,
+  view: View,
+  lines: Line[],
+  b: number,
+  lag: number,
+  a: number,
+  glow: number,
+  fade?: (i: number) => number,
+): boolean {
+  let busy = false;
+  for (let i = 0; i < lines.length; i++) {
+    const L = lines[i];
+    const t = seg(b, L.s, L.e);
+    if (t <= 0) continue;
+    const ti = seg(b, L.s + lag, L.e + lag);
+    const k = fade ? fade(i) : 1;
+    if (k <= 0.003) continue;
+    if (plotInked(p, view, L, t, ti, a * k, glow * k)) busy = true;
+  }
+  return busy;
+}
+
+/** Construction: setting-out runs, dashed and in the drawing colour, then
+ *  left faint until `a` takes them away. `pen` says which runs carry the
+ *  plotter head while they are drawn (a tape pulled taut simply appears; the
+ *  swing of its end is what the pen follows). */
+export function construct(p: Painter, view: View, lines: Line[], b: number, a: number, pen?: (i: number) => boolean): boolean {
+  if (a <= 0.01) return false;
+  let busy = false;
+  p.dash([5, 5]);
+  for (let i = 0; i < lines.length; i++) {
+    const L = lines[i];
+    const t = seg(b, L.s, L.e);
+    if (t <= 0) continue;
+    if (plot(p, view, L, t, { a: 0.62 * a, hot: false, glow: 0.35, heads: false })) {
+      busy = true;
+      if (!pen || pen(i)) p.head(TIP[0], TIP[1], 0.8 * a);
+    }
+  }
+  p.dash(null);
+  return busy;
+}
+
+/** A registration mark where a construction finds a point: a ring and its
+ *  crosshair, struck in once (q 0..1) and left at `a`. */
+export function regMark(p: Painter, x: number, y: number, q: number, a: number): void {
+  if (q <= 0 || a <= 0.01) return;
+  const k = easeOut(clamp01(q * 1.4));
+  const r = 5 + 9 * (1 - k);
+  p.circle(x, y, r, (0.9 - 0.4 * k) * a, 1, true, 0.6);
+  const arm = 9;
+  p.open(false);
+  p.mv(x - arm, y);
+  p.ln(x - 3, y);
+  p.mv(x + 3, y);
+  p.ln(x + arm, y);
+  p.mv(x, y - arm);
+  p.ln(x, y - 3);
+  p.mv(x, y + 3);
+  p.ln(x, y + arm);
+  p.stroke(0.85 * a, 1, true, 0);
+}
+
+/** A court's surface on the floor, lit from inside: the finished court. */
+export function floorFill(p: Painter, view: View, hx: number, hz: number, a: number, glow = 0.3, x0 = 0): void {
+  if (a <= 0.003) return;
+  p.open(true);
+  view.pt(x0 - hx, 0, -hz, PA);
+  p.mv(PA[0], PA[1]);
+  view.pt(x0 + hx, 0, -hz, PA);
+  p.ln(PA[0], PA[1]);
+  view.pt(x0 + hx, 0, hz, PA);
+  p.ln(PA[0], PA[1]);
+  view.pt(x0 - hx, 0, hz, PA);
+  p.ln(PA[0], PA[1]);
+  p.close();
+  p.fill(a, false, glow);
 }
 
 /** A world-space segment, projected and stroked. */
@@ -190,8 +302,9 @@ export function notes(
     const kx = lerp(PA[0], lx - 34, k);
     p.ln(kx, ey);
     p.ln(ex, ey);
-    p.stroke(0.32 * q, 1, false, 0);
-    p.dot(PA[0], PA[1], 1.7, q, true);
+    p.stroke(0.26 * q, 1, false, 0);
+    // An anchor, not a light: a small halo, or a row of them reads as glare.
+    p.dot(PA[0], PA[1], 1.6, q * 0.9, true, 1.5);
     p.label(nt.text, lx, sy, q * 0.9);
   }
 }
@@ -199,12 +312,36 @@ export function notes(
 /**
  * The floor's metre grid: a cross at every metre, fading in rings from the
  * centre. One path per ring.
+ *
+ * `inside`, when given, is the footprint of the court being drawn (outer
+ * edges, metres): the crosses it covers are lit, so its area can be read off
+ * the floor in square metres, at the one scale every court shares. As the
+ * footprint grows from badminton to tennis the lit field grows with it.
  */
-export function floorGrid(p: Painter, view: View, a: number, hx = 13, hz = 8): void {
+export function floorGrid(
+  p: Painter,
+  view: View,
+  a: number,
+  hx = 13,
+  hz = 8,
+  inside?: { hx: number; hz: number; a: number },
+): void {
   if (a <= 0.01) return;
   const arm = 0.085;
   const rings = [7.5, 11.5, 99];
   const alphas = [0.3, 0.17, 0.08];
+  const lit = inside && inside.a > 0.01 ? inside : null;
+  const isIn = (x: number, z: number) => !!lit && Math.abs(x) <= lit.hx + 1e-6 && Math.abs(z) <= lit.hz + 1e-6;
+  const cross = (x: number, z: number, k: number) => {
+    view.pt(x - arm * k, 0, z, PA);
+    view.pt(x + arm * k, 0, z, PB);
+    p.mv(PA[0], PA[1]);
+    p.ln(PB[0], PB[1]);
+    view.pt(x, 0, z - arm * k, PA);
+    view.pt(x, 0, z + arm * k, PB);
+    p.mv(PA[0], PA[1]);
+    p.ln(PB[0], PB[1]);
+  };
   for (let r = 0; r < rings.length; r++) {
     const r0 = r === 0 ? -1 : rings[r - 1];
     const r1 = rings[r];
@@ -214,18 +351,25 @@ export function floorGrid(p: Painter, view: View, a: number, hx = 13, hz = 8): v
       for (let z = -hz; z <= hz; z++) {
         const d = Math.hypot(x * 0.8, z * 1.15);
         if (d <= r0 || d > r1) continue;
-        view.pt(x - arm, 0, z, PA);
-        view.pt(x + arm, 0, z, PB);
-        p.mv(PA[0], PA[1]);
-        p.ln(PB[0], PB[1]);
-        view.pt(x, 0, z - arm, PA);
-        view.pt(x, 0, z + arm, PB);
-        p.mv(PA[0], PA[1]);
-        p.ln(PB[0], PB[1]);
+        if (isIn(x, z)) continue;
+        cross(x, z, 1);
         any = true;
       }
     }
     if (any) p.stroke(alphas[r] * a, 1, false, 0);
+  }
+  if (lit) {
+    p.open(true);
+    let any = false;
+    const ix = Math.floor(lit.hx + 1e-6);
+    const iz = Math.floor(lit.hz + 1e-6);
+    for (let x = -ix; x <= ix; x++) {
+      for (let z = -iz; z <= iz; z++) {
+        cross(x, z, 1.2);
+        any = true;
+      }
+    }
+    if (any) p.stroke(0.46 * a * lit.a, 1, false, 0.3);
   }
 }
 
