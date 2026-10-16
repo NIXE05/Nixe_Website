@@ -983,9 +983,12 @@ export function FeaturedProjects() {
         <SectionHead {...HEAD} />
 
         {/* Control strip: counter, the progress rule as the connective tissue,
-            then the arrows, all on one baseline directly above the cards. */}
+            then the arrows, all on one baseline directly above the cards.
+            Lifted over the stage: the stage's shadow room (padding plus an
+            equal negative margin) reaches up over this strip, and without
+            the lift it took every click meant for Prev and Next. */}
         <div
-          className="flex items-center gap-5 md:gap-8"
+          className="relative z-[2] flex items-center gap-5 md:gap-8"
           role="group"
           aria-label="Selected work carousel controls"
         >
