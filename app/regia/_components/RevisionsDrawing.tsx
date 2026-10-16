@@ -103,7 +103,8 @@ export function RevisionsDrawing() {
     <svg
       ref={ref}
       className={`rg-rev ${on ? "is-on" : ""}`}
-      viewBox={`0 0 ${VW} ${VH}`}
+      // Headroom above the title, where X-ray hangs its figure tag.
+      viewBox={`0 -16 ${VW} ${VH + 16}`}
       fill="none"
       aria-hidden
     >

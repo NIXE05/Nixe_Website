@@ -95,12 +95,14 @@ export function DatesDrawing() {
 
       {/* The open date, ringed by the plotter, and named */}
       <circle className="rg-dates-ring" pathLength={1} cx={open.x + CELL / 2} cy={open.y + CELL / 2} r={CELL * 0.4} />
+      {/* Off the ring's lower right, under the next date's number, and out
+          past the sheet: a leader that never strikes a figure through. */}
       <path
         className="rg-dates-lead"
         pathLength={1}
-        d={`M${open.x + CELL * 0.88} ${open.y + CELL / 2}H${X0 + W + 30}`}
+        d={`M${(open.x + CELL / 2 + CELL * 0.4 * Math.SQRT1_2).toFixed(1)} ${(open.y + CELL / 2 + CELL * 0.4 * Math.SQRT1_2).toFixed(1)}L${open.x + CELL + 14} ${open.y + CELL * 0.86}H${X0 + W + 30}`}
       />
-      <text className="rg-dates-t rg-dates-yours" x={X0 + W + 36} y={open.y + CELL / 2 + 4}>
+      <text className="rg-dates-t rg-dates-yours" x={X0 + W + 36} y={open.y + CELL * 0.86 + 4}>
         YOUR DATE
       </text>
 
