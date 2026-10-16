@@ -203,7 +203,7 @@ export function seg3(
  * its centre to both ends, ticks, and the figure lettered in a gap at its
  * middle. `q` is its own progress, 0..1.
  */
-export function dim(p: Painter, view: View, d: Dim, q: number, a = 1, opts: { size?: number } = {}): void {
+export function dim(p: Painter, view: View, d: Dim, q: number, a = 1, opts: { size?: number; dy?: number } = {}): void {
   if (q <= 0 || a <= 0.01) return;
   const [ax, ay, az] = d.a;
   const [bx, by, bz] = d.b;
@@ -271,7 +271,8 @@ export function dim(p: Painter, view: View, d: Dim, q: number, a = 1, opts: { si
   }
   if (qlab > 0) {
     view.pt(mx, my, mz, PC);
-    p.label(d.label, PC[0], PC[1], qlab * a, { align: "c", hot: !!d.main, size: opts.size ?? (d.main ? 11 : 10) });
+    // Lettered in a gap in the line, or (dy) set above or below it.
+    p.label(d.label, PC[0], PC[1] + (opts.dy ?? 0), qlab * a, { align: "c", hot: !!d.main, size: opts.size ?? (d.main ? 11 : 10) });
   }
 }
 

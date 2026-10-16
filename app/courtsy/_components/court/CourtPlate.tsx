@@ -24,8 +24,10 @@ import { useCourtCanvas, type HostFrame } from "./useCourtCanvas";
 
 const COUNT = BEAT_COUNT;
 const SPAN = COUNT - 1;
-/** Scroll between beat centres, in viewport heights. */
-const GAP_VH = 62;
+/** Scroll between beat centres, in viewport heights. Each court is set out,
+ *  outlined, painted and dimensioned inside one gap, so it gets a little
+ *  more than Services' 80vh panels share between three. */
+const GAP_VH = 70;
 const TRACK_VH = SPAN * GAP_VH + 100;
 /** Copy visibility around each beat: complementary windows, so two
  *  headlines never share the column (see Services). */
@@ -190,7 +192,7 @@ function Stage({ trackRef, pressed }: { trackRef: RefObject<HTMLDivElement | nul
 
       let settling = false;
       for (let i = 0; i < COUNT; i++) {
-        const bS = h.reduced ? (u > i - 0.5 || i === 0 ? 1 : 0) : i === 0 ? seg(u, -0.95, 0.3) : seg(u, i - 0.62, i - 0.04);
+        const bS = h.reduced ? (u > i - 0.5 || i === 0 ? 1 : 0) : i === 0 ? seg(u, -0.95, 0.3) : seg(u, i - 0.66, i - 0.02);
         if (!h.reduced) {
           const d = u - i;
           const away = d < 0 && dy < -0.25;

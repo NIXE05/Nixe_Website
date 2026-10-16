@@ -420,6 +420,30 @@ export function HowItWorks() {
 
 /* ─── 04 · Download ─── */
 
+/** Drafting corner marks at the four corners of the parent box, in the
+ *  drawing colour, as the hero's frame carries. */
+function SheetCorners() {
+  const at = ["left-0 top-0", "right-0 top-0 rotate-90", "right-0 bottom-0 rotate-180", "left-0 bottom-0 -rotate-90"];
+  return (
+    <>
+      {at.map((pos) => (
+        <svg
+          key={pos}
+          aria-hidden
+          className={`pointer-events-none absolute ${pos}`}
+          width="14"
+          height="14"
+          viewBox="0 0 14 14"
+          fill="none"
+          style={{ color: "var(--schem-2)" }}
+        >
+          <path d="M0.5 13V0.5H13" stroke="currentColor" strokeWidth="1" />
+        </svg>
+      ))}
+    </>
+  );
+}
+
 const SPECS = [
   ["Platform", "iOS 26+"],
   ["Price", META[2].label],
@@ -459,12 +483,14 @@ export function Download() {
 
           <motion.dl
             className="relative m-0 grid grid-cols-1 gap-x-8 gap-y-6 p-7 sm:grid-cols-2"
-            style={{ border: "1px solid var(--tone-line)" }}
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-60px" }}
             transition={{ duration: 0.8, delay: 0.1, ease: EASE }}
           >
+            {/* A datasheet on a drawing: its extent marked at the corners, not
+                boxed in a hairline. */}
+            <SheetCorners />
             {SPECS.map(([k, v]) => (
               <div key={k} className="flex flex-col gap-1.5">
                 <dt className="mono-label" style={{ color: "var(--tone-fg-4)", fontSize: "0.55rem" }}>

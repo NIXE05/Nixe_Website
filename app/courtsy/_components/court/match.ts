@@ -131,8 +131,10 @@ export function rally(f: MatchFrame, b3: number, b4: number): void {
     const a = fade * (1 - smooth(seg(b4, 0.2, 0.4)) * 0.6);
     floorRing(p, view, LAND[0], LAND[2], 0.12 + 1.1 * easeOut(land), (1 - land) * 0.9 * a, true, 1.3);
     floorRing(p, view, LAND[0], LAND[2], 0.13, 0.95 * a, true, 1.6);
-    at(view, LAND[0], 0, LAND[2], Q);
-    p.label("IN", Q[0] - 14, Q[1] + 2, smooth(land) * a, { align: "r", hot: true, size: 12, weight: 600 });
+    if (!f.compact) {
+      at(view, LAND[0], 0, LAND[2], Q);
+      p.label("IN", Q[0] - 14, Q[1] + 2, smooth(land) * a, { align: "r", hot: true, size: 12, weight: 600 });
+    }
   }
 }
 
@@ -214,7 +216,9 @@ export function scoreBoard(f: MatchFrame, b3: number, b4: number): void {
   const { p, view } = f;
   const sa = smooth(seg(b3, 0.74, 0.8)) * (1 - smooth(seg(b4, 0, 0.14)));
   if (sa <= 0.01) return;
-  at(view, 0, BAD.postH + 2.5, 0, Q);
+  // Over the net; higher on a phone, where the court below is small and the
+  // landing would letter itself under the circles.
+  at(view, 0, BAD.postH + (f.compact ? 3.3 : 2.5), 0, Q);
   const r = 22;
   const gap = 62;
   const cx = Q[0];
@@ -267,6 +271,9 @@ const FEE_TOTAL: Dim = {
   e: 1,
   main: true,
 };
+/** On a phone the court is small, so the whole stands higher over the
+ *  chain, or the two rows of figures run into each other. */
+const FEE_TOTAL_HI: Dim = { ...FEE_TOTAL, off: [0, 3.7, 0] };
 const FEE_HALF: Dim[] = [
   { a: [-BH, 0, -BW], b: [0, 0, -BW], off: [0, 2.05, 0], label: `${FEE.currency} ${FEE.each.toFixed(2)}`, s: 0, e: 1, main: true },
   { a: [0, 0, -BW], b: [BH, 0, -BW], off: [0, 2.05, 0], label: `${FEE.currency} ${FEE.each.toFixed(2)}`, s: 0, e: 1, main: true },
@@ -311,11 +318,12 @@ export function split(f: MatchFrame, b4: number): void {
   // and the picker gives way to the fee it divides.
   const pa = smooth(seg(b4, 0.04, 0.12)) * (1 - smooth(seg(b4, 0.24, 0.32)));
   if (pa > 0.01) {
-    at(view, 0, BAD.postH + 2.5, 0, Q);
+    at(view, 0, BAD.postH + (f.compact ? 3.3 : 2.5), 0, Q);
     picker(p, Q[0], Q[1] - 6, pa, smooth(seg(b4, 0.12, 0.18)));
   }
   // The whole fee, dimensioned along the far side like any other measure.
-  dim(p, view, FEE_TOTAL, seg(b4, 0.26, 0.46), 1, { size: 12 });
+  // Its figure is set above its line, clear of the chain's below it.
+  dim(p, view, f.compact ? FEE_TOTAL_HI : FEE_TOTAL, seg(b4, 0.26, 0.46), 1, { size: 12, dy: -11 });
   // Divided at the net: a chain of two equal halves, one per side.
   for (let i = 0; i < 2; i++) {
     const d = FEE_HALF[i];

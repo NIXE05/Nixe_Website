@@ -1,9 +1,11 @@
 /**
- * The hero's ground: a badminton court at night, plotted in once as the page
- * opens (its boundary first, then the lines inside, then the net rising),
- * then still. The finished app stands over it; the court is the drawing it
- * stands on. Badminton because it is the app's default sport (AddMatchView
- * starts every new match on it).
+ * The hero's ground: a badminton court at night, made as the page opens the
+ * way the court below is made (scene.ts) and the way a court is made: set out
+ * by its net's line and its two diagonals, its lines run by the plotter in
+ * the drawing colour with the paint following, and then the net rising. Then
+ * still. The finished app stands over it; the court is the drawing it stands
+ * on. Badminton because it is the app's default sport (AddMatchView starts
+ * every new match on it).
  *
  * Sources: spec.ts and geometry.ts (every line and number), and
  *   ~/Developer/nixe/internal/courtly-ios/.../AddMatchView.swift
@@ -15,8 +17,8 @@
 
 import { clamp01, easeInOut, easeOut, lerp, seg, smooth, type View } from "@/components/services/scene/engine";
 
-import { badNet, dim, floorGrid, plot, TIP } from "./draw";
-import { BAD_DIMS, BAD_LINES } from "./geometry";
+import { badNet, construct, dim, floorGrid, plotAllInked, TIP } from "./draw";
+import { BAD_CONS, BAD_DIMS, BAD_FOOT, BAD_LINES } from "./geometry";
 import type { Painter } from "./painter";
 import { BAD } from "./spec";
 
@@ -39,7 +41,7 @@ export type HeroFrame = {
 };
 
 /** How long the opening plot takes, s. */
-export const HERO_PLOT_S = 2.9;
+export const HERO_PLOT_S = 3.1;
 const DIST = 26;
 
 const Q = new Float32Array(3);
@@ -56,19 +58,21 @@ export function drawHeroCourt(f: HeroFrame): boolean {
   // The plot's clock: 0 → 1 over HERO_PLOT_S, a little ease at both ends.
   const b = f.t === Infinity ? 1 : easeInOut(clamp01(f.t / HERO_PLOT_S));
 
-  floorGrid(p, view, smooth(seg(b, 0, 0.3)) * 0.9, 12, 8);
+  floorGrid(p, view, smooth(seg(b, 0, 0.3)) * 0.9, 12, 8, {
+    hx: BAD_FOOT.hx,
+    hz: BAD_FOOT.hz,
+    a: smooth(seg(b, 0.45, 0.75)) * 0.75,
+  });
 
-  // The court: plotted with the scene's own windows, compressed into the
-  // opening's first two thirds.
-  let busy = false;
-  for (const L of BAD_LINES) {
-    const t = seg(b, L.s * 1.55, L.e * 1.55);
-    if (t <= 0) continue;
-    if (plot(p, view, L, t, { a: 0.82, hot: true, glow: 0.6 })) busy = true;
-  }
+  // The court's own build (geometry.ts windows), run on the hero's clock:
+  // setting out in the first fifth, the lines and their paint by 0.72.
+  const build = lerp(0, 0.6, seg(b, 0, 0.72));
+  // The setting-out stays behind, faint, as construction does on a sheet.
+  let busy = construct(p, view, BAD_CONS, build, lerp(1, 0.32, smooth(seg(b, 0.55, 0.8))));
+  if (plotAllInked(p, view, BAD_LINES, build, 0.09, 0.82, 0.6)) busy = true;
 
   // The net rises last.
-  badNet(p, view, easeOut(seg(b, 0.66, 0.92)), 0.95, false);
+  badNet(p, view, easeOut(seg(b, 0.7, 0.94)), 0.95, false);
 
   if (f.xray) {
     for (const d of BAD_DIMS) dim(p, view, d, 1, 0.9);
@@ -92,7 +96,7 @@ export function drawHeroCourt(f: HeroFrame): boolean {
   }
 
   if (busy) {
-    // The newest head is drawn by plot(); a soft light rides with it.
+    // The newest head is drawn by the plot; a soft light rides with it.
     p.bloom(TIP[0], TIP[1], 30, 0.25);
   }
   return b < 1;
