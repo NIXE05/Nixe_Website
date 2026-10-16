@@ -360,6 +360,12 @@ export const SQ_WALL_LINES: Line[] = [
   { pts: P([[SQ_BACK, yBack, -sw], [SQ_BACK, yBack, sw]]), n: 2, s: 0.69, e: 0.76, w: 1.4 },
 ];
 
+/** Which of SQ_WALL_LINES sit on the walls nearest the scene's camera (it
+ *  looks from the +x, +z quadrant): the side wall line at +z and the back
+ *  wall line. The scene draws these as a cutaway. Keep in step with the
+ *  list above. */
+export const SQ_WALL_NEAR: ReadonlySet<number> = new Set([4, 5]);
+
 export const SQ_DIMS: Dim[] = [
   { a: [-sh, 0, sw], b: [sh, 0, sw], off: [0, 0, 1.15], label: "9.75", s: 0.5, e: 0.66, main: true },
   { a: [sh, 0, -sw], b: [sh, 0, sw], off: [1.15, 0, 0], label: "6.40", s: 0.53, e: 0.68, main: true },

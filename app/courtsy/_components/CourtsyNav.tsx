@@ -93,7 +93,11 @@ export function CourtsyNav() {
                 backdropFilter: "blur(16px)",
                 WebkitBackdropFilter: "blur(16px)",
                 border: "1px solid var(--tone-line-soft)",
-                boxShadow: dark ? "none" : "0 2px 20px color-mix(in srgb, var(--shadow-tint) 8%, transparent)",
+                // --shadow-tint is the theme's navy on light and black on the
+                // dark tones: over night the pill lifts off the court's glow.
+                boxShadow: dark
+                  ? "0 10px 32px -8px color-mix(in srgb, var(--shadow-tint) 55%, transparent)"
+                  : "0 2px 20px color-mix(in srgb, var(--shadow-tint) 8%, transparent)",
                 padding: "6px 6px 6px 14px",
               }
             : { border: "1px solid transparent", padding: 0 }),

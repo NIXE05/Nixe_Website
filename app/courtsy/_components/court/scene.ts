@@ -83,6 +83,7 @@ import {
   SQ_NOTES,
   SQ_WALL_LABELS,
   SQ_WALL_LINES,
+  SQ_WALL_NEAR,
   TEN_CHECK,
   TEN_CONS,
   TEN_CORNERS,
@@ -178,6 +179,10 @@ const ghostInk = (a: number, dash: readonly number[] | null = null): Ink => {
   GHOST.dash = dash;
   return GHOST;
 };
+/** The squash wall lines on the walls nearest the eye (geometry.ts
+ *  SQ_WALL_NEAR), drawn as the drawing rather than painted: a cutaway. One
+ *  scratch ink, filled per call. */
+const CUT: Ink = { a: 0, hot: false, glow: 0.35, heads: true, dash: DASH.wall };
 /** For the match: the doubles-only lines as the drawing (GHOST as last set),
  *  the singles court's own lines left to the paint. */
 const doublesOnly = (i: number): Ink | null => (BAD_SINGLES_KEEP.has(i) ? null : GHOST);
@@ -328,12 +333,22 @@ export function drawCourt(f: CourtFrame): void {
   if (b2 > 0 && sqGone < 1) {
     const a = 1 - sqGone;
     plotAllInked(p, view, SQ_FLOOR, b2, LAG, PAINT * a, PAINT_GLOW * a);
-    // The wall lines ride up with their walls as they sink away again.
+    // The wall lines ride up with their walls as they sink away again. A
+    // cutaway: the walls nearest the eye (the back wall, the side wall at
+    // +z; the camera never leaves that quadrant) stay a drawing, so their
+    // lines do not cross the floor's paint and the court reads as a room
+    // rather than a roof. The front wall and the far side wall are painted.
     const sink = 1 - easeOut(1 - sqGone);
     if (sink < 1) {
-      for (const L of SQ_WALL_LINES) {
+      for (let i = 0; i < SQ_WALL_LINES.length; i++) {
+        const L = SQ_WALL_LINES[i];
         const t = seg(b2, L.s, L.e);
         if (t <= 0) continue;
+        if (SQ_WALL_NEAR.has(i)) {
+          CUT.a = 0.5 * a;
+          plot(p, view, L, t, CUT);
+          continue;
+        }
         const ti = seg(b2, L.s + LAG * 0.6, L.e + LAG * 0.6);
         plotInked(p, view, L, t, ti, PAINT * a, PAINT_GLOW * a);
       }
