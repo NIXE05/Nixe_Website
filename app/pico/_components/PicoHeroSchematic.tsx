@@ -19,10 +19,11 @@ import type { CSSProperties, ReactNode } from "react";
  * and not sold as a feature, and so no list of the app's read-only requests
  * either, because a list without it would read as complete. iPhone only.
  *
- * LAYOUT CONTRACT: this mirrors PicoHero in app/pico/page.tsx (the section's
- * padding and centring, PlateInner, the grid, chip, headline, both paragraphs,
- * the 48px buttons, the phone row with its widths and the second phone's 56px
- * drop). The class strings live in PICO_HERO so both sides use the same ones.
+ * LAYOUT CONTRACT: this mirrors PicoHero (_components/PicoHero.tsx: the
+ * section's padding and centring, PlateInner, the grid, chip, headline, both
+ * paragraphs, the 48px buttons, the phone row with its widths and the second
+ * phone's 56px drop, the dimensions, the figure block and each phone's
+ * construction marks). The class strings live in PICO_HERO so both sides use the same ones.
  * The interface regions are measured off screen-1.png and screen-2.png as
  * percentages of the phone; retake those screenshots and re-measure them.
  */
@@ -52,6 +53,10 @@ export const PICO_HERO = {
   phoneB: "relative hidden w-[46%] max-w-[244px] sm:block",
   /** Phone B sits this much lower than phone A. */
   drop: 56,
+  /** Where the phone's two dimensions sit, px from its screen: clear of the
+   *  corner brackets, which stand 20px off it (bezel 8 + 12). */
+  dimH: -46,
+  dimV: -42,
   /** gap-5 */
   gap: 20,
   ratio: "1206 / 2622",
@@ -59,10 +64,10 @@ export const PICO_HERO = {
 
 /* ─── Interface regions, as % of the phone (measured off the captures) ─── */
 
-type Box = { x: number; y: number; w: number; h: number; r?: number | string };
+export type Box = { x: number; y: number; w: number; h: number; r?: number | string };
 type Label = { x: number; y: number; t: string; right?: boolean };
 
-const HOME_UI: Box[] = [
+export const HOME_UI: Box[] = [
   { x: 36.3, y: 8.6, w: 28, h: 2.4, r: 4 }, // ledger picker
   { x: 24.2, y: 13.7, w: 51.6, h: 4.3, r: 999 }, // month pill
   { x: 4, y: 21.7, w: 91.7, h: 20.9, r: 14 }, // left to spend
@@ -80,7 +85,7 @@ const HOME_LABELS: Label[] = [
   { x: 4, y: 67.5, t: "Upcoming bills" },
 ];
 
-const WALLET_UI: Box[] = [
+export const WALLET_UI: Box[] = [
   { x: 70.8, y: 7.1, w: 24.9, h: 4.9, r: 999 }, // + account
   { x: 4, y: 14.1, w: 38, h: 3.9, r: 3 }, // title
   { x: 76.4, y: 20.3, w: 19.3, h: 2.6, r: 999 }, // ledger filter
@@ -97,6 +102,37 @@ const WALLET_LABELS: Label[] = [
   { x: 4, y: 45.5, t: "Cash" },
   { x: 4, y: 70.1, t: "Bank" },
 ];
+
+/**
+ * The sheet's figure block, as the globe's is (FIG. 04): which figure this
+ * is, a rule that fills while the phones are plotted and exposed, and what
+ * the figures are. Right-aligned over the second phone, on wide screens
+ * only; below that the caption under the first phone says the same. `still`
+ * is its finished state, for the lens.
+ *
+ * Sources: CLAUDE.md's record of the captures (iPhone 17 Pro, iOS 26.5);
+ * the two figures are screen-1.png (Home) and screen-2.png (the wallet).
+ */
+export function HeroFigure({ still = false }: { still?: boolean }) {
+  return (
+    <span className={`pk-fig mono-label ${still ? "is-still" : ""}`} aria-hidden>
+      <span className="pk-fig-hot">Fig. 01</span>
+      <span className="pk-fig-lit">Home · Wallet</span>
+      <span className="pk-fig-rule">
+        <span className="pk-fig-fill" />
+        <span className="pk-fig-head" />
+      </span>
+      <span className="pk-fig-state">
+        <span className="pk-fig-run">
+          Exposure · <span className="pk-fig-pct" />%
+        </span>
+        <span className="pk-fig-done">Exposure · complete</span>
+      </span>
+      <span className="pk-fig-dim">Simulator captures</span>
+      <span className="pk-fig-dim">iPhone 17 Pro · iOS 26.5</span>
+    </span>
+  );
+}
 
 /* ─── Drawing parts ─── */
 
@@ -160,9 +196,9 @@ function StaticDim({
 
 const glyph = { fill: "none", stroke: "var(--schem)", strokeWidth: 1, style: { overflow: "visible" as const, flexShrink: 0 } };
 
-function DbGlyph() {
+export function DbGlyph({ size = 1 }: { size?: number }) {
   return (
-    <svg width="11" height="12" viewBox="0 0 11 12" {...glyph}>
+    <svg width={11 * size} height={12 * size} viewBox="0 0 11 12" {...glyph}>
       <ellipse cx="5.5" cy="2.4" rx="4.8" ry="1.9" />
       <path d="M0.7 2.4V9.6C0.7 10.65 2.85 11.5 5.5 11.5S10.3 10.65 10.3 9.6V2.4" />
       <path d="M0.7 6C0.7 7.05 2.85 7.9 5.5 7.9S10.3 7.05 10.3 6" />
@@ -170,7 +206,7 @@ function DbGlyph() {
   );
 }
 
-function CloudGlyph({ size = 1 }: { size?: number }) {
+export function CloudGlyph({ size = 1 }: { size?: number }) {
   return (
     <svg width={14 * size} height={10 * size} viewBox="0 0 14 10" {...glyph}>
       <path d="M3.6 9.3H10.7A2.6 2.6 0 0 0 11.1 4.1A3.9 3.9 0 0 0 3.7 3.4A2.95 2.95 0 0 0 3.6 9.3Z" />
@@ -178,9 +214,9 @@ function CloudGlyph({ size = 1 }: { size?: number }) {
   );
 }
 
-function ServerNone() {
+export function ServerNone({ size = 1 }: { size?: number }) {
   return (
-    <svg width="11" height="12" viewBox="0 0 11 12" {...glyph}>
+    <svg width={11 * size} height={12 * size} viewBox="0 0 11 12" {...glyph}>
       <rect x="0.5" y="0.5" width="10" height="11" strokeDasharray="2 1.5" />
       <path d="M-1.5 -1.5L12.5 13.5M12.5 -1.5L-1.5 13.5" />
     </svg>
@@ -312,6 +348,15 @@ function PhoneDrawing({
   return (
     <div className="relative" style={{ width: "100%", aspectRatio: PICO_HERO.ratio }}>
       <div className="absolute inset-0 rounded-[13%/6.2%]" style={{ boxShadow: "0 0 0 1px var(--schem)" }} />
+      {/* The surface's construction marks (DraftedDevice), finished. */}
+      <span className="pk-marks is-still" style={{ "--bz": "8px" } as CSSProperties}>
+        <span className="pk-cl pk-cl-t" />
+        <span className="pk-cl pk-cl-b" />
+        <span className="pk-br pk-br-tl" />
+        <span className="pk-br pk-br-tr" />
+        <span className="pk-br pk-br-bl" />
+        <span className="pk-br pk-br-br" />
+      </span>
       <span className="schem-label absolute" style={{ left: "13.5%", top: "2.6%", fontSize: "0.56rem", letterSpacing: "0.04em" }}>
         9:41
       </span>
@@ -412,8 +457,8 @@ export function PicoHeroSchematic({ ctas }: { ctas: readonly [string, string] })
           {/* Phone row */}
           <div className={PICO_HERO.phones}>
             <div className={PICO_HERO.phoneA}>
-              <StaticDim label="9 : 19.5" style={{ left: 0, right: 0, top: -30 }} />
-              <StaticDim axis="v" label="iPhone · iOS 26" className="hidden md:block" style={{ top: 0, bottom: 0, left: -26 }} />
+              <StaticDim label="9 : 19.5" style={{ left: 0, right: 0, top: PICO_HERO.dimH }} />
+              <StaticDim axis="v" label="iPhone · iOS 26" className="hidden md:block" style={{ top: 0, bottom: 0, left: PICO_HERO.dimV }} />
               <PhoneDrawing ui={HOME_UI} labels={HOME_LABELS} fig="Fig. 01">
                 {/* Registered to the figures the card actually sets */}
                 <span className="absolute" style={{ left: "20%", top: "28.2%", width: "4%", height: 1, background: "var(--schem-2)" }} />
@@ -439,6 +484,7 @@ export function PicoHeroSchematic({ ctas }: { ctas: readonly [string, string] })
             </div>
 
             <div className={PICO_HERO.phoneB} style={{ marginTop: PICO_HERO.drop }}>
+              <HeroFigure still />
               <PhoneDrawing ui={WALLET_UI} labels={WALLET_LABELS} fig="Fig. 02">
                 {/* Mirror: from the books on phone A, across the gap, into the
                     iCloud box. Phone A's box centre is at 55.5% of ITS height,

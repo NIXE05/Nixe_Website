@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
+import "./pico.css";
+
 export const metadata: Metadata = {
   title: "Pico · A calm, precise home for your money",
   description:

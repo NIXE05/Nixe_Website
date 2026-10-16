@@ -6,29 +6,24 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 
-import { NixeMark } from "@/components/brand/NixeMark";
 import { Button } from "@/components/Button";
 import { Footer } from "@/components/Footer";
 import { Plate, PlateInner, SectionHead } from "@/components/Plate";
 import { Dimension } from "@/components/schematic/Dimension";
 import { DraftHeadline } from "@/components/schematic/DraftHeadline";
-import { Lens } from "@/components/schematic/Lens";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { lockScroll } from "@/lib/scroll";
 import { useReducedMotionSafe } from "@/lib/useReducedMotionSafe";
 
-import {
-  PICO_HERO,
-  PICO_HERO_ASIDE,
-  PICO_HERO_CHIP,
-  PICO_HERO_H1,
-  PICO_HERO_LEDE,
-  PICO_HERO_LH,
-  PICO_HERO_LINES,
-  PICO_HERO_PAD,
-  PicoHeroSchematic,
-} from "./_components/PicoHeroSchematic";
-import { useLensFit } from "@/lib/useLensFit";
+
+import { Device } from "./_components/Device";
+import { DraftedDevice, KEYPAD_UI } from "./_components/DraftedDevice";
+import { PicoGlobe } from "./_components/PicoGlobe";
+import { PicoHero } from "./_components/PicoHero";
+import { ParseFigure } from "./_components/ParseFigure";
+import { NightScreens } from "./_components/NightScreens";
+import { PicoNav } from "./_components/PicoNav";
+import { WhereItLives } from "./_components/WhereItLives";
 
 /* ─────────────────────────────────────────────────────────────
    Pico — personal finance for iPhone.
@@ -94,7 +89,8 @@ import { useLensFit } from "@/lib/useLensFit";
    plate 06 and the datasheet already say, and leaves FX out.
    Every phone opens the lightbox on its own set of captures.
 
-   Sheets: hero, 01–08, then the shared Footer as 09 / 09.
+   Sheets: hero, 01–08 with 03 in two (day, then night), then the shared
+   Footer as 10 / 10.
    ───────────────────────────────────────────────────────────── */
 
 /** Drop the public TestFlight link here when the build is up; it takes over
@@ -106,8 +102,6 @@ const BETA_HREF = TESTFLIGHT_URL ?? "/?intent=pico#contact";
 const BETA_LABEL = TESTFLIGHT_URL ? "Join the TestFlight" : "Request Beta Access";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
-/** The lens arrives once the headline has been plotted, not before. */
-const LENS_DELAY = 1900;
 
 const SCREENS = [
   { src: "/apps/pico/screen-1.png", label: "Home", note: "Left to spend, what's owed, bills due" },
@@ -239,6 +233,9 @@ const FACTS = [
   ["Widgets", "Three, plus an Add Expense control"],
 ] as const;
 
+/** Datasheet rows whose value wants the block's full width. */
+const WIDE_FACTS: ReadonlySet<string> = new Set(["Logging", "Widgets"]);
+
 const NEXT_UP = [
   {
     num: "01",
@@ -281,97 +278,6 @@ function PicoWordmark({ size = 30 }: { size?: number }) {
   );
 }
 
-function StatusChip() {
-  return (
-    <span
-      className="mono-label inline-flex items-center gap-2 px-3 py-1.5"
-      style={{
-        border: "1px solid var(--tone-line)",
-        color: "var(--tone-fg-2)",
-        fontSize: "0.58rem",
-      }}
-    >
-      <span
-        aria-hidden
-        className="size-[5px] shrink-0 rounded-full"
-        style={{ background: "var(--tone-fg)", animation: "blipPulse 2.6s ease-in-out infinite" }}
-      />
-      {PICO_HERO_CHIP}
-    </span>
-  );
-}
-
-/** "By NIXE", with the logotype rather than the word. Its bottom edge sits on
- *  the label's baseline and its height is the label's cap height. */
-function ByNixe() {
-  return (
-    <Link
-      href="/"
-      className="hidden items-baseline gap-2 no-underline transition-opacity duration-200 hover:opacity-60 sm:inline-flex"
-      style={{ color: "var(--tone-fg-3)" }}
-    >
-      <span className="mono-label">By</span>
-      <NixeMark title="NIXE" style={{ height: 8, width: "auto" }} />
-    </Link>
-  );
-}
-
-function PicoNav() {
-  const [scrolled, setScrolled] = useState(false);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > window.innerHeight / 4);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  // `plate-paper` (without `plate`) publishes the tone variables the nav
-  // reads: it sits outside every plate, so without it the CTA's
-  // `var(--tone-fg)` background resolved to nothing.
-  return (
-    <nav
-      className={`plate-paper fixed left-0 right-0 top-0 z-[1000] flex items-center justify-between transition-[padding] duration-500 ${
-        scrolled ? "px-4 py-3.5" : "px-6 py-[22px] md:px-10 md:py-[26px]"
-      }`}
-      style={{ transitionTimingFunction: "var(--ease-out-x)" }}
-    >
-      <div
-        className="relative flex w-full items-center justify-between transition-all duration-500"
-        style={
-          scrolled
-            ? {
-                background: "color-mix(in srgb, var(--tone-bg) 92%, transparent)",
-                backdropFilter: "blur(16px)",
-                WebkitBackdropFilter: "blur(16px)",
-                borderRadius: "10px",
-                padding: "8px 16px",
-                border: "1px solid var(--tone-line-soft)",
-                boxShadow: "0 2px 20px rgba(10,10,10,0.06)",
-              }
-            : {}
-        }
-      >
-        <Link href="/pico" aria-label="Pico home" className="no-underline">
-          <PicoWordmark size={scrolled ? 26 : 30} />
-        </Link>
-
-        <div className="flex items-center gap-6">
-          <ByNixe />
-          <a
-            href={BETA_HREF}
-            className="mono-label whitespace-nowrap px-4 py-2.5 no-underline transition-opacity duration-200 hover:opacity-85"
-            style={{ background: "var(--tone-fg)", color: "var(--tone-bg)" }}
-          >
-            {BETA_LABEL}
-          </a>
-        </div>
-      </div>
-    </nav>
-  );
-}
-
-/** The slim product sign-off that sits on the shared Footer. */
 function ProductRow() {
   return (
     <div data-tone="ink" className="plate plate-ink">
@@ -406,223 +312,11 @@ function ProductRow() {
   );
 }
 
-/* ─── Phone ─── */
-
-function Phone({
-  src,
-  alt,
-  width = 250,
-  sizes,
-  onClick,
-  priority = false,
-  lift = true,
-}: {
-  src: string;
-  alt: string;
-  /** Number for a fixed px width, or any CSS length ("100%") to fill the parent. */
-  width?: number | string;
-  sizes?: string;
-  /** Opens the lightbox. A phone with one is a real button. */
-  onClick?: () => void;
-  priority?: boolean;
-  /** Hover lift. Off under the hero lens, whose drawing would not follow it. */
-  lift?: boolean;
-}) {
-  const style: CSSProperties = {
-    width,
-    aspectRatio: "1206 / 2622",
-    background: "#ECECEC",
-    boxShadow:
-      "0 30px 70px rgba(10,10,10,0.17), 0 6px 18px rgba(10,10,10,0.08), 0 0 0 1px rgba(10,10,10,0.07)",
-  };
-  const image = (
-    <Image
-      src={src}
-      alt={alt}
-      fill
-      priority={priority}
-      className="object-cover object-top"
-      sizes={sizes ?? (typeof width === "number" ? `${width}px` : "250px")}
-    />
-  );
-
-  if (!onClick) {
-    return (
-      <div className="relative shrink-0 overflow-hidden rounded-[13%/6.2%]" style={style}>
-        {image}
-      </div>
-    );
-  }
-
-  return (
-    <motion.button
-      type="button"
-      className="relative block shrink-0 cursor-pointer overflow-hidden rounded-[13%/6.2%]"
-      style={style}
-      aria-label={`${alt}, full size`}
-      data-cursor="Expand"
-      whileHover={lift ? { y: -10, scale: 1.015 } : undefined}
-      transition={{ duration: 0.5, ease: EASE }}
-      onClick={onClick}
-    >
-      {image}
-    </motion.button>
-  );
-}
-
 /* ─── Sections ─── */
-
-/** Fine pointers only: on touch the lens wanders and a tap moves it. */
-function InspectHint({ on }: { on: boolean }) {
-  return (
-    <motion.span
-      aria-hidden
-      className="pointer-events-none absolute right-0 hidden items-center gap-2 pointer-fine:md:flex"
-      style={{ top: "calc(100% + 20px)", color: "var(--tone-fg-4)" }}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: on ? 1 : 0 }}
-      transition={{ duration: 0.6 }}
-    >
-      <span className="mono-label" style={{ fontSize: "0.54rem" }}>
-        Move to inspect
-      </span>
-      <span className="block h-px w-6" style={{ background: "currentColor" }} />
-    </motion.span>
-  );
-}
-
-function PicoHero({ onOpen }: { onOpen: OpenShots }) {
-  const stageRef = useRef<HTMLElement>(null);
-  const phonesRef = useRef<HTMLDivElement>(null);
-  const [lensOn, setLensOn] = useState(false);
-
-  useEffect(() => {
-    const t = window.setTimeout(() => setLensOn(true), LENS_DELAY);
-    return () => window.clearTimeout(t);
-  }, []);
-
-  // The idle lens wanders the phones, not the copy.
-  const fit = useLensFit(stageRef, phonesRef, lensOn, { inset: 0.18 });
-
-  return (
-    <section
-      ref={stageRef}
-      data-tone="paper"
-      className="plate plate-paper relative flex min-h-[92vh] flex-col justify-center overflow-hidden"
-      style={PICO_HERO_PAD}
-    >
-      <div className="blueprint-dot pointer-events-none absolute inset-0" />
-
-      {/* PicoHeroSchematic mirrors this block; keep them in step. `w-full`
-          because a flex item with auto margins sizes to its content, and the
-          headline's explicit lines are narrower than the measure. */}
-      <PlateInner className={PICO_HERO.inner}>
-        <div className={PICO_HERO.grid}>
-          <div>
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, ease: EASE }}
-              className="mb-8"
-            >
-              <StatusChip />
-            </motion.div>
-
-            <DraftHeadline
-              as="h1"
-              lines={PICO_HERO_LINES}
-              lh={PICO_HERO_LH}
-              className="mb-8 uppercase"
-              style={{ ...PICO_HERO_H1, color: "var(--tone-fg)" }}
-              delay={0.1}
-              amount={0.05}
-              xray={false}
-            />
-
-            <motion.p
-              className="mb-6 max-w-[48ch] leading-relaxed"
-              style={{ fontSize: "1.08rem", color: "var(--tone-fg-2)" }}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.8, ease: EASE }}
-            >
-              {PICO_HERO_LEDE}
-            </motion.p>
-
-            <motion.p
-              className="mb-10 max-w-[48ch] leading-relaxed"
-              style={{ fontSize: "0.95rem", color: "var(--tone-fg-3)" }}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.88, ease: EASE }}
-            >
-              {PICO_HERO_ASIDE}
-            </motion.p>
-
-            <motion.div
-              className="flex flex-wrap items-center gap-3"
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.96, ease: EASE }}
-            >
-              <Button href={BETA_HREF}>{BETA_LABEL}</Button>
-              <Button href="#holds" variant="outline">
-                What it holds
-              </Button>
-            </motion.div>
-          </div>
-
-          <motion.div
-            ref={phonesRef}
-            className={PICO_HERO.phones}
-            initial={{ opacity: 0, y: 28 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, delay: 0.4, ease: EASE }}
-          >
-            <div className={PICO_HERO.phoneA}>
-              <Dimension axis="h" label="9 : 19.5" delay={0.9} style={{ left: 0, right: 0, top: -30 }} />
-              <Dimension
-                axis="v"
-                label="iPhone · iOS 26"
-                delay={1.05}
-                className="hidden md:block"
-                style={{ top: 0, bottom: 0, left: -26 }}
-              />
-              <Phone
-                src="/apps/pico/screen-1.png"
-                alt="Pico home screen"
-                width="100%"
-                sizes="(max-width: 640px) 68vw, 244px"
-                priority
-                lift={false}
-                onClick={() => onOpen("screens", 0)}
-              />
-            </div>
-            <div className={PICO_HERO.phoneB} style={{ marginTop: PICO_HERO.drop }}>
-              <Phone
-                src="/apps/pico/screen-2.png"
-                alt="Pico wallet screen"
-                width="100%"
-                sizes="(max-width: 640px) 46vw, 244px"
-                lift={false}
-                onClick={() => onOpen("screens", 1)}
-              />
-              <InspectHint on={lensOn} />
-            </div>
-          </motion.div>
-        </div>
-      </PlateInner>
-
-      <Lens active={lensOn} radius={fit.radius} wander={fit.wander} label="Cutaway · where it lives">
-        <PicoHeroSchematic ctas={[BETA_LABEL, "What it holds"]} />
-      </Lens>
-    </section>
-  );
-}
 
 function PicoModules() {
   return (
-    <Plate id="holds" tone="bone" index="01">
+    <Plate id="holds" tone="paper" index="01">
       <PlateInner>
         <SectionHead
           index="01"
@@ -643,11 +337,13 @@ function PicoModules() {
               viewport={{ once: true, margin: "-60px" }}
               transition={{ duration: 0.6, delay: (i % 3) * 0.08, ease: EASE }}
             >
-              <div
-                className="mono-label mb-5"
-                style={{ color: "var(--tone-fg-4)", fontSize: "0.58rem" }}
-              >
-                {m.num} / Module
+              {/* A part of the app, numbered as a parts list numbers one: a
+                  solid balloon, where plate 07's unbuilt ones are dashed. */}
+              <div className="mb-5 flex items-center gap-3">
+                <span className="pk-mod-n mono-label">{m.num}</span>
+                <span className="mono-label" style={{ color: "var(--tone-fg-4)", fontSize: "0.58rem" }}>
+                  Module
+                </span>
               </div>
               <h3
                 className="mb-4"
@@ -784,7 +480,7 @@ function PicoCapture({ onOpen }: { onOpen: OpenShots }) {
             transition={{ duration: 0.85, ease: EASE }}
           >
             <div className="w-[46%] max-w-[230px]">
-              <Phone
+              <Device
                 src={CAPTURE_SHOTS[0].src}
                 alt={CAPTURE_SHOTS[0].alt}
                 width="100%"
@@ -793,7 +489,7 @@ function PicoCapture({ onOpen }: { onOpen: OpenShots }) {
               />
             </div>
             <div className="w-[46%] max-w-[230px]" style={{ marginTop: 56 }}>
-              <Phone
+              <Device
                 src={CAPTURE_SHOTS[1].src}
                 alt={CAPTURE_SHOTS[1].alt}
                 width="100%"
@@ -858,30 +554,15 @@ function PicoCapture({ onOpen }: { onOpen: OpenShots }) {
               it, and you can try any message in the app first to see exactly what it reads.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Button href="/pico/privacy#capture" variant="outline">
+              <Button className="pk-btn" href="/pico/privacy#capture" variant="outline">
                 How capture handles your data
               </Button>
             </div>
           </div>
-          <div className="flex items-start justify-center gap-4 sm:gap-5 lg:justify-end">
-            <div className="w-[45%] max-w-[210px]">
-              <Phone
-                src={CAPTURE_SHOTS[2].src}
-                alt={CAPTURE_SHOTS[2].alt}
-                width="100%"
-                sizes="(max-width: 640px) 45vw, 210px"
-                onClick={() => onOpen("capture", 2)}
-              />
-            </div>
-            <div className="w-[45%] max-w-[210px]" style={{ marginTop: 48 }}>
-              <Phone
-                src={CAPTURE_SHOTS[3].src}
-                alt={CAPTURE_SHOTS[3].alt}
-                width="100%"
-                sizes="(max-width: 640px) 45vw, 210px"
-                onClick={() => onOpen("capture", 3)}
-              />
-            </div>
+          {/* The claim, drawn on the app's own sample message (FIG. 02). Its
+              two captures are still in this plate's lightbox. */}
+          <div className="flex justify-center lg:justify-end">
+            <ParseFigure className="w-full" />
           </div>
         </motion.div>
       </PlateInner>
@@ -909,142 +590,92 @@ function PicoScreens({ onOpen }: { onOpen: OpenShots }) {
   ];
 
   return (
-    <Plate id="screens" tone="paper" index="03" className="overflow-hidden">
-      <PlateInner>
-        <SectionHead
-          index="03"
-          label="Screens"
-          headline={["Light by day.", "Black by night."]}
-          kicker="Real screenshots from the build, not renders. Tap any one to see the set full size."
-          className="mb-14 md:mb-20"
-        />
+    <>
+      {/* No watermark numeral: the plate runs on into the dusk, and the
+          numeral's drift would be cut by the edge the dusk hides. */}
+      <Plate
+        id="screens"
+        tone="bone"
+        className="overflow-hidden"
+        style={{ paddingBottom: "clamp(24px, 4vh, 56px)" }}
+      >
+        <PlateInner>
+          <SectionHead
+            index="03"
+            label="Screens"
+            headline={["Light by day.", "Black by night."]}
+            kicker="Real screenshots from the build, not renders. Tap any one to see the set full size."
+            className="mb-14 md:mb-20"
+          />
 
-        {/* Wraps rather than scrolls. An `overflow-x-auto` rail this wide swallows
-            the wheel: with lenis driving the page, a visitor scrolling with the
-            cursor over the phones stops dead. Percentage widths give 2 / 3 / 5
-            phones per row instead. */}
-        <div
-          ref={railRef}
-          className="flex flex-wrap items-start justify-center gap-x-5 gap-y-12 pb-14 md:gap-x-7"
-        >
-          {SCREENS.map((s, i) => (
-            <motion.div
-              key={s.src}
-              style={{ y: reduced ? 0 : drift[i] }}
-              className="w-[43%] max-w-[218px] sm:w-[29%] lg:w-[14.6%]"
-            >
-              <Phone
-                src={s.src}
-                alt={`Pico ${s.label}`}
-                width="100%"
-                sizes="(max-width: 640px) 43vw, (max-width: 1024px) 29vw, 190px"
-                onClick={() => onOpen("screens", i)}
-              />
-              <div className="mt-5">
-                <div className="mono-label" style={{ color: "var(--tone-fg-2)", fontSize: "0.58rem" }}>
-                  {s.label}
+          {/* Wraps rather than scrolls. An `overflow-x-auto` rail this wide swallows
+              the wheel: with lenis driving the page, a visitor scrolling with the
+              cursor over the phones stops dead. Percentage widths give 2 / 3 / 5
+              phones per row instead. */}
+          <div
+            ref={railRef}
+            className="relative flex flex-wrap items-start justify-center gap-x-5 gap-y-12 pb-14 md:gap-x-7"
+          >
+            {/* What the row is, measured across it: from xl the six sit on one
+                line (6 × 14.6% + 5 × 28px), so the dimension spans exactly
+                them. The phones drift vertically; across, they hold. */}
+            <Dimension
+              axis="h"
+              label="Six captures · iPhone 17 Pro · iOS 26.5 · light mode · canvas #ECECEC"
+              className="hidden xl:block"
+              style={{ left: "calc(6.2% - 70px)", right: "calc(6.2% - 70px)", top: -46 }}
+            />
+            {SCREENS.map((s, i) => (
+              <motion.div
+                key={s.src}
+                style={{ y: reduced ? 0 : drift[i], willChange: reduced ? undefined : "transform" }}
+                className="w-[43%] max-w-[218px] sm:w-[29%] lg:w-[14.6%]"
+              >
+                <Device
+                  src={s.src}
+                  alt={`Pico ${s.label}`}
+                  width="100%"
+                  sizes="(max-width: 640px) 43vw, (max-width: 1024px) 29vw, 190px"
+                  onClick={() => onOpen("screens", i)}
+                />
+                <div className="mt-5">
+                  <div className="mono-label" style={{ color: "var(--tone-fg-2)", fontSize: "0.58rem" }}>
+                    {s.label}
+                  </div>
+                  <p className="mt-1.5 leading-snug" style={{ fontSize: "0.82rem", color: "var(--tone-fg-4)" }}>
+                    {s.note}
+                  </p>
                 </div>
-                <p className="mt-1.5 leading-snug" style={{ fontSize: "0.82rem", color: "var(--tone-fg-4)" }}>
-                  {s.note}
-                </p>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-
-        {/* Dark mode is a first-class citizen, not a filter over the light one. */}
-        <motion.div
-          className="mt-20 grid grid-cols-1 items-center gap-12 pt-14 md:mt-24 lg:grid-cols-[0.9fr_1.1fr]"
-          style={{ borderTop: "1px solid var(--tone-line)" }}
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-80px" }}
-          transition={{ duration: 0.8, ease: EASE }}
-        >
-          <div>
-            <div className="mono-label mb-5" style={{ color: "var(--tone-fg-4)", fontSize: "0.58rem" }}>
-              Dark mode
-            </div>
-            <h3
-              className="mb-5"
-              style={{
-                fontFamily: "var(--font-jakarta), system-ui, sans-serif",
-                fontSize: "clamp(1.5rem, 2.6vw, 2.2rem)",
-                fontWeight: 800,
-                letterSpacing: "-0.025em",
-                lineHeight: 1.05,
-                color: "var(--tone-fg)",
-              }}
-            >
-              True black, warm ink
-            </h3>
-            <p className="max-w-[46ch] leading-relaxed" style={{ fontSize: "1rem", color: "var(--tone-fg-2)" }}>
-              Dark mode is drawn, not inverted. The canvas goes to true black so an OLED
-              screen actually switches those pixels off, while surfaces lift in a navy that
-              is mixed from the same ink as the light palette. The money colours hold their
-              meaning in both: sage for in, clay for out.
-            </p>
+              </motion.div>
+            ))}
           </div>
-
-          <div className="flex items-start justify-center gap-4 sm:gap-5 lg:justify-end">
-            <div className="w-[45%] max-w-[210px]">
-              <Phone
-                src={DARK_SHOTS[0].src}
-                alt={DARK_SHOTS[0].alt}
-                width="100%"
-                sizes="(max-width: 640px) 45vw, 210px"
-                onClick={() => onOpen("dark", 0)}
-              />
-            </div>
-            <div className="w-[45%] max-w-[210px]" style={{ marginTop: 48 }}>
-              <Phone
-                src={DARK_SHOTS[1].src}
-                alt={DARK_SHOTS[1].alt}
-                width="100%"
-                sizes="(max-width: 640px) 45vw, 210px"
-                onClick={() => onOpen("dark", 1)}
-              />
-            </div>
-          </div>
-        </motion.div>
-      </PlateInner>
-    </Plate>
+        </PlateInner>
+      </Plate>
+      {/* …and Black by night: the same plate after dark, on the app's own
+          black, running on into the globe. */}
+      <NightScreens shots={DARK_SHOTS} onOpen={(at) => onOpen("dark", at)} />
+    </>
   );
 }
 
 function PicoTrips({ onOpen }: { onOpen: OpenShots }) {
   return (
-    <Plate id="trips" tone="ink" index="04">
-      <div className="blueprint-dot pointer-events-none absolute inset-0" />
-      <PlateInner className="relative z-10">
-        <SectionHead
-          index="04"
-          label="Trips"
-          headline={["A holiday is", "not a folder."]}
-          kicker="Group a run of spending into one figure, and see it on the planet it happened on."
-          className="mb-14 md:mb-20"
-        />
-
+    <PicoGlobe>
+      {/* After the drawing, the finished thing: the copy that explains what a
+          trip IS, beside the app's own trips screen. */}
+      <PlateInner className="relative z-10 pb-[clamp(88px,13vh,168px)] pt-[clamp(56px,9vh,120px)]">
         <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-[1fr_0.85fr] lg:gap-20">
           <div className="flex flex-col gap-7">
-            <p
-              className="leading-relaxed"
-              style={{ fontSize: "clamp(1.15rem, 1.7vw, 1.5rem)", color: "var(--tone-fg)" }}
-            >
-              Tag a trip and Pico draws it: a pin where you went, and a path in the style you
-              travelled. Flights arc over the earth. Cars, trains and ships run along the
-              ground, each in its own line. The globe turns by itself from country to country,
-              or you can take it in your hand and spin it.
-            </p>
-
-            <p className="max-w-[54ch] leading-relaxed" style={{ fontSize: "1rem", color: "var(--tone-fg-2)" }}>
+            <div className="mono-label" style={{ color: "var(--schem)" }}>
+              04b / A grouping, not a bucket
+            </div>
+            <p className="max-w-[54ch] leading-relaxed" style={{ fontSize: "clamp(1.15rem, 1.7vw, 1.5rem)", color: "var(--tone-fg)" }}>
               It is a <strong style={{ color: "var(--tone-fg)" }}>grouping, not a bucket</strong>.
               An entry keeps its account, its category and its place, and simply also belongs
               to a trip. So the Kyoto total is a sum of the same rows already counting toward
               Food &amp; Drink and toward the travel card. Nothing is moved and nothing is
               counted twice, and taking an entry back out changes nothing else about it.
             </p>
-
             <p className="max-w-[54ch] leading-relaxed" style={{ fontSize: "1rem", color: "var(--tone-fg-2)" }}>
               Give it dates and it does the filing for you: everything logged while the trip is
               running joins it by itself, and anything already logged inside those days can be
@@ -1052,9 +683,8 @@ function PicoTrips({ onOpen }: { onOpen: OpenShots }) {
               a Europe budget is set in euros. And it does not have to be travel at all. A
               wedding, a renovation and a course all behave the same way.
             </p>
-
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <Button href="/pico/privacy" variant="outline">
+              <Button className="pk-btn" href="/pico/privacy" variant="outline">
                 How the map data works
               </Button>
             </div>
@@ -1068,7 +698,7 @@ function PicoTrips({ onOpen }: { onOpen: OpenShots }) {
             transition={{ duration: 0.85, ease: EASE }}
           >
             <div className="w-[72%] max-w-[300px] sm:w-[58%]">
-              <Phone
+              <Device
                 src={TRIP_SHOTS[0].src}
                 alt={TRIP_SHOTS[0].alt}
                 width="100%"
@@ -1078,48 +708,14 @@ function PicoTrips({ onOpen }: { onOpen: OpenShots }) {
             </div>
           </motion.div>
         </div>
-
-        <div className="mt-16 grid grid-cols-1 gap-px md:mt-20 md:grid-cols-3" style={{ background: "var(--tone-line)" }}>
-          {[
-            [
-              "The earth is a photograph",
-              "NASA's Blue Marble, which is public domain, wrapped on a sphere you can spin, tilt and pinch. It is the one photographic object in an otherwise typeset app.",
-            ],
-            [
-              "3,274 cities, built in",
-              "Countries and cities ship inside the app, from the public-domain Natural Earth data, so picking a destination works with no signal at all. Apple Maps is there for the ski town the list does not have, and only when you ask for it.",
-            ],
-            [
-              "It never asks where you are",
-              "A destination is one you chose from a list or typed into a search. Pico requests no location permission and cannot read your position, so the only places on your globe are the ones you put there.",
-            ],
-          ].map(([head, body], i) => (
-            <motion.div
-              key={head}
-              className="p-7 md:p-8"
-              style={{ background: "var(--tone-bg)" }}
-              initial={{ opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-40px" }}
-              transition={{ duration: 0.6, delay: i * 0.08, ease: EASE }}
-            >
-              <div className="mono-label mb-3" style={{ color: "var(--tone-fg)", fontSize: "0.6rem" }}>
-                {head}
-              </div>
-              <p className="leading-relaxed" style={{ fontSize: "0.93rem", color: "var(--tone-fg-2)" }}>
-                {body}
-              </p>
-            </motion.div>
-          ))}
-        </div>
       </PlateInner>
-    </Plate>
+    </PicoGlobe>
   );
 }
 
 function PicoPrecision() {
   return (
-    <Plate id="precision" tone="bone" index="05">
+    <Plate id="precision" tone="paper" index="05">
       <div className="blueprint-dot pointer-events-none absolute inset-0" />
       <PlateInner className="relative z-10">
         <SectionHead
@@ -1168,19 +764,20 @@ function PicoPrecision() {
             viewport={{ once: true, margin: "-60px" }}
             transition={{ duration: 0.7, ease: EASE }}
           >
-            <div className="p-8" style={{ border: "1px solid var(--tone-line)" }}>
-              <div className="mono-label mb-7" style={{ color: "var(--tone-fg-4)", fontSize: "0.55rem" }}>
-                Datasheet
+            {/* The facts as a drawing's title block: ruled cells, two to a
+                row, the long ones across both, registered at the corners. */}
+            <div className="pk-ds">
+              <span className="pk-ds-tick pk-ds-tick-tl" aria-hidden />
+              <span className="pk-ds-tick pk-ds-tick-br" aria-hidden />
+              <div className="pk-ds-head mono-label">
+                <span>Datasheet</span>
+                <span className="pk-ds-head-r">Pico · iPhone</span>
               </div>
-              <dl className="grid grid-cols-1 gap-y-6">
+              <dl className="pk-ds-grid">
                 {FACTS.map(([k, v]) => (
-                  <div key={k} className="flex flex-col gap-1.5">
-                    <dt className="mono-label" style={{ color: "var(--tone-fg-4)", fontSize: "0.55rem" }}>
-                      {k}
-                    </dt>
-                    <dd className="m-0" style={{ fontSize: "0.95rem", color: "var(--tone-fg)" }}>
-                      {v}
-                    </dd>
+                  <div key={k} className={`pk-ds-cell ${WIDE_FACTS.has(k) ? "is-wide" : ""}`}>
+                    <dt className="mono-label">{k}</dt>
+                    <dd>{v}</dd>
                   </div>
                 ))}
               </dl>
@@ -1210,15 +807,18 @@ function PicoPrecision() {
 
 function PicoPrivate() {
   return (
-    <Plate id="private" tone="paper" index="06">
+    <Plate id="private" tone="ink" index="06">
       <PlateInner>
         <SectionHead
           index="06"
           label="Private by architecture"
           headline={["We never receive", "any of it."]}
           kicker="Not a policy promise you are asked to take on trust. There is no NIXE Labs server for Pico to reach, and nothing in the app that would send a ledger anywhere."
-          className="mb-14 md:mb-20"
+          className="mb-10 md:mb-14"
         />
+
+        {/* An architecture claim, drawn as the architecture (FIG. 05). */}
+        <WhereItLives className="mb-16 md:mb-24" />
 
         <div className="grid grid-cols-1 items-start gap-14 lg:grid-cols-[1fr_1fr] lg:gap-20">
           <div className="flex flex-col gap-7">
@@ -1260,7 +860,7 @@ function PicoPrivate() {
             </p>
 
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <Button href="/pico/privacy" variant="outline">
+              <Button className="pk-btn" href="/pico/privacy" variant="outline">
                 Read the privacy policy
               </Button>
             </div>
@@ -1314,7 +914,7 @@ function PicoPrivate() {
 
 function PicoNext() {
   return (
-    <Plate id="next" tone="bone" index="07">
+    <Plate id="next" tone="paper" index="07">
       <PlateInner>
         <SectionHead
           index="07"
@@ -1324,59 +924,65 @@ function PicoNext() {
           className="mb-14 md:mb-20"
         />
 
+        {/* What is not built yet exists only as a drawing, so it is drawn
+            rather than inked (pico.css, "07"): dashed rules, the number in a
+            dashed balloon, the title in the drawing's colour. */}
         <div className="flex flex-col">
           {NEXT_UP.map((n, i) => (
             <motion.div
               key={n.num}
-              className="grid grid-cols-1 items-baseline gap-6 py-9 md:grid-cols-[auto_1fr_1.4fr] md:gap-12"
-              style={{ borderTop: "1px solid var(--tone-line)" }}
+              className="pk-next-row grid grid-cols-1 items-baseline gap-6 py-9 md:grid-cols-[auto_1fr_1.4fr] md:gap-12"
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-50px" }}
               transition={{ duration: 0.6, delay: i * 0.09, ease: EASE }}
             >
-              <span className="mono-label" style={{ color: "var(--tone-fg-4)", fontSize: "0.58rem" }}>
-                {n.num}
-              </span>
-              <h3
-                style={{
-                  fontFamily: "var(--font-jakarta), system-ui, sans-serif",
-                  fontSize: "clamp(1.2rem, 2vw, 1.7rem)",
-                  fontWeight: 800,
-                  letterSpacing: "-0.025em",
-                  lineHeight: 1.08,
-                  color: "var(--tone-fg)",
-                }}
-              >
-                {n.title}
-              </h3>
+              <span className="pk-next-n mono-label">{n.num}</span>
+              <div>
+                <h3
+                  className="pk-next-title"
+                  style={{
+                    fontFamily: "var(--font-jakarta), system-ui, sans-serif",
+                    fontSize: "clamp(1.2rem, 2vw, 1.7rem)",
+                    fontWeight: 800,
+                    letterSpacing: "-0.025em",
+                    lineHeight: 1.08,
+                  }}
+                >
+                  {n.title}
+                </h3>
+                <div className="pk-next-tag mono-label">Planned · not in the beta</div>
+              </div>
               <p className="leading-relaxed" style={{ fontSize: "0.98rem", color: "var(--tone-fg-2)" }}>
                 {n.body}
               </p>
             </motion.div>
           ))}
-          <div style={{ borderTop: "1px solid var(--tone-line)" }} />
+          <div className="pk-next-end" />
         </div>
       </PlateInner>
     </Plate>
   );
 }
 
+/** The close, on night like the open: the page ends where it began, with a
+ *  phone that is drawn before it is real, here the keypad every entry starts
+ *  on. It drafts itself once it is mostly in view. */
 function PicoCTA({ onOpen }: { onOpen: OpenShots }) {
   return (
-    <Plate id="beta" tone="ink" index="08">
-      <div className="blueprint-dot pointer-events-none absolute inset-0" />
+    <Plate id="beta" tone="night" index="08" className="pk-beta">
+      <div className="pk-beta-atmos" aria-hidden />
       <PlateInner className="relative z-10">
         <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-[1.1fr_0.9fr] lg:gap-20">
           <div className="max-w-[46ch]">
-            <div className="mono-label mb-8" style={{ color: "var(--tone-fg-3)" }}>
+            <div className="mono-label mb-8" style={{ color: "var(--schem)" }}>
               08 / {BETA_LABEL}
             </div>
             <DraftHeadline
               as="h2"
               lines={["Try it on", "your own month."]}
               lh={0.95}
-              className="mb-8 uppercase"
+              className="pk-beta-h mb-8 uppercase"
               style={{
                 fontFamily: "var(--font-jakarta), system-ui, sans-serif",
                 fontSize: "clamp(2rem, 4.6vw, 4.4rem)",
@@ -1390,26 +996,23 @@ function PicoCTA({ onOpen }: { onOpen: OpenShots }) {
               your money today and we will send you a build. It is free to use, Pico Plus is
               optional, and nothing you enter reaches us.
             </p>
-            <Button href={BETA_HREF}>{BETA_LABEL}</Button>
+            <Button className="pk-btn" href={BETA_HREF}>{BETA_LABEL}</Button>
           </div>
 
-          <motion.div
-            className="flex justify-center lg:justify-end"
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-60px" }}
-            transition={{ duration: 0.8, ease: EASE }}
-          >
-            <div className="w-[70%] max-w-[252px] sm:w-[60%] lg:w-full">
-              <Phone
+          <div className="flex justify-center lg:justify-end">
+            <div className="pk-beta-phone relative w-[64%] max-w-[252px] sm:w-[52%] lg:w-full">
+              <DraftedDevice
                 src={SHOT_SETS.keypad.shots[0].src}
                 alt={SHOT_SETS.keypad.shots[0].alt}
+                ui={KEYPAD_UI}
+                t0={0.15}
                 width="100%"
-                sizes="(max-width: 640px) 70vw, 252px"
+                sizes="(max-width: 640px) 64vw, 252px"
+                bezel={8}
                 onClick={() => onOpen("keypad", 0)}
               />
             </div>
-          </motion.div>
+          </div>
         </div>
       </PlateInner>
     </Plate>
@@ -1490,7 +1093,7 @@ function Lightbox({ set, startAt, onClose }: { set: SetKey; startAt: number; onC
               <motion.div
                 key={s.src}
                 className="relative overflow-hidden rounded-[20px]"
-                style={{ aspectRatio: "1206 / 2622", boxShadow: "0 8px 32px rgba(10,10,10,0.1)" }}
+                style={{ aspectRatio: "1206 / 2622", boxShadow: "0 8px 32px color-mix(in srgb, var(--shadow-tint) 12%, transparent)" }}
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: i * 0.05, ease: EASE }}
@@ -1512,7 +1115,7 @@ function Lightbox({ set, startAt, onClose }: { set: SetKey; startAt: number; onC
         ref={closeRef}
         type="button"
         onClick={onClose}
-        className="absolute right-6 top-6 z-10 flex h-12 w-12 items-center justify-center text-nixe-ink/40 transition-colors duration-200 hover:text-nixe-ink md:right-10 md:top-10"
+        className="pk-lb-close absolute right-6 top-6 z-10 flex h-12 w-12 items-center justify-center transition-colors duration-200 md:right-10 md:top-10"
         style={{ background: "var(--tone-bg)", border: "1px solid var(--tone-line)" }}
         aria-label="Close screenshots"
       >
@@ -1535,9 +1138,9 @@ export default function PicoPage() {
   return (
     <MotionConfig reducedMotion="user">
       <SmoothScroll />
-      <PicoNav />
+      <PicoNav betaHref={BETA_HREF} betaLabel={BETA_LABEL} />
       <main className="relative">
-        <PicoHero onOpen={open} />
+        <PicoHero onOpen={open} betaHref={BETA_HREF} betaLabel={BETA_LABEL} />
         <PicoModules />
         <PicoCapture onOpen={open} />
         <PicoScreens onOpen={open} />
@@ -1548,7 +1151,7 @@ export default function PicoPage() {
         <PicoCTA onOpen={open} />
       </main>
       <ProductRow />
-      <Footer sheet="09 / 09" />
+      <Footer sheet="10 / 10" />
 
       {/* Portal: the lightbox is position:fixed and must not be trapped by the
           transformed ancestors the parallax phones create. */}
