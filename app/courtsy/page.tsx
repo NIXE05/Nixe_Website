@@ -5,6 +5,7 @@ import { MotionConfig } from "framer-motion";
 import { Footer } from "@/components/Footer";
 import { SmoothScroll } from "@/components/SmoothScroll";
 
+import { CourtPlate } from "./_components/court/CourtPlate";
 import { CourtsyHero } from "./_components/CourtsyHero";
 import { CourtsyNav } from "./_components/CourtsyNav";
 import { Download, Features, HowItWorks, ProductRow, Screens } from "./_components/Sections";
@@ -32,6 +33,7 @@ export default function CourtsyPage() {
       <main className="relative">
         <CourtsyHero />
         <Features />
+        <CourtPlate />
         <Screens />
         <HowItWorks />
         <Download />

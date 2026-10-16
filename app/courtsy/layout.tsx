@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
+import "./courtsy.css";
+
 export const metadata: Metadata = {
   title: "Courtsy · Game on. Tabs settled.",
   description:
