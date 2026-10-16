@@ -39,6 +39,15 @@ export function ClavisNav() {
     // The plates' spans in document coordinates, measured on resize (and
     // whenever the page's height changes), so a scroll frame reads no layout.
     let spans: { top: number; bottom: number; tone: Tone; pinned: boolean }[] = [];
+    // Horizons (Horizon.tsx): the dark carried into a light plate's edge. The
+    // band's depth follows the boundary up the screen, so it is recomputed
+    // here with the same arithmetic as the CSS timeline: the boundary's travel
+    // from the bottom of the screen (0) to the top (1).
+    let seams: { b: number; d: number; top: boolean; tone: Tone }[] = [];
+    const moving =
+      typeof CSS !== "undefined" &&
+      CSS.supports?.("animation-timeline: view()") &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let docH = 1;
     const measure = () => {
       const y = window.scrollY;
@@ -54,6 +63,12 @@ export function ClavisNav() {
             pinned: el.dataset.pinned !== undefined,
           };
         });
+      seams = Array.from(document.querySelectorAll<HTMLElement>("[data-hz]")).map((el) => ({
+        b: el.getBoundingClientRect().top + y,
+        d: el.querySelector<HTMLElement>(".hz-slide")?.offsetHeight ?? 0,
+        top: el.dataset.hz !== "bottom",
+        tone: el.dataset.hzDark === "ink" ? "ink" : "night",
+      }));
       docH = document.documentElement.scrollHeight;
     };
 
@@ -73,6 +88,12 @@ export function ClavisNav() {
         // A few px of slack: the pin's last frame leaves the plate's bottom a
         // fraction of a pixel above the fold.
         if (s.pinned && s.top - y <= 4 && s.bottom - y >= vh - 4) pinned = true;
+      }
+      const probe = y + PROBE_Y;
+      for (const h of seams) {
+        const k = moving ? Math.min(1, Math.max(0, 1 - (h.b - y) / vh)) : h.top ? 0 : 1;
+        const depth = h.top ? h.d * (1 - k) : h.d * k;
+        if (h.top ? probe >= h.b && probe < h.b + depth : probe >= h.b - depth && probe < h.b) next = h.tone;
       }
       setTone((prev) => (prev === next ? prev : next));
 

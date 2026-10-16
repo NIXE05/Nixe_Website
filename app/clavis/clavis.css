@@ -31,15 +31,18 @@ html:not(.xray) [data-theme="clavis"] :is(.plate, nav) :focus-visible {
    ═════════════════════════════════════════════════════════════ */
 
 /* A light source behind the screen, a floor glow, a vignette, and the
-   construction grid fading out from the instrument. Static. */
+   construction grid fading out from the instrument. Static.
+   The floor glow is sized in viewport units and the vignette darkens the
+   sides only, so the hero's foot is a known colour the horizon under it
+   (.hz-from-hero) can carry on without drawing a line. */
 [data-theme="clavis"] .ch-atmos {
   position: absolute;
   inset: 0;
   pointer-events: none;
   background:
     radial-gradient(ellipse 30% 42% at 74% 52%, color-mix(in srgb, var(--th-schem-lit) 13%, transparent), transparent 72%),
-    radial-gradient(ellipse 60% 26% at 60% 100%, color-mix(in srgb, var(--th-schem-lit) 7%, transparent), transparent 75%),
-    radial-gradient(ellipse 120% 100% at 50% 45%, transparent 55%, color-mix(in srgb, var(--shadow-tint) 55%, transparent) 100%);
+    radial-gradient(ellipse 60% 26vh at 60% 100%, color-mix(in srgb, var(--th-schem-lit) 7%, transparent), transparent 75%),
+    linear-gradient(90deg, color-mix(in srgb, var(--shadow-tint) 30%, transparent), transparent 26%, transparent 76%, color-mix(in srgb, var(--shadow-tint) 22%, transparent));
 }
 [data-theme="clavis"] .ch-atmos::before {
   content: "";
@@ -59,7 +62,7 @@ html:not(.xray) [data-theme="clavis"] :is(.plate, nav) :focus-visible {
   [data-theme="clavis"] .ch-atmos {
     background:
       radial-gradient(ellipse 60% 30% at 50% 74%, color-mix(in srgb, var(--th-schem-lit) 13%, transparent), transparent 72%),
-      radial-gradient(ellipse 130% 100% at 50% 45%, transparent 55%, color-mix(in srgb, var(--shadow-tint) 55%, transparent) 100%);
+      linear-gradient(90deg, color-mix(in srgb, var(--shadow-tint) 30%, transparent), transparent 26%, transparent 76%, color-mix(in srgb, var(--shadow-tint) 22%, transparent));
   }
   [data-theme="clavis"] .ch-atmos::before {
     -webkit-mask-image: radial-gradient(ellipse 80% 50% at 50% 72%, #000 15%, transparent 85%);
@@ -276,7 +279,9 @@ html.xray [data-theme="clavis"] .cw-mark {
 
 /* Atmosphere: the light of the night arc over the hotel, a floor glow
    under the title, a vignette, and the construction grid fading out from
-   the drawing. Static, so it is rasterised once. */
+   the drawing. Static, so it is rasterised once. The vignette darkens the
+   sides only, so the stage's top and foot are colours the horizons beside
+   it (.hz-from-stage-*) can carry on. */
 [data-theme="clavis"] .ns-atmos {
   position: absolute;
   inset: 0;
@@ -286,7 +291,7 @@ html.xray [data-theme="clavis"] .cw-mark {
     radial-gradient(ellipse 34% 44% at 60% 40%, color-mix(in srgb, var(--th-schem-lit) 11%, transparent), transparent 72%),
     radial-gradient(ellipse 16% 20% at 60% 30%, color-mix(in srgb, var(--th-schem-lit) 7%, transparent), transparent 70%),
     radial-gradient(ellipse 80% 22% at 50% 100%, color-mix(in srgb, var(--th-schem-lit) 7%, transparent), transparent 75%),
-    radial-gradient(ellipse 120% 95% at 55% 50%, transparent 58%, color-mix(in srgb, var(--shadow-tint) 62%, transparent) 100%);
+    linear-gradient(90deg, color-mix(in srgb, var(--shadow-tint) 34%, transparent), transparent 28%, transparent 74%, color-mix(in srgb, var(--shadow-tint) 24%, transparent));
 }
 [data-theme="clavis"] .ns-atmos::before {
   content: "";
@@ -449,3 +454,267 @@ html.xray [data-theme="clavis"] .ns-dawn,
 html.xray [data-theme="clavis"] .ns-motif-bleed {
   display: none;
 }
+
+/* ═════════════════════════════════════════════════════════════
+   HORIZON (app/clavis/_components/Horizon.tsx)
+   Where a dark plate meets a light one, the dark carries on into
+   the light plate's padding and the scroll moves its edge, so the
+   plates never meet on screen. The edge is a horizon: a lit line
+   with graduations on its dark side and, at the Night Shift's two
+   seams, the light of the hour behind it (dusk from the west, dawn
+   in the east, where the film puts them).
+
+   Geometry, per instance (`.hz` is a zero-height box ON the
+   boundary: the plate's top, or its foot):
+     sensor  one viewport tall, its top on the boundary; its view
+             timeline's `entry` range is the boundary travelling
+             from the bottom of the screen to the top
+     win     the fixed clip: the band's reach plus the sun's, all
+             on this plate's side of the boundary
+     slide   the dark band, translated; ground counter-translated
+             inside it so the dark stays registered to the plate;
+             haze rides the edge on the dark side
+     edge    the line, its ticks and the paper-side sun, moving
+             with the slide but clipped only by the win
+   ═════════════════════════════════════════════════════════════ */
+[data-theme="clavis"] .hz {
+  --hz-d: clamp(60px, 11vh, 140px);
+  --hz-r: clamp(150px, 30vh, 330px);
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+[data-theme="clavis"] .hz-top { top: 0; }
+[data-theme="clavis"] .hz-bottom { top: 100%; }
+
+[data-theme="clavis"] .hz-sensor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 100vh;
+  view-timeline: --hz block;
+}
+[data-theme="clavis"] .hz-win {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: calc(var(--hz-d) + var(--hz-r));
+  overflow: clip;
+}
+[data-theme="clavis"] .hz-top .hz-win { top: 0; }
+[data-theme="clavis"] .hz-bottom .hz-win { bottom: 100%; }
+
+[data-theme="clavis"] :is(.hz-slide, .hz-edge) {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--hz-d);
+}
+[data-theme="clavis"] .hz-slide { overflow: clip; }
+[data-theme="clavis"] .hz-top :is(.hz-slide, .hz-edge) { top: 0; }
+[data-theme="clavis"] .hz-bottom :is(.hz-slide, .hz-edge) { bottom: 0; }
+
+/* The ground is a piece of the dark plate: it carries that plate's tone
+   class (plate-night / plate-ink), so it reads its --tone-bg and its
+   --shadow-tint, not the light plate's. */
+[data-theme="clavis"] .hz-ground {
+  position: absolute;
+  inset: 0;
+  background-color: var(--tone-bg);
+}
+/* The light on the dark side, between the boundary and the line. It is
+   scaled with the band (from the boundary), never translated past it, so it
+   always ends at the boundary at nothing and the boundary draws no line. */
+[data-theme="clavis"] .hz-haze {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--hz-d);
+}
+[data-theme="clavis"] .hz-top .hz-haze { top: 0; transform-origin: 50% 0%; }
+[data-theme="clavis"] .hz-bottom .hz-haze { bottom: 0; transform-origin: 50% 100%; }
+
+/* The line: lit, a little brighter toward the light. */
+[data-theme="clavis"] .hz-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--th-schem-lit) 30%, transparent),
+    color-mix(in srgb, var(--th-schem-lit) 62%, transparent) 50%,
+    color-mix(in srgb, var(--th-schem-lit) 30%, transparent)
+  );
+  box-shadow: 0 0 7px color-mix(in srgb, var(--th-schem-lit) 55%, transparent);
+}
+[data-theme="clavis"] .hz-top .hz-line { bottom: 0; }
+[data-theme="clavis"] .hz-bottom .hz-line { top: 0; }
+
+/* Graduations on the dark side of the line, on the drawing's pitch:
+   a minor every 40px, a major every 200px. */
+[data-theme="clavis"] .hz-ticks {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 9px;
+  background-image:
+    linear-gradient(90deg, color-mix(in srgb, var(--th-schem-lit) 70%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--th-schem-lit) 42%, transparent) 1px, transparent 1px);
+  background-size: 200px 9px, 40px 5px;
+  background-repeat: repeat-x;
+}
+[data-theme="clavis"] .hz-top .hz-ticks { bottom: 1px; background-position: center bottom, center bottom; }
+[data-theme="clavis"] .hz-bottom .hz-ticks { top: 1px; background-position: center top, center top; }
+
+/* The paper-side light: a low sun just beyond the line. */
+[data-theme="clavis"] .hz-sun {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--hz-r);
+}
+[data-theme="clavis"] .hz-top .hz-sun { top: 100%; }
+[data-theme="clavis"] .hz-bottom .hz-sun { bottom: 100%; }
+
+/* ─── Dawn: the dark above, the light coming up in the east ─── */
+[data-theme="clavis"] .hz-dawn .hz-line {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--th-schem-lit) 22%, transparent),
+    color-mix(in srgb, var(--th-schem-lit) 55%, transparent) 52%,
+    color-mix(in srgb, var(--th-night-fg) 92%, var(--th-schem-lit)) 82%,
+    color-mix(in srgb, var(--th-schem-lit) 60%, transparent)
+  );
+  box-shadow:
+    0 0 7px color-mix(in srgb, var(--th-schem-lit) 70%, transparent),
+    0 0 22px color-mix(in srgb, var(--th-schem-lit) 26%, transparent);
+}
+[data-theme="clavis"] .hz-top.hz-dawn .hz-haze {
+  background:
+    radial-gradient(ellipse 30% 100% at 82% 100%, color-mix(in srgb, var(--th-schem-lit) 36%, transparent), transparent 74%),
+    radial-gradient(ellipse 70% 60% at 70% 100%, color-mix(in srgb, var(--th-schem-lit) 10%, transparent), transparent 80%);
+}
+[data-theme="clavis"] .hz-top.hz-dawn .hz-sun {
+  background:
+    radial-gradient(ellipse 30% 70% at 82% 0%, color-mix(in srgb, var(--th-schem-lit) 15%, transparent), transparent 75%),
+    radial-gradient(ellipse 80% 100% at 70% 0%, color-mix(in srgb, var(--th-schem-lit) 5%, transparent), transparent 80%);
+}
+
+/* ─── Dusk: the light above, the night rising, the sun gone down in the west ─── */
+[data-theme="clavis"] .hz-dusk .hz-line {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--th-schem-lit) 60%, transparent),
+    color-mix(in srgb, var(--th-night-fg) 92%, var(--th-schem-lit)) 18%,
+    color-mix(in srgb, var(--th-schem-lit) 55%, transparent) 48%,
+    color-mix(in srgb, var(--th-schem-lit) 22%, transparent)
+  );
+  box-shadow:
+    0 0 7px color-mix(in srgb, var(--th-schem-lit) 70%, transparent),
+    0 0 22px color-mix(in srgb, var(--th-schem-lit) 26%, transparent);
+}
+[data-theme="clavis"] .hz-bottom.hz-dusk .hz-haze {
+  background:
+    radial-gradient(ellipse 30% 100% at 18% 0%, color-mix(in srgb, var(--th-schem-lit) 30%, transparent), transparent 74%),
+    radial-gradient(ellipse 70% 60% at 30% 0%, color-mix(in srgb, var(--th-schem-lit) 8%, transparent), transparent 80%);
+}
+[data-theme="clavis"] .hz-bottom.hz-dusk .hz-sun {
+  background:
+    radial-gradient(ellipse 30% 70% at 18% 100%, color-mix(in srgb, var(--th-schem-lit) 16%, transparent), transparent 75%),
+    radial-gradient(ellipse 80% 100% at 30% 100%, color-mix(in srgb, var(--th-schem-lit) 6%, transparent), transparent 80%);
+}
+
+/* ─── The ink plates' dot lattice, carried into the band ───
+   `.blueprint-dot` tiles from its plate's top-left, a dot at each tile's
+   centre. A band ABOVE an ink plate tiles up from the boundary, so its
+   dots run on at the lattice's pitch; a band below one is close enough. */
+[data-theme="clavis"] .hz-dots .hz-ground::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, var(--dot) 1px, transparent 1px);
+  background-size: 32px 32px;
+  opacity: var(--hz-dots, 1);
+}
+[data-theme="clavis"] .hz-bottom.hz-dots .hz-ground::after { background-position: 0 100%; }
+
+/* ─── The neighbour's edge, continued so the boundary draws no line ───
+   The hero's floor light (≥1024, .ch-atmos) and the Night Shift stage's
+   floor light and morning (≥768, .ns-atmos, .ns-dawn at its end) are
+   radial lights centred ON the boundary, sized in viewport units, so the
+   band carries the other half of each. The stage's dawn is full by the
+   time its foot reaches the boundary (the film has ended at 08:00). */
+[data-theme="clavis"] .hz-from-hero .hz-ground {
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--shadow-tint) 30%, transparent), transparent 26%, transparent 76%, color-mix(in srgb, var(--shadow-tint) 22%, transparent));
+}
+@media (min-width: 1024px) {
+  [data-theme="clavis"] .hz-from-hero .hz-ground {
+    background-image:
+      radial-gradient(ellipse 60% 26vh at 60% 0%, color-mix(in srgb, var(--th-schem-lit) 7%, transparent), transparent 75%),
+      linear-gradient(90deg, color-mix(in srgb, var(--shadow-tint) 30%, transparent), transparent 26%, transparent 76%, color-mix(in srgb, var(--shadow-tint) 22%, transparent));
+  }
+}
+@media (min-width: 768px) {
+  [data-theme="clavis"] .hz-from-stage-top .hz-ground {
+    background-image: linear-gradient(90deg, color-mix(in srgb, var(--shadow-tint) 34%, transparent), transparent 28%, transparent 74%, color-mix(in srgb, var(--shadow-tint) 24%, transparent));
+  }
+  [data-theme="clavis"] .hz-from-stage-foot .hz-ground {
+    background-image:
+      radial-gradient(ellipse 80% 22dvh at 50% 0%, color-mix(in srgb, var(--th-schem-lit) 7%, transparent), transparent 75%),
+      radial-gradient(ellipse 90% 36dvh at 62% 0%, color-mix(in srgb, var(--th-schem-lit) 13%, transparent), transparent 74%),
+      linear-gradient(to bottom, color-mix(in srgb, color-mix(in srgb, var(--th-schem-lit) 55%, var(--th-night-fg)) 7%, transparent), transparent 40dvh),
+      linear-gradient(90deg, color-mix(in srgb, var(--shadow-tint) 34%, transparent), transparent 28%, transparent 74%, color-mix(in srgb, var(--shadow-tint) 24%, transparent));
+  }
+}
+
+/* ─── The scroll moves it ─── */
+@supports (animation-timeline: view()) {
+  [data-theme="clavis"] .hz-top :is(.hz-slide, .hz-edge) {
+    animation: hz-drain linear both;
+    animation-timeline: --hz;
+    animation-range: entry 0% entry 100%;
+  }
+  [data-theme="clavis"] .hz-top .hz-ground {
+    animation: hz-drain-counter linear both;
+    animation-timeline: --hz;
+    animation-range: entry 0% entry 100%;
+  }
+  [data-theme="clavis"] .hz-bottom :is(.hz-slide, .hz-edge) {
+    animation: hz-rise linear both;
+    animation-timeline: --hz;
+    animation-range: entry 0% entry 100%;
+  }
+  [data-theme="clavis"] .hz-bottom .hz-ground {
+    animation: hz-rise-counter linear both;
+    animation-timeline: --hz;
+    animation-range: entry 0% entry 100%;
+  }
+  [data-theme="clavis"] .hz-top .hz-haze {
+    animation: hz-thin linear both;
+    animation-timeline: --hz;
+    animation-range: entry 0% entry 100%;
+  }
+  [data-theme="clavis"] .hz-bottom .hz-haze {
+    animation: hz-thicken linear both;
+    animation-timeline: --hz;
+    animation-range: entry 0% entry 100%;
+  }
+}
+@keyframes hz-drain { from { transform: translateY(0); } to { transform: translateY(-100%); } }
+@keyframes hz-drain-counter { from { transform: translateY(0); } to { transform: translateY(100%); } }
+@keyframes hz-rise { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes hz-rise-counter { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+@keyframes hz-thin { from { transform: scaleY(1); } to { transform: scaleY(0); } }
+@keyframes hz-thicken { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="clavis"] :is(.hz-slide, .hz-edge, .hz-ground, .hz-haze) { animation: none; }
+}
+
+/* X-ray: each plate is its own sheet; the horizon is not part of it. */
+html.xray [data-theme="clavis"] .hz { display: none; }

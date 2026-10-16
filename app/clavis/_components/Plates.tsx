@@ -10,6 +10,7 @@ import { Plate, PlateInner, SectionHead } from "@/components/Plate";
 import { Dimension } from "@/components/schematic/Dimension";
 
 import { ClavisWordmark } from "./brand";
+import { Horizon, HZ_PAD } from "./Horizon";
 import {
   CONTACT_EMAIL,
   EARLY_ACCESS_BODY,
@@ -105,7 +106,10 @@ function Marked({ children }: { children: ReactNode }) {
 
 export function ClavisWhyNow() {
   return (
-    <Plate id="why-now" tone="paper" index="01">
+    <Plate id="why-now" tone="paper" index="01" style={{ paddingTop: HZ_PAD, paddingBottom: HZ_PAD }}>
+      {/* The working day, between the hero's night and the Night Shift's. */}
+      <Horizon edge="top" light="dawn" from="hero" />
+      <Horizon edge="bottom" light="dusk" from="stage-top" />
       <PlateInner>
         <SectionHead
           index="01"
@@ -148,7 +152,9 @@ export function ClavisWhyNow() {
 
 export function ClavisFeatures() {
   return (
-    <Plate id="features" tone="bone" index="03">
+    <Plate id="features" tone="bone" index="03" style={{ paddingTop: HZ_PAD }}>
+      {/* The morning after the Night Shift's 08:00. */}
+      <Horizon edge="top" light="dawn" from="stage-foot" />
       <PlateInner>
         <SectionHead
           index="03"
@@ -349,7 +355,8 @@ function Ledger({ ledger, delay }: { ledger: (typeof LEDGERS)[number]; delay: nu
 
 export function ClavisFinance() {
   return (
-    <Plate id="finance" tone="bone" index="05">
+    <Plate id="finance" tone="bone" index="05" style={{ paddingBottom: HZ_PAD }}>
+      <Horizon edge="bottom" dark="ink" dots={0.7} />
       <PlateInner>
         <SectionHead
           index="05"
@@ -373,7 +380,8 @@ export function ClavisFinance() {
 
 export function ClavisTemplates() {
   return (
-    <Plate id="templates" tone="paper" index="07">
+    <Plate id="templates" tone="paper" index="07" style={{ paddingTop: HZ_PAD }}>
+      <Horizon edge="top" dark="ink" dots={0.7} />
       <PlateInner>
         <SectionHead
           index="07"
@@ -426,7 +434,8 @@ export function ClavisTemplates() {
 
 export function ClavisHowItWorks() {
   return (
-    <Plate id="how" tone="bone" index="08">
+    <Plate id="how" tone="bone" index="08" style={{ paddingBottom: HZ_PAD }}>
+      <Horizon edge="bottom" dark="ink" dots={1} />
       <PlateInner>
         <SectionHead
           index="08"
