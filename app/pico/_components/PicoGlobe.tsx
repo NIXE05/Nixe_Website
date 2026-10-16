@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useMotionValueEvent, useScroll, useTransform, type MotionValue } from "framer-motion";
+import { motion, useMotionValue, useMotionValueEvent, useScroll, useTransform, type MotionValue } from "framer-motion";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { loadCities, type Cities } from "@/app/pico/_globe/cities";
@@ -174,7 +174,12 @@ function GlobeStage() {
   citiesRef.current = cities;
 
   const { scrollYProgress } = useScroll({ target: trackRef, offset: ["start start", "end end"] });
-  useMotionValueEvent(scrollYProgress, "change", (p) => {
+  // The copy follows the STORY, not the raw scroll: a visitor who stops
+  // between two beats sees the globe carried on to finish the next one (the
+  // settle, story.ts), and that beat's words come up with it rather than
+  // leaving the column empty at the cut. Scrolling, the two are the same.
+  const storyP = useMotionValue(0);
+  useMotionValueEvent(storyP, "change", (p) => {
     const next = Math.min(BEATS - 1, Math.max(0, Math.round(p * (BEATS - 1))));
     setActive((prev) => (prev === next ? prev : next));
   });
@@ -285,6 +290,9 @@ function GlobeStage() {
         story.step(s, resting, back, t, h.dt, h.dragging);
       }
 
+      const sp = Math.min(1, Math.max(0, story.eff / (BEATS - 1)));
+      if (Math.abs(storyP.get() - sp) > 1e-4) storyP.set(sp);
+
       const F = S.F ?? (S.F = newFrame(h, S.cam, null));
       F.p = h.p;
       F.cities = citiesRef.current;
@@ -393,7 +401,7 @@ function GlobeStage() {
               <DraftHeadline as="h2" lines={HEADLINE} lh={0.95} className="pk-globe-h uppercase" style={{ color: "var(--tone-fg)" }} />
               <div className="relative mt-[4.5vh]">
                 {BEAT_COPY.map((_, i) => (
-                  <BeatPanel key={i} i={i} progress={scrollYProgress} active={active === i} />
+                  <BeatPanel key={i} i={i} progress={storyP} active={active === i} />
                 ))}
               </div>
             </div>
@@ -408,7 +416,9 @@ function GlobeStage() {
                 <span className="pk-hint-fine">Drag the globe to spin it</span>
                 <span className="pk-hint-touch">Drag to spin</span>
               </span>
-              <div className="flex items-center gap-6">
+              {/* md:pr clears the X-ray dock, fixed in this corner on every
+                  page (the homepage hero's rail does the same). */}
+              <div className="flex items-center gap-6 md:pr-[104px]">
                 <span className="mono-label hidden lg:block" style={{ color: "var(--tone-fg-4)" }}>
                   {BEAT_COPY[active].num} / 0{BEATS}
                 </span>

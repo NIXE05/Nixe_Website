@@ -9,6 +9,7 @@ import { createPortal } from "react-dom";
 import { Button } from "@/components/Button";
 import { Footer } from "@/components/Footer";
 import { Plate, PlateInner, SectionHead } from "@/components/Plate";
+import { Dimension } from "@/components/schematic/Dimension";
 import { DraftHeadline } from "@/components/schematic/DraftHeadline";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { lockScroll } from "@/lib/scroll";
@@ -19,6 +20,7 @@ import { Device } from "./_components/Device";
 import { DraftedDevice, KEYPAD_UI } from "./_components/DraftedDevice";
 import { PicoGlobe } from "./_components/PicoGlobe";
 import { PicoHero } from "./_components/PicoHero";
+import { ParseFigure } from "./_components/ParseFigure";
 import { PicoNav } from "./_components/PicoNav";
 
 /* ─────────────────────────────────────────────────────────────
@@ -544,30 +546,15 @@ function PicoCapture({ onOpen }: { onOpen: OpenShots }) {
               it, and you can try any message in the app first to see exactly what it reads.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Button href="/pico/privacy#capture" variant="outline">
+              <Button className="pk-btn" href="/pico/privacy#capture" variant="outline">
                 How capture handles your data
               </Button>
             </div>
           </div>
-          <div className="flex items-start justify-center gap-4 sm:gap-5 lg:justify-end">
-            <div className="w-[45%] max-w-[210px]">
-              <Device
-                src={CAPTURE_SHOTS[2].src}
-                alt={CAPTURE_SHOTS[2].alt}
-                width="100%"
-                sizes="(max-width: 640px) 45vw, 210px"
-                onClick={() => onOpen("capture", 2)}
-              />
-            </div>
-            <div className="w-[45%] max-w-[210px]" style={{ marginTop: 48 }}>
-              <Device
-                src={CAPTURE_SHOTS[3].src}
-                alt={CAPTURE_SHOTS[3].alt}
-                width="100%"
-                sizes="(max-width: 640px) 45vw, 210px"
-                onClick={() => onOpen("capture", 3)}
-              />
-            </div>
+          {/* The claim, drawn on the app's own sample message (FIG. 02). Its
+              two captures are still in this plate's lightbox. */}
+          <div className="flex justify-center lg:justify-end">
+            <ParseFigure className="w-full" />
           </div>
         </motion.div>
       </PlateInner>
@@ -611,8 +598,17 @@ function PicoScreens({ onOpen }: { onOpen: OpenShots }) {
             phones per row instead. */}
         <div
           ref={railRef}
-          className="flex flex-wrap items-start justify-center gap-x-5 gap-y-12 pb-14 md:gap-x-7"
+          className="relative flex flex-wrap items-start justify-center gap-x-5 gap-y-12 pb-14 md:gap-x-7"
         >
+          {/* What the row is, measured across it: from xl the six sit on one
+              line (6 × 14.6% + 5 × 28px), so the dimension spans exactly
+              them. The phones drift vertically; across, they hold. */}
+          <Dimension
+            axis="h"
+            label="Six captures · iPhone 17 Pro · iOS 26.5 · light mode"
+            className="hidden xl:block"
+            style={{ left: "calc(6.2% - 70px)", right: "calc(6.2% - 70px)", top: -46 }}
+          />
           {SCREENS.map((s, i) => (
             <motion.div
               key={s.src}
@@ -724,7 +720,7 @@ function PicoTrips({ onOpen }: { onOpen: OpenShots }) {
               wedding, a renovation and a course all behave the same way.
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <Button href="/pico/privacy" variant="outline">
+              <Button className="pk-btn" href="/pico/privacy" variant="outline">
                 How the map data works
               </Button>
             </div>
@@ -896,7 +892,7 @@ function PicoPrivate() {
             </p>
 
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <Button href="/pico/privacy" variant="outline">
+              <Button className="pk-btn" href="/pico/privacy" variant="outline">
                 Read the privacy policy
               </Button>
             </div>
@@ -1029,7 +1025,7 @@ function PicoCTA({ onOpen }: { onOpen: OpenShots }) {
               your money today and we will send you a build. It is free to use, Pico Plus is
               optional, and nothing you enter reaches us.
             </p>
-            <Button href={BETA_HREF}>{BETA_LABEL}</Button>
+            <Button className="pk-btn" href={BETA_HREF}>{BETA_LABEL}</Button>
           </div>
 
           <div className="flex justify-center lg:justify-end">

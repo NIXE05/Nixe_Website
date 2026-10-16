@@ -270,7 +270,7 @@ html.xray [data-theme="pico"] :is(.pk-globe-body, .pk-globe-inview-body) {
     0 0 0 1px color-mix(in srgb, var(--th-schem-lit) 14%, transparent),
     0 0 42px -6px color-mix(in srgb, var(--th-schem-lit) 30%, transparent),
     -18px -8px 60px -30px color-mix(in srgb, var(--th-schem-lit) 34%, transparent),
-    0 44px 90px -24px #000;
+    0 44px 90px -24px var(--shadow-tint);
 }
 [data-theme="pico"] :is(.plate-night, .plate-ink) .pk-device::after {
   background: linear-gradient(150deg,
@@ -461,20 +461,190 @@ html.xray [data-theme="pico"] .pk-device::after { display: none; }
   100% { opacity: 0; }
 }
 
+/* The construction that stays (Marks in DraftedDevice): the measured box
+   as corner brackets 12px off the bezel, and the centre line run out past
+   the top and bottom, dash-dot. They arrive with the plot and never cross
+   the capture. */
+[data-theme="pico"] .pk-marks {
+  position: absolute;
+  inset: calc((var(--bz, 7px) + 12px) * -1);
+  z-index: 2;
+  pointer-events: none;
+}
+[data-theme="pico"] .pk-br {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 0 solid var(--schem);
+  opacity: 0;
+  transition:
+    opacity 0.5s var(--ease-io) calc(var(--t0, 0s) + 0.25s),
+    transform 1s var(--ease-out-x) calc(var(--t0, 0s) + 0.25s);
+}
+[data-theme="pico"] .pk-br-tl { left: 0; top: 0; border-left-width: 1px; border-top-width: 1px; transform: translate(-14px, -14px); }
+[data-theme="pico"] .pk-br-tr { right: 0; top: 0; border-right-width: 1px; border-top-width: 1px; transform: translate(14px, -14px); }
+[data-theme="pico"] .pk-br-bl { left: 0; bottom: 0; border-left-width: 1px; border-bottom-width: 1px; transform: translate(-14px, 14px); }
+[data-theme="pico"] .pk-br-br { right: 0; bottom: 0; border-right-width: 1px; border-bottom-width: 1px; transform: translate(14px, 14px); }
+[data-theme="pico"] .pk-cl {
+  position: absolute;
+  left: 50%;
+  width: 1px;
+  height: 22px;
+  margin-left: -0.5px;
+  /* Dash-dot: a long dash, a gap, a dot, a gap. */
+  background-image: linear-gradient(to bottom, var(--schem) 0 8px, transparent 8px 11px, var(--schem) 11px 13px, transparent 13px 16px);
+  background-size: 1px 16px;
+  opacity: 0;
+  transition:
+    opacity 0.6s var(--ease-io) calc(var(--t0, 0s) + 0.35s),
+    transform 1s var(--ease-out-x) calc(var(--t0, 0s) + 0.35s);
+}
+[data-theme="pico"] .pk-cl-t { top: -10px; transform: scaleY(0); transform-origin: 50% 100%; }
+[data-theme="pico"] .pk-cl-b { bottom: -10px; transform: scaleY(0); transform-origin: 50% 0; }
+[data-theme="pico"] :is(.pk-drafted.is-drawn, .pk-marks.is-still) .pk-br { opacity: 0.85; transform: none; }
+[data-theme="pico"] :is(.pk-drafted.is-drawn, .pk-marks.is-still) .pk-cl { opacity: 0.6; transform: none; }
+/* On the dark plates the construction is lit, as the homepage's is. */
+[data-theme="pico"] :is(.plate-night, .plate-ink) :is(.pk-br, .pk-cl) {
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--th-schem-lit) 70%, transparent));
+}
+[data-theme="pico"] .plate-night .dim svg {
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--th-schem-lit) 60%, transparent));
+}
+
 [data-theme="pico"] .pk-hero-caption {
   position: absolute;
   left: 0;
-  top: calc(100% + 22px);
+  top: calc(100% + 36px);
   font-size: 0.5rem;
   white-space: nowrap;
   color: var(--tone-fg-4);
 }
+
+/* ─── The figure block (HeroFigure in PicoHeroSchematic.tsx) ───
+   The globe's FIG. 04 block, in CSS: its rule fills while the phones are
+   plotted and exposed, and a registered integer counts the exposure up
+   through a CSS counter, so the numbers cost no script. Without
+   @property the count simply lands on 100. */
+@property --pk-pct {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
+@counter-style pk-pct3 {
+  system: extends decimal;
+  pad: 3 "0";
+}
+[data-theme="pico"] .pk-fig {
+  --pk-hot: color-mix(in srgb, var(--th-night-fg) 86%, var(--th-schem-lit));
+  --pk-run: 2.2s;
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 34px);
+  display: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  font-size: 0.54rem;
+  letter-spacing: 0.16em;
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--schem);
+  pointer-events: none;
+}
+@media (min-width: 1024px) {
+  [data-theme="pico"] .pk-fig { display: flex; }
+}
+/* It arrives with the plot, a line at a time, rather than being there on
+   the first frame. */
+[data-theme="pico"] .pk-fig > * {
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.5s var(--ease-io), transform 0.7s var(--ease-out);
+}
+[data-theme="pico"] .pk-fig > :nth-child(1) { transition-delay: 0.15s; }
+[data-theme="pico"] .pk-fig > :nth-child(2) { transition-delay: 0.22s; }
+[data-theme="pico"] .pk-fig > :nth-child(3) { transition-delay: 0.29s; }
+[data-theme="pico"] .pk-fig > :nth-child(4) { transition-delay: 0.36s; }
+[data-theme="pico"] .pk-fig > :nth-child(5) { transition-delay: 2.5s; }
+[data-theme="pico"] .pk-fig > :nth-child(6) { transition-delay: 2.58s; }
+[data-theme="pico"] :is(.pk-hero.is-drawn .pk-fig, .pk-fig.is-still) > * { opacity: 1; transform: none; }
+[data-theme="pico"] .pk-fig-hot {
+  color: var(--pk-hot);
+  font-size: 0.6rem;
+}
+[data-theme="pico"] .plate-night .pk-fig :is(.pk-fig-hot, .pk-fig-done) {
+  text-shadow: 0 0 10px color-mix(in srgb, var(--th-schem-lit) 55%, transparent);
+}
+[data-theme="pico"] .pk-fig-dim { color: color-mix(in srgb, var(--schem) 62%, transparent); }
+[data-theme="pico"] .pk-fig-rule {
+  position: relative;
+  width: 112px;
+  height: 9px;
+  margin: 3px 0 2px;
+  background:
+    linear-gradient(var(--schem-3), var(--schem-3)) 0 4px / 100% 1px no-repeat,
+    linear-gradient(var(--schem-3), var(--schem-3)) 0 0 / 1px 9px no-repeat,
+    linear-gradient(var(--schem-3), var(--schem-3)) 25% 2px / 1px 5px no-repeat,
+    linear-gradient(var(--schem-3), var(--schem-3)) 50% 2px / 1px 5px no-repeat,
+    linear-gradient(var(--schem-3), var(--schem-3)) 75% 2px / 1px 5px no-repeat,
+    linear-gradient(var(--schem-3), var(--schem-3)) 100% 0 / 1px 9px no-repeat;
+}
+[data-theme="pico"] .pk-fig-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 4px;
+  height: 1px;
+  background: var(--pk-hot);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--th-schem-lit) 80%, transparent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform var(--pk-run) cubic-bezier(0.45, 0, 0.55, 1) 0.2s;
+}
+[data-theme="pico"] .pk-fig-head {
+  position: absolute;
+  left: -2px;
+  top: 2.5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--pk-hot);
+  box-shadow: 0 0 8px 1px color-mix(in srgb, var(--th-schem-lit) 85%, transparent);
+  transition:
+    transform var(--pk-run) cubic-bezier(0.45, 0, 0.55, 1) 0.2s,
+    opacity 0.4s var(--ease-io) 2.5s;
+}
+[data-theme="pico"] .pk-fig-state { display: grid; justify-items: end; }
+[data-theme="pico"] .pk-fig-state > * { grid-area: 1 / 1; transition: opacity 0.4s var(--ease-io); }
+[data-theme="pico"] .pk-fig-done { opacity: 0; color: var(--pk-hot); }
+[data-theme="pico"] .pk-fig-pct {
+  counter-reset: pk-pct var(--pk-pct);
+  transition: --pk-pct var(--pk-run) cubic-bezier(0.45, 0, 0.55, 1) 0.2s;
+}
+[data-theme="pico"] .pk-fig-pct::after { content: counter(pk-pct, pk-pct3); }
+[data-theme="pico"] .pk-hero.is-drawn .pk-fig-fill { transform: none; }
+[data-theme="pico"] .pk-hero.is-drawn .pk-fig-head { transform: translateX(112px); opacity: 0; }
+[data-theme="pico"] .pk-hero.is-drawn .pk-fig-pct { --pk-pct: 100; }
+[data-theme="pico"] .pk-hero.is-drawn .pk-fig-run { opacity: 0; transition-delay: 2.45s; }
+[data-theme="pico"] .pk-hero.is-drawn .pk-fig-done { opacity: 1; transition-delay: 2.55s; }
+/* Finished: in the lens, and under reduced motion. */
+[data-theme="pico"] .pk-fig.is-still :is(.pk-fig-hot, .pk-fig-done) { color: var(--schem); text-shadow: none; }
+[data-theme="pico"] .pk-fig.is-still .pk-fig-fill { transform: none; background: var(--schem); box-shadow: none; transition: none; }
+[data-theme="pico"] .pk-fig.is-still :is(.pk-fig-head, .pk-fig-run) { display: none; }
+[data-theme="pico"] .pk-fig.is-still .pk-fig-done { opacity: 1; transition: none; }
 
 @media (prefers-reduced-motion: reduce) {
   [data-theme="pico"] :is(.pk-expose, .pk-expose-in, .pk-scan-track, .pk-guide) { transform: none !important; transition: none !important; }
   [data-theme="pico"] :is(.pk-wire, .pk-scan) { display: none !important; }
   [data-theme="pico"] .pk-drafted.pk-device::before,
   [data-theme="pico"] .pk-drafted.pk-device::after { opacity: 1 !important; transition: none !important; }
+  [data-theme="pico"] :is(.pk-br, .pk-cl, .pk-fig-fill, .pk-fig-head, .pk-fig-run, .pk-fig-done) { transition: none !important; }
+  [data-theme="pico"] .pk-br { opacity: 0.85 !important; transform: none !important; }
+  [data-theme="pico"] .pk-cl { opacity: 0.6 !important; transform: none !important; }
+  [data-theme="pico"] .pk-fig-fill { transform: none !important; }
+  [data-theme="pico"] :is(.pk-fig-head, .pk-fig-run) { display: none !important; }
+  [data-theme="pico"] .pk-fig-done { opacity: 1 !important; }
+  [data-theme="pico"] .pk-fig > * { opacity: 1 !important; transform: none !important; transition: none !important; }
 }
 
 /* X-ray: the drawing over the screens is the lens's job there. */
@@ -600,6 +770,225 @@ html.xray [data-theme="pico"] :is(.pk-hero-atmos, .pk-wire, .pk-scan-track, .pk-
 }
 html.xray [data-theme="pico"] .pk-beta-atmos { visibility: hidden; }
 
+/* ═════════════════════════════════════════════════════════════
+   02 · FIG. 02, WHAT PICO KEEPS (app/pico/_components/ParseFigure.tsx)
+
+   0.00  the message bubble is drawn
+   0.35  each part Pico reads is boxed and numbered, in reading order
+   0.50  the parts list fills in beside them, row for row
+   1.50  a line is struck through the reference: the part let go
+
+   The finished figure is the default: the script arms the undrawn state
+   (is-armed) only when it is going to play it, so without script, or
+   under reduced motion, the figure is simply there.
+   ═════════════════════════════════════════════════════════════ */
+[data-theme="pico"] .pk-parse {
+  --pk-step: 0.16s;
+  margin: 0;
+  max-width: 600px;
+  color: var(--tone-fg);
+}
+[data-theme="pico"] .pk-parse-cap {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--tone-line);
+  color: var(--tone-fg-4);
+  font-size: 0.56rem;
+}
+[data-theme="pico"] .pk-parse-fig { color: var(--schem); }
+[data-theme="pico"] .pk-parse-msg {
+  position: relative;
+  margin: 30px 0 24px;
+  padding: 20px 24px 18px;
+  font-size: 1.02rem;
+  /* Room above each part for its balloon. */
+  line-height: 2.6;
+  color: var(--tone-fg-2);
+}
+[data-theme="pico"] .pk-parse-bubble {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--schem-2);
+  /* A message bubble: its tail is the square corner. */
+  border-radius: 22px 22px 22px 5px;
+  pointer-events: none;
+}
+[data-theme="pico"] .pk-tok {
+  position: relative;
+  padding: 3px 4px;
+  border-radius: 4px;
+  white-space: nowrap;
+  color: var(--tone-fg);
+  outline: 1px dashed var(--schem-2);
+  outline-offset: 0;
+  background-color: color-mix(in srgb, var(--th-schem-lit) 7%, transparent);
+}
+/* The balloon: a numbered circle on a short leader, as on a parts list. */
+[data-theme="pico"] .pk-tok-n {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 4px);
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--schem);
+  border-radius: 50%;
+  background: var(--tone-bg);
+  color: var(--schem);
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 8px;
+  font-weight: 500;
+  line-height: 1;
+  transform: translate(-50%, 0);
+}
+[data-theme="pico"] .pk-tok-n::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 1px;
+  height: 4px;
+  background: var(--schem);
+}
+/* The part let go: struck through, and dimmed. */
+[data-theme="pico"] .pk-tok.is-cut {
+  background-color: transparent;
+  color: var(--tone-fg-4);
+}
+[data-theme="pico"] .pk-tok.is-cut::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  top: 50%;
+  height: 1px;
+  background: var(--schem);
+  transform-origin: 0 50%;
+}
+
+[data-theme="pico"] .pk-parse-bom {
+  display: grid;
+  grid-template-columns: 1fr;
+  column-gap: 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 560px) {
+  [data-theme="pico"] .pk-parse-bom { grid-template-columns: 1fr 1fr; }
+}
+[data-theme="pico"] .pk-parse-bom li {
+  display: grid;
+  grid-template-columns: 14px auto 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--tone-line);
+}
+[data-theme="pico"] .pk-parse-n {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--schem);
+  border-radius: 50%;
+  color: var(--schem);
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 8px;
+  font-weight: 500;
+  line-height: 1;
+}
+[data-theme="pico"] .pk-parse-key { color: var(--tone-fg-4); font-size: 0.56rem; }
+[data-theme="pico"] .pk-parse-val {
+  justify-self: end;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--tone-fg);
+}
+[data-theme="pico"] .pk-parse-bom li.is-cut .pk-parse-val {
+  color: var(--tone-fg-4);
+  text-decoration: line-through;
+  text-decoration-color: var(--schem);
+}
+[data-theme="pico"] .pk-parse-note {
+  margin-top: 14px;
+  color: var(--tone-fg-4);
+  font-size: 0.52rem;
+}
+
+/* Armed: the undrawn state, until the figure is in view. Only the drawing
+   in is animated: the transitions belong to is-on, so arming (off screen)
+   is instant rather than an un-drawing still in flight on arrival. */
+[data-theme="pico"] .pk-parse.is-on .pk-parse-bubble {
+  transition: opacity 0.6s var(--ease-io), transform 0.9s var(--ease-out);
+}
+[data-theme="pico"] .pk-parse.is-on .pk-tok {
+  transition:
+    outline-color 0.45s var(--ease-io) calc(0.35s + var(--i) * var(--pk-step)),
+    background-color 0.45s var(--ease-io) calc(0.35s + var(--i) * var(--pk-step)),
+    color 0.6s var(--ease-io) 1.75s;
+}
+[data-theme="pico"] .pk-parse.is-on .pk-tok-n {
+  transition:
+    opacity 0.4s var(--ease-io) calc(0.35s + var(--i) * var(--pk-step)),
+    transform 0.6s var(--ease-out) calc(0.35s + var(--i) * var(--pk-step));
+}
+[data-theme="pico"] .pk-parse.is-on .pk-tok.is-cut::after { transition: transform 0.7s var(--ease-out-x) 1.5s; }
+[data-theme="pico"] .pk-parse.is-on .pk-parse-bom li {
+  transition:
+    opacity 0.5s var(--ease-io) calc(0.5s + var(--i) * var(--pk-step)),
+    transform 0.7s var(--ease-out) calc(0.5s + var(--i) * var(--pk-step));
+}
+[data-theme="pico"] .pk-parse.is-armed:not(.is-on) .pk-parse-bubble { opacity: 0; transform: scale(0.985); }
+[data-theme="pico"] .pk-parse.is-armed:not(.is-on) .pk-tok {
+  outline-color: transparent;
+  background-color: transparent;
+  color: var(--tone-fg-2);
+}
+[data-theme="pico"] .pk-parse.is-armed:not(.is-on) .pk-tok-n { opacity: 0; transform: translate(-50%, 5px); }
+[data-theme="pico"] .pk-parse.is-armed:not(.is-on) .pk-tok.is-cut::after { transform: scaleX(0); }
+[data-theme="pico"] .pk-parse.is-armed:not(.is-on) .pk-parse-bom li { opacity: 0; transform: translateY(6px); }
+
+/* On the dark plates the drawing is lit. */
+[data-theme="pico"] :is(.plate-night, .plate-ink) .pk-parse :is(.pk-tok-n, .pk-parse-n) {
+  box-shadow: 0 0 8px -2px color-mix(in srgb, var(--th-schem-lit) 70%, transparent);
+}
+[data-theme="pico"] :is(.plate-night, .plate-ink) .pk-parse-fig {
+  text-shadow: 0 0 8px color-mix(in srgb, var(--th-schem-lit) 60%, transparent);
+}
+
 /* The lightbox's close control. */
 [data-theme="pico"] .pk-lb-close { color: var(--tone-fg-3); }
 [data-theme="pico"] .pk-lb-close:hover { color: var(--tone-fg); }
+
+/* ═════════════════════════════════════════════════════════════
+   BUTTONS (components/Button, given className="pk-btn" here)
+   Button already follows the plate, and on Pico that is the app's own
+   primary fill (Paper.accentBright): a near-white chip on black, a black
+   chip on light. On the dark plates both variants also take a lit edge in
+   the drawing's light on hover and focus, as the device frames do. The
+   transition is restated because Button sets its own inline.
+   ═════════════════════════════════════════════════════════════ */
+[data-theme="pico"] :is(.plate-night, .plate-ink) .pk-btn {
+  transition:
+    transform 0.32s var(--ease-out),
+    background-color 0.3s var(--ease-io),
+    border-color 0.3s var(--ease-io),
+    opacity 0.3s var(--ease-io),
+    box-shadow 0.4s var(--ease-io) !important;
+}
+[data-theme="pico"] :is(.plate-night, .plate-ink) .pk-btn:is(:hover, :focus-visible) {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--th-schem-lit) 55%, transparent),
+    0 0 28px -6px color-mix(in srgb, var(--th-schem-lit) 75%, transparent);
+}
+[data-theme="pico"] .pk-nav.is-dark .pk-nav-cta:is(:hover, :focus-visible) {
+  opacity: 1;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--th-schem-lit) 55%, transparent),
+    0 0 24px -6px color-mix(in srgb, var(--th-schem-lit) 75%, transparent);
+}
+[data-theme="pico"] .pk-nav-cta { transition: background-color 0.4s var(--ease-io), color 0.4s var(--ease-io), opacity 0.2s, box-shadow 0.4s var(--ease-io); }

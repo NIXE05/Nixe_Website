@@ -39,6 +39,8 @@ type Props = {
   style?: CSSProperties;
   /** Drawn over the screen, inside its rounded clip (the hero's wireframe). */
   overlay?: ReactNode;
+  /** Drawn around the device, outside the clip (construction marks). */
+  marks?: ReactNode;
   /** Wraps the capture, inside the clip (the hero's exposure). */
   wrapImage?: (img: ReactNode) => ReactNode;
 };
@@ -55,6 +57,7 @@ export function Device({
   className,
   style,
   overlay,
+  marks,
   wrapImage,
 }: Props) {
   const box: CSSProperties = {
@@ -85,6 +88,7 @@ export function Device({
     return (
       <div className={`pk-device ${className ?? ""}`} style={box}>
         {screen}
+        {marks}
       </div>
     );
   }
@@ -100,6 +104,7 @@ export function Device({
       onClick={onClick}
     >
       {screen}
+      {marks}
     </motion.button>
   );
 }

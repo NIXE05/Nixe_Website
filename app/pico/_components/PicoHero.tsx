@@ -13,6 +13,7 @@ import { useLensFit } from "@/lib/useLensFit";
 import { DraftedDevice } from "./DraftedDevice";
 import {
   HOME_UI,
+  HeroFigure,
   PICO_HERO,
   PICO_HERO_ASIDE,
   PICO_HERO_CHIP,
@@ -50,13 +51,17 @@ const LENS_DELAY = 2600;
 
 type OpenShots = (set: "screens", at: number) => void;
 
-/** Fine pointers only: on touch the lens wanders and a tap moves it. */
-function InspectHint({ on }: { on: boolean }) {
+/**
+ * Fine pointers only: on touch the lens wanders and a tap moves it. Under the
+ * second phone while the phones are centred under the copy; under the first
+ * on wide screens, where the second phone's corner is the X-ray dock's.
+ */
+function InspectHint({ on, wide }: { on: boolean; wide?: boolean }) {
   return (
     <motion.span
       aria-hidden
-      className="pointer-events-none absolute right-0 hidden items-center gap-2 pointer-fine:md:flex"
-      style={{ top: "calc(100% + 22px)", color: "var(--tone-fg-4)" }}
+      className={`pointer-events-none absolute hidden items-center gap-2 ${wide ? "left-0 pointer-fine:lg:flex" : "right-0 pointer-fine:md:flex pointer-fine:lg:hidden"}`}
+      style={{ top: "calc(100% + 36px)", color: "var(--tone-fg-4)" }}
       initial={{ opacity: 0 }}
       animate={{ opacity: on ? 1 : 0 }}
       transition={{ duration: 0.6 }}
@@ -177,8 +182,8 @@ export function PicoHero({ onOpen, betaHref, betaLabel }: { onOpen: OpenShots; b
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.96, ease: EASE }}
             >
-              <Button href={betaHref}>{betaLabel}</Button>
-              <Button href="#holds" variant="outline">
+              <Button className="pk-btn" href={betaHref}>{betaLabel}</Button>
+              <Button className="pk-btn" href="#holds" variant="outline">
                 What it holds
               </Button>
             </motion.div>
@@ -192,13 +197,13 @@ export function PicoHero({ onOpen, betaHref, betaLabel }: { onOpen: OpenShots; b
               <span className="pk-guide pk-guide-h" style={{ bottom: 0 }} aria-hidden />
               <span className="pk-guide pk-guide-v" style={{ left: 0 }} aria-hidden />
               <span className="pk-guide pk-guide-v" style={{ right: 0 }} aria-hidden />
-              <Dimension axis="h" label="9 : 19.5" delay={0.9} style={{ left: 0, right: 0, top: -30 }} />
+              <Dimension axis="h" label="9 : 19.5" delay={0.9} style={{ left: 0, right: 0, top: PICO_HERO.dimH }} />
               <Dimension
                 axis="v"
                 label="iPhone · iOS 26"
                 delay={1.05}
                 className="hidden md:block"
-                style={{ top: 0, bottom: 0, left: -26 }}
+                style={{ top: 0, bottom: 0, left: PICO_HERO.dimV }}
               />
               <DraftedDevice
                 src="/apps/pico/screen-1.png"
@@ -212,13 +217,15 @@ export function PicoHero({ onOpen, betaHref, betaLabel }: { onOpen: OpenShots; b
                 bezel={8}
                 onClick={() => onOpen("screens", 0)}
               />
-              <span className="pk-hero-caption mono-label" aria-hidden>
+              <span className="pk-hero-caption mono-label lg:hidden" aria-hidden>
                 Simulator captures
                 <br />
                 iPhone 17 Pro · iOS 26.5
               </span>
+              <InspectHint on={lensOn} wide />
             </div>
             <div className={`${PICO_HERO.phoneB} pk-hero-phone`} style={{ marginTop: PICO_HERO.drop }}>
+              <HeroFigure />
               <DraftedDevice
                 src="/apps/pico/screen-2.png"
                 alt="Pico wallet screen"

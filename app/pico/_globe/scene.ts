@@ -635,10 +635,28 @@ function drawCallouts(f: GlobeFrame): void {
     for (const s of slots) s.y += d;
   }
 
+  // The column never runs past the sheet's right edge: it moves in by however
+  // much its longest line would overhang.
+  let colX = f.calloutX;
+  if (column) {
+    let mw = 0;
+    for (const s of slots) {
+      if (s.ti < 0) {
+        mw = Math.max(mw, p.measure(`HOME · ${HOME.name.toUpperCase()}`, size), p.measure("FROM YOUR MAIN CURRENCY", size - 1));
+        if (lines > 2) mw = Math.max(mw, p.measure("NO LOCATION PERMISSION", size - 1));
+      } else {
+        const L = LABEL[s.ti];
+        mw = Math.max(mw, p.measure(L.a, size), p.measure(L.b, size - 1));
+        if (lines > 2) mw = Math.max(mw, p.measure(L.c, size - 1));
+      }
+    }
+    colX = Math.min(colX, f.edge - mw);
+  }
+
   for (const s of slots) {
     // Beside the pin on a narrow stage: on whichever side has the room.
     const left = !column && s.x > f.edge * 0.55;
-    const lx = column ? f.calloutX : left ? s.x - 26 : s.x + 26;
+    const lx = column ? colX : left ? s.x - 26 : s.x + 26;
     const ly = column ? s.y : s.y - 18;
     const align = left ? "r" : "l";
     // Leader: from the pin out, then level into the label.
@@ -664,16 +682,21 @@ function drawCallouts(f: GlobeFrame): void {
 
 /* ─── Legend: how each mode is drawn ─── */
 
+const LEGEND = ["FLIGHT · ARCS OVER THE EARTH", "CAR · ALONG THE GROUND", "TRAIN · DASHED", "SHIP · DOTTED"] as const;
+
 function drawLegend(f: GlobeFrame): void {
   const a = f.legend;
   if (a <= 0 || f.compact) return;
   const { p } = f;
-  const x1 = f.edge;
   const w = 40;
-  const x0 = x1 - 210;
+  // Set flush right on the sheet's edge, as the figure block above it is:
+  // the block is as wide as its longest line.
+  let lw = 0;
+  for (const name of LEGEND) lw = Math.max(lw, p.measure(name, 9));
+  const x0 = f.edge - lw - w - 12;
   let y = f.bottom - 4 * 17;
-  const rows: [string, (x: number, y: number) => void][] = [
-    ["FLIGHT · ARCS OVER THE EARTH", (x, yy) => {
+  const samples: ((x: number, y: number) => void)[] = [
+    (x, yy) => {
       p.open(true);
       for (let i = 0; i <= 12; i++) {
         const t = i / 12;
@@ -683,18 +706,18 @@ function drawLegend(f: GlobeFrame): void {
         else p.ln(px, py);
       }
       p.stroke(0.9 * a, 1.3, true, 0.6);
-    }],
-    ["CAR · ALONG THE GROUND", (x, yy) => p.line(x, yy, x + w, yy, 0.85 * a, 1.5, false, 0.5)],
-    ["TRAIN · DASHED", (x, yy) => {
+    },
+    (x, yy) => p.line(x, yy, x + w, yy, 0.85 * a, 1.5, false, 0.5),
+    (x, yy) => {
       for (let i = 0; i < 4; i++) p.line(x + i * 10, yy, x + i * 10 + 7, yy, 0.85 * a, 1.5, false, 0.5);
-    }],
-    ["SHIP · DOTTED", (x, yy) => {
+    },
+    (x, yy) => {
       for (let i = 0; i < 6; i++) p.dot(x + 2 + i * 7.2, yy, 0.9, 0.85 * a, false, 0);
-    }],
+    },
   ];
-  for (const [name, sample] of rows) {
-    sample(x0, y);
-    p.label(name, x0 + w + 12, y, 0.8 * a, { size: 9 });
+  for (let i = 0; i < LEGEND.length; i++) {
+    samples[i](x0, y);
+    p.label(LEGEND[i], x0 + w + 12, y, 0.8 * a, { size: 9 });
     y += 17;
   }
 }

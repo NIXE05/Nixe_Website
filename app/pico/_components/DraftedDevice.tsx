@@ -10,7 +10,8 @@ import type { Box } from "./PicoHeroSchematic";
  * out on a phone: its outline is plotted, the regions of its interface are
  * dashed in where the real screen has them, and then a scan passes down the
  * glass and leaves the real capture behind it. The bezel and its lit edge
- * develop as the screen is exposed. All of it is CSS (pico.css, "DRAFTED
+ * develop as the screen is exposed, and the construction around it (corner
+ * brackets, centre line) stays. All of it is CSS (pico.css, "DRAFTED
  * DEVICE"), keyed off `is-drawn` on the device, with `--t0` as its start.
  *
  * `drawn` drives it from outside (the hero, on load); without it the device
@@ -64,6 +65,25 @@ function Wire({ ui }: { ui: Box[] }) {
           }
         />
       ))}
+    </span>
+  );
+}
+
+/**
+ * Construction that stays once the device is finished: the measured box, as
+ * corner brackets (the site cursor's idiom for a measured thing), and the
+ * device's centre line, dash-dot as a drawing's centre lines are, run out
+ * past its top and bottom. None of it crosses the capture itself.
+ */
+function Marks() {
+  return (
+    <span className="pk-marks" aria-hidden>
+      <span className="pk-cl pk-cl-t" />
+      <span className="pk-cl pk-cl-b" />
+      <span className="pk-br pk-br-tl" />
+      <span className="pk-br pk-br-tr" />
+      <span className="pk-br pk-br-bl" />
+      <span className="pk-br pk-br-br" />
     </span>
   );
 }
@@ -132,6 +152,7 @@ export function DraftedDevice({ src, alt, ui, t0 = 0, drawn, width, sizes, prior
         className={`pk-drafted ${on ? "is-drawn" : ""}`}
         style={{ "--t0": `${t0}s` } as CSSProperties}
         overlay={<Wire ui={ui} />}
+        marks={<Marks />}
         wrapImage={expose}
       />
     </>
