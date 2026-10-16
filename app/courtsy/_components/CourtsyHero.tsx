@@ -105,6 +105,25 @@ export function CourtsyHero() {
       <Corner pos="bl" />
       <Corner pos="br" />
 
+      {/* The ground's title, set by the frame's corner as a figure is titled
+          on a sheet. Only where the court runs behind both columns; stacked,
+          it is a strip behind the device. Sources: court/spec.ts (BWF Law 1)
+          and AddMatchView.swift (badminton is the sport every match starts on). */}
+      <motion.div
+        aria-hidden
+        className="pointer-events-none absolute right-9 top-[116px] z-10 hidden text-right xl:block"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.8, delay: 2.4 }}
+      >
+        <div className="mono-label" style={{ color: "var(--schem)", fontSize: "0.54rem" }}>
+          Badminton · BWF Law 1
+        </div>
+        <div className="mono-label mt-1.5" style={{ color: "var(--tone-fg-3)", fontSize: "0.54rem" }}>
+          13.40 × 6.10 m · the app&apos;s default sport
+        </div>
+      </motion.div>
+
       <PlateInner className="relative z-10">
         <div className="grid grid-cols-1 items-center gap-14 xl:grid-cols-2 xl:gap-12">
           {/* The claim */}
