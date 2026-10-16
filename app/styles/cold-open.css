@@ -1,9 +1,9 @@
 /* Cold open: owned by components/intro/*. Imported by globals.css. */
 
 /* ─── Cold open ───────────────────────────────────────────────
-   A full-screen film on a canvas, drawn by a script inlined in
-   the overlay's own markup (components/intro/boot.ts + film.ts),
-   so it starts during HTML parse rather than at hydration.
+   An ~8 s trailer on a canvas, drawn by a script inlined in the
+   overlay's own markup (components/intro/boot.ts + film.ts), so
+   it starts during HTML parse rather than at hydration.
 
    The inline <head> script sets html[data-intro="play"] once per
    session; without it the overlay is display:none and the film
@@ -11,9 +11,11 @@
    the page cannot scroll; scrollbar-gutter is stable, so nothing
    shifts when it ends.
 
-   0.00 ignition  0.20 sheet  0.60 mark  1.48 ink  1.86 pull-back
-   2.56 push  2.94 the X opens onto the page  3.03 punch through
-   3.28 handover (the canvas is transparent)  3.40 released
+   0.00 letterbox  0.42 ignition  1.06 slate  2.00 the mark
+   3.36 ink  4.20 pull-back (security, intelligence, product)
+   5.75 held breath  6.60 push, the bars open
+   7.28 the X opens onto the page  7.37 punch through
+   7.68 handover (the canvas is transparent)  7.80 released
    ───────────────────────────────────────────────────────────── */
 .cold-open {
   position: fixed;
@@ -31,9 +33,10 @@
 html[data-intro="play"] .cold-open {
   display: block;
   pointer-events: auto;
-  /* Backstop only: the script releases the page at ~3.4 s, and the head
-     script at 12 s if this script never ran. */
-  animation: coGone 0.01s linear 8s both;
+  /* Backstop only: the script releases the page at ~7.8 s from the film's
+     first frame (which can trail this by a worker's start-up), and the head
+     script at 12.5 s if this script never ran. */
+  animation: coGone 0.01s linear 11s both;
 }
 /* The page stays put until it is released, and the root paints the film's
    ground, so a classic scrollbar's reserved gutter is not a paper strip
@@ -76,3 +79,40 @@ html[data-intro="skip"] .cold-open {
   width: 100%;
   height: 100%;
 }
+
+/* The skip affordance: markup, so it is there from the first frame. It sits
+   in the middle of the bottom letterbox bar (--co-bar is the bar's closed
+   height, set by boot.ts), at the right, in the sheet's margin type. Any
+   key, click, wheel or touch skips; this only says so. It steps out of the
+   way when the push begins and the bars open. */
+.co-skip {
+  position: absolute;
+  right: 28px;
+  bottom: calc(var(--co-bar, 56px) / 2);
+  transform: translateY(50%);
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--schem-2);
+  white-space: nowrap;
+  user-select: none;
+  transition: opacity 0.35s var(--ease-io);
+}
+.co-key {
+  display: inline-block;
+  margin-left: 0.5em;
+  padding: 3px 5px 2px;
+  border: 1px solid var(--schem-3);
+  border-radius: 2px;
+  letter-spacing: 0;
+}
+.co-skip-touch { display: none; }
+@media (hover: none), (pointer: coarse) {
+  .co-skip { right: 16px; font-size: 9px; }
+  .co-skip-fine { display: none; }
+  .co-skip-touch { display: inline; }
+}
+.cold-open.is-dive .co-skip { opacity: 0; }

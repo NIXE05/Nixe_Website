@@ -1,223 +1,292 @@
 /**
- * The system the cold open pulls back to reveal: the NIXE mark is the core of
- * a large architecture drawing, and the drawing radiates out from it.
+ * The system the cold open's pull-back reveals. The NIXE mark is the core,
+ * and three layers draw outward from it, each labelled as it lands:
  *
- * It is the same generic, illustrative architecture the hero lens shows
- * (components/sections/HeroSchematic.tsx), with the same node names and
- * annotations, so the film makes no claim the site does not already make:
- * no client, no invented metrics. The outer ring carries no labels at all:
- * it is there to be cropped by the frame, so the drawing reads as bigger
- * than the screen.
+ *   01 SECURITY      a dial round the core: a keyed ring of six arcs, a
+ *                    dashed ring, a ticked bezel, four bastions
+ *   02 INTELLIGENCE  a node graph on two orbits, inside a trust boundary
+ *                    with four gates where data crosses it
+ *   03 PRODUCT       the platform the products stand on: iPhones and a web
+ *                    app, wired in through the gates
  *
- * Units are "end px": screen pixels on the reference viewport at the design
- * scale, measured from the X node at the centre of the screen, y down. The
- * film converts them to mark units once (× 345 / markW), so the drawing keeps
- * its proportions on any screen; text is drawn at fixed sizes. The camera
- * ends the pull-back at `endK` of the design scale, so the frame shows
- * ±ref / 2 / endK end px: that margin is where the outer ring lives.
+ * It is the plan drawing of the system the 3D hero builds (the same three
+ * platforms, the same parts), so the film is the drawing and the hero is the
+ * finished system: the site's idea, acted out by the opening.
  *
- * Depth: every element sits on a plane (0 near … 3 far). The planes agree at
- * the end of the pull-back, so the finished drawing is flat and legible, and
- * separate whenever the camera moves, which is what gives the moves their
- * parallax. Links crossing into the core take the near plane at that end.
+ * Sources. Every word in this file is already the site's:
+ * - Layer names and order: LAYER_NAMES in components/three/model.ts, the
+ *   About plate's capability index (components/sections/About.tsx) and its
+ *   exploded assembly (components/sections/ExplodedStack.tsx): security
+ *   first, then intelligence, then product.
+ * - The tags under each layer: LAYER_ITEMS (model.ts), which is About's
+ *   CAPABILITIES. "Master's, Cybersecurity" is left out: it describes a
+ *   person, not a part of a system.
+ * - The shapes: the hero model's own layers (model.ts): "a dial of rings, a
+ *   keyed core, four bastions"; "a node graph inside a trust boundary" (a
+ *   geodesic dome, drawn here in plan as a zigzag band between two orbits),
+ *   four gates; product modules on a platform.
+ * - The devices: iPhone outlines for the iOS apps ("iOS / Swift / SwiftUI")
+ *   and a browser window for the web app, the same browser-window mock the
+ *   Work cards draw for web apps (components/sections/FeaturedProjects.tsx).
+ *   Outlines only: no interface is drawn, so nothing needs an "illustrative"
+ *   label.
+ * - "00 · CORE": the existing film's own core frame.
+ * No client, no metric, no claim.
+ *
+ * Units are "end px": screen pixels at the end of the pull-back on the
+ * reference image (the letterboxed picture, bars closed), measured from the
+ * centre of the mark, y down, angles in degrees clockwise from +x (so 90 is
+ * straight down). The film converts them to mark units once (× 345 / markW),
+ * so the drawing keeps its proportions on any screen; text is drawn at fixed
+ * sizes.
+ *
+ * Depth: every part sits on a plane (0 the mark … 4 the far ring). The planes
+ * agree at the end of the pull-back, so the finished drawing is flat and
+ * legible, and separate whenever the camera moves: that is the parallax of
+ * the pull-back and of the push back in.
  */
 
 export type Pt = [number, number];
-/** Depth plane: 0 near (the mark), 1 mid (the system), 2 the perimeter, 3 far (the outer ring). */
-export type Plane = 0 | 1 | 2 | 3;
+/** Depth plane: 0 the mark, 1 security, 2 intelligence, 3 product, 4 the far ring. */
+export type Plane = 0 | 1 | 2 | 3 | 4;
 
-export type SysBox = { c: Pt; w: number; h: number; n: string; l: string };
-/** A link. `p` runs in the direction of flow; the arrow sits on the last point. */
-/** align: label alignment, 0 left, 1 centre, 2 right (default: left beside a vertical link, else centred). */
-export type SysLink = { p: Pt[]; l?: string; at?: Pt; align?: 0 | 1 | 2; dash?: 1; arrow?: 1 };
-export type SysZone = { r: [number, number, number, number]; l: string; k: Plane };
-/** A callout: a leader, then text. align 0 left, 1 centre, 2 right. */
-export type SysNote = { p: Pt[]; l: string; at: Pt; align: 0 | 1 | 2 };
-/** The outer ring: unlabelled boxes, neighbouring trust boundaries, cable bundles. */
-export type SysRing = {
-  boxes: { c: Pt; w: number; h: number }[];
-  zones: [number, number, number, number][];
-  /** A bundle of `n` parallel runs `gap` apart, along an orthogonal polyline. */
-  buses: { p: Pt[]; n: number; gap: number }[];
-};
+/** A tag: an optional leader from `at`, then text at `to`. align 0 left, 1 centre, 2 right. */
+export type Tag = { at?: Pt; to: Pt; l: string; align: 0 | 1 | 2 };
+
+export type Device = { kind: "phone" | "web"; c: Pt; w: number; h: number };
+
+/** A link (data path). `p` runs in the direction of flow; `k` is each point's plane. */
+export type Link = { p: Pt[]; k: Plane[]; arrow?: 1 };
 
 export type SysLayout = {
-  /** Reference viewport the numbers were drawn on. */
+  /** The reference image (letterboxed picture) the numbers were drawn on. */
   ref: Pt;
-  /** Width of the mark at the design scale, end px. */
-  markW: number;
-  /** Where the pull-back stops, as a fraction of the design scale. */
-  endK: number;
   /**
-   * Half-extents of the drawing that must stay on screen, end px. A screen
-   * whose aspect differs from `ref` scales to fit these (up to the design
-   * scale) rather than to `ref`, so a 16:9 laptop is not shrunk for its height.
+   * Letterbox: the picture's aspect while the bars are closed, and the bars'
+   * height as a fraction of the screen's, clamped to [min, max].
    */
+  bar: { aspect: number; min: number; max: number };
+  /** Width of the mark at the end of the pull-back, end px. */
+  markW: number;
+  /** Half-extents of the drawing that must stay in the picture, end px. */
   fit: Pt;
-  /** The frame around the mark, [x0, y0, x1, y1]. */
+  /** The frame round the mark, [x0, y0, x1, y1]. */
   core: [number, number, number, number];
-  boxes: SysBox[];
-  links: SysLink[];
-  zones: SysZone[];
-  notes: SysNote[];
-  /** Links that run on past the edge of the frame: the system is bigger still. */
+  sec: {
+    /** The keyed ring: `n` arcs, each `duty` of its share of the circle. */
+    arcs: { r: number; n: number; duty: number };
+    dash: { r: number };
+    ring: { r: number };
+    /** Ticks on the bezel: short from r0 to r1, every `every`th long. */
+    ticks: { n: number; r0: number; r1: number; l0: number; l1: number; every: number };
+    bastions: { r: number; s: number };
+    /** Half-width of the gap at the top of the bezel that carries the title. */
+    gap: number;
+    title: string;
+    tags: Tag[];
+  };
+  int: {
+    /** Node orbits: radius and the nodes' angles. */
+    orbits: { r: number; a: number[] }[];
+    boundary: { r: number; r2: number };
+    gate: { w: number; h: number };
+    gap: number;
+    title: string;
+    tags: Tag[];
+  };
+  pro: {
+    /** Half-size of the platform, and its inset panel line. */
+    board: Pt;
+    inset: number;
+    gap: number;
+    title: string;
+    devices: Device[];
+    tags: Tag[];
+  };
+  links: Link[];
+  /** Links that carry on past the frame: the system is bigger still. */
   exits: Pt[][];
-  ring: SysRing;
-  /** Font sizes in CSS px: corner labels, node labels, small annotations. */
-  fs: { hud: number; box: number; small: number };
+  /** The far ring: unlabelled boxes and cable bundles the frame crops. */
+  ring: {
+    boxes: { c: Pt; w: number; h: number }[];
+    buses: { p: Pt[]; n: number; gap: number }[];
+  };
+  /** The title block (the slate), CSS px: width, title row, cell rows, cell widths per row. */
+  slate: { w: number; th: number; rh: number; rows: number[][] };
+  /** Font sizes in CSS px. */
+  fs: { hud: number; small: number; layer: number; cap: number; slate: number };
 };
 
+/**
+ * The intelligence graph: nodes on two orbits, every 60 degrees, offset by
+ * half a step, wired into a zigzag band (the plan of a geodesic dome). No
+ * node at the top, where the layer's title sits in the boundary.
+ */
+const INNER = [0, 60, 120, 180, 240, 300];
+const OUTER = [30, 90, 150, 210, 330];
+
 export const LANDSCAPE: SysLayout = {
-  ref: [1440, 900],
-  markW: 186,
-  // The frame at the end of the pull-back: ±900 × ±562 end px.
-  endK: 0.8,
-  fit: [740, 360],
-  core: [-132, -46, 94, 46],
-  zones: [
-    { r: [-162, -72, 124, 72], l: "TRUST BOUNDARY · CORE", k: 0 },
-    { r: [204, -98, 536, 98], l: "TRUST BOUNDARY · MODEL TIER", k: 1 },
-    { r: [-575, -318, 640, 318], l: "TRUST BOUNDARY · PERIMETER", k: 2 },
-  ],
-  boxes: [
-    { c: [-660, 0], w: 124, h: 30, n: "01", l: "USER" },
-    { c: [-470, 0], w: 124, h: 30, n: "02", l: "EDGE · WAF" },
-    { c: [-300, 0], w: 128, h: 30, n: "03", l: "IDENTITY · AUTHZ" },
-    { c: [0, -204], w: 124, h: 30, n: "04", l: "APP SERVICE" },
-    { c: [290, -52], w: 124, h: 30, n: "05", l: "GUARDRAILS" },
-    { c: [450, -52], w: 124, h: 30, n: "06", l: "MODEL" },
-    { c: [450, 52], w: 124, h: 30, n: "07", l: "RETRIEVAL" },
-    { c: [290, 52], w: 124, h: 30, n: "08", l: "VECTOR STORE" },
-    { c: [450, -204], w: 124, h: 30, n: "09", l: "EVAL HARNESS" },
-    { c: [0, 214], w: 272, h: 30, n: "10", l: "AUDIT LOG · APPEND-ONLY" },
-  ],
+  ref: [1440, 655],
+  bar: { aspect: 2.2, min: 0.06, max: 0.14 },
+  markW: 200,
+  fit: [600, 318],
+  core: [-114, -40, 114, 40],
+  sec: {
+    arcs: { r: 128, n: 6, duty: 0.8 },
+    dash: { r: 139 },
+    ring: { r: 150 },
+    ticks: { n: 72, r0: 150, r1: 156, l0: 145, l1: 161, every: 6 },
+    bastions: { r: 172, s: 10 },
+    gap: 60,
+    title: "01 · SECURITY",
+    tags: [
+      { to: [0, 66], l: "THREAT MODELING", align: 1 },
+      { to: [0, 80], l: "AWS / CLOUD SECURITY", align: 1 },
+    ],
+  },
+  int: {
+    orbits: [
+      { r: 186, a: INNER },
+      { r: 216, a: OUTER },
+    ],
+    boundary: { r: 246, r2: 253 },
+    gate: { w: 12, h: 22 },
+    gap: 78,
+    title: "02 · INTELLIGENCE",
+    tags: [
+      { at: [-186, -186], to: [-236, -262], l: "LLM INTEGRATION", align: 2 },
+      { at: [186, -186], to: [236, -262], l: "APACHE ICEBERG / TRINO", align: 0 },
+      { at: [186, 186], to: [236, 262], l: "AI STRATEGY", align: 0 },
+    ],
+  },
+  pro: {
+    board: [560, 296],
+    inset: 12,
+    gap: 60,
+    title: "03 · PRODUCT",
+    devices: [
+      { kind: "phone", c: [-468, -36], w: 84, h: 172 },
+      { kind: "phone", c: [-364, -36], w: 84, h: 172 },
+      { kind: "web", c: [-416, 186], w: 208, h: 100 },
+      { kind: "web", c: [416, -186], w: 208, h: 100 },
+      { kind: "phone", c: [364, 36], w: 84, h: 172 },
+      { kind: "phone", c: [468, 36], w: 84, h: 172 },
+    ],
+    tags: [
+      { to: [-416, 70], l: "iOS / SWIFT / SWIFTUI", align: 1 },
+      { to: [416, -122], l: "PRODUCT ENGINEERING", align: 1 },
+      { to: [416, 142], l: "CONCEPT TO APP STORE", align: 1 },
+    ],
+  },
   links: [
-    { p: [[-598, 0], [-532, 0]], arrow: 1, l: "TLS 1.3", at: [-565, -9] },
-    { p: [[-408, 0], [-364, 0]], arrow: 1, l: "mTLS", at: [-386, -9] },
-    { p: [[-236, 0], [-132, 0]], arrow: 1, l: "SCOPED TOKEN", at: [-186, -9] },
-    { p: [[94, -16], [150, -16], [150, -52], [228, -52]], arrow: 1, l: "FILTERED", at: [184, -60] },
-    { p: [[352, -52], [388, -52]], arrow: 1 },
-    { p: [[450, -37], [450, 37]], arrow: 1, l: "TOP-K", at: [458, 0] },
-    { p: [[388, 52], [352, 52]], arrow: 1 },
-    { p: [[450, -189], [450, -67]], arrow: 1, dash: 1, l: "GATES RELEASE", at: [458, -150] },
-    { p: [[0, -189], [0, -46]], arrow: 1 },
-    { p: [[0, 46], [0, 199]], arrow: 1, dash: 1 },
-    { p: [[-300, 15], [-300, 214], [-136, 214]], arrow: 1, dash: 1 },
-    { p: [[290, 67], [290, 214], [136, 214]], arrow: 1, dash: 1 },
-  ],
-  notes: [
-    // Leaves GUARDRAILS by its right end and crosses the tier's boundary
-    // past the end of the tier's own label, never through it.
-    { p: [[348, -67], [384, -122], [104, -122]], l: "PROMPT INJECTION → BLOCKED", at: [244, -129], align: 2 },
-    { p: [[322, 67], [340, 122], [520, 122]], l: "AES-256 · ENCRYPTED AT REST", at: [342, 115], align: 0 },
-    { p: [[-322, -15], [-342, -64], [-470, -64]], l: "LEAST PRIVILEGE", at: [-344, -71], align: 2 },
-    { p: [], l: "EVERY DECISION · TRACEABLE", at: [0, 246], align: 1 },
+    // The core into the dial.
+    { p: [[-114, 0], [-128, 0]], k: [0, 1] },
+    { p: [[114, 0], [128, 0]], k: [0, 1] },
+    // The bastions out through the gates.
+    { p: [[127, 127], [166, 166]], k: [1, 2], arrow: 1 },
+    { p: [[-127, -127], [-166, -166]], k: [1, 2], arrow: 1 },
+    { p: [[127, -127], [166, -166]], k: [1, 2], arrow: 1 },
+    { p: [[-127, 127], [-166, 166]], k: [1, 2], arrow: 1 },
+    // The gates out to the products.
+    { p: [[190, -190], [206, -206], [312, -206]], k: [2, 3, 3], arrow: 1 },
+    { p: [[190, 190], [206, 206], [288, 206], [288, 36], [320, 36]], k: [2, 3, 3, 3, 3], arrow: 1 },
+    { p: [[-190, -190], [-206, -206], [-288, -206], [-288, -36], [-320, -36]], k: [2, 3, 3, 3, 3], arrow: 1 },
+    { p: [[-190, 190], [-206, 206], [-312, 206]], k: [2, 3, 3], arrow: 1 },
   ],
   exits: [
-    [[0, -219], [0, -660]],
-    [[0, 229], [0, 660]],
-    [[-722, 0], [-1020, 0]],
-    [[512, -52], [1020, -52]],
-    [[512, -204], [1020, -204]],
-    [[512, 52], [600, 52], [600, 300], [1020, 300]],
-    [[62, -204], [230, -204], [230, -660]],
+    [[-560, -150], [-1100, -150]],
+    [[-560, 120], [-640, 120], [-640, 360], [-1100, 360]],
+    [[560, 150], [1100, 150]],
+    [[560, -110], [660, -110], [660, -420], [1100, -420]],
+    [[-220, -296], [-220, -720]],
+    [[220, 296], [220, 720]],
   ],
   ring: {
     boxes: [
-      { c: [-882, -250], w: 150, h: 30 },
-      { c: [-862, 240], w: 124, h: 30 },
-      { c: [-380, -556], w: 140, h: 30 },
-      { c: [872, -470], w: 150, h: 30 },
-      { c: [882, 130], w: 150, h: 30 },
-      { c: [-200, 557], w: 180, h: 30 },
-      { c: [390, 556], w: 140, h: 30 },
-    ],
-    zones: [
-      [-1400, -440, -760, -70],
-      [748, -300, 1400, 30],
-      [-560, 438, 120, 1000],
+      { c: [-668, -222], w: 104, h: 26 },
+      { c: [-676, 228], w: 92, h: 26 },
+      { c: [664, 40], w: 100, h: 26 },
+      { c: [672, -250], w: 96, h: 26 },
+      { c: [660, 262], w: 110, h: 26 },
     ],
     buses: [
-      { p: [[-575, -150], [-700, -150], [-700, -250], [-807, -250]], n: 3, gap: 7 },
-      { p: [[-575, 240], [-800, 240]], n: 4, gap: 6 },
-      { p: [[-575, -270], [-1000, -270]], n: 5, gap: 5 },
-      { p: [[-380, -318], [-380, -541]], n: 3, gap: 7 },
-      { p: [[480, -318], [480, -470], [797, -470]], n: 3, gap: 6 },
-      { p: [[640, 130], [807, 130]], n: 4, gap: 6 },
-      { p: [[640, 220], [720, 220], [720, 400], [1000, 400]], n: 3, gap: 6 },
-      { p: [[-200, 318], [-200, 542]], n: 3, gap: 7 },
-      { p: [[390, 318], [390, 541]], n: 4, gap: 6 },
-      { p: [[-575, 120], [-740, 120], [-740, 470], [-1000, 470]], n: 3, gap: 6 },
-      { p: [[120, -318], [120, -420], [-120, -420], [-120, -660]], n: 2, gap: 8 },
+      { p: [[-560, -222], [-616, -222]], n: 3, gap: 6 },
+      { p: [[-560, 228], [-630, 228]], n: 4, gap: 5 },
+      { p: [[560, 40], [614, 40]], n: 3, gap: 6 },
+      { p: [[560, 262], [605, 262]], n: 2, gap: 7 },
     ],
   },
-  fs: { hud: 10, box: 7.5, small: 6.5 },
+  slate: { w: 700, th: 76, rh: 58, rows: [[132, 252, 150, 166]] },
+  fs: { hud: 10, small: 7.5, layer: 10, cap: 10, slate: 34 },
 };
 
 export const PORTRAIT: SysLayout = {
-  ref: [390, 844],
-  markW: 104,
-  // The frame at the end of the pull-back: ±229 × ±496 end px.
-  endK: 0.85,
-  fit: [190, 370],
-  core: [-76, -28, 54, 28],
-  zones: [
-    { r: [-94, -48, 72, 48], l: "TRUST BOUNDARY · CORE", k: 0 },
-    { r: [-128, 104, 128, 222], l: "TRUST BOUNDARY · MODEL TIER", k: 1 },
-    { r: [-176, -290, 176, 330], l: "TRUST BOUNDARY · PERIMETER", k: 2 },
-  ],
-  boxes: [
-    { c: [0, -340], w: 112, h: 24, n: "01", l: "USER" },
-    { c: [0, -236], w: 112, h: 24, n: "02", l: "EDGE · WAF" },
-    { c: [0, -140], w: 112, h: 24, n: "03", l: "IDENTITY · AUTHZ" },
-    { c: [-62, 132], w: 106, h: 24, n: "05", l: "GUARDRAILS" },
-    { c: [62, 132], w: 106, h: 24, n: "06", l: "MODEL" },
-    { c: [62, 196], w: 106, h: 24, n: "07", l: "RETRIEVAL" },
-    { c: [-62, 196], w: 106, h: 24, n: "08", l: "VECTOR STORE" },
-    { c: [0, 292], w: 184, h: 24, n: "10", l: "AUDIT LOG · APPEND-ONLY" },
-  ],
-  links: [
-    { p: [[0, -328], [0, -248]], arrow: 1, l: "TLS 1.3", at: [8, -306] },
-    { p: [[0, -224], [0, -152]], arrow: 1, l: "mTLS", at: [8, -188] },
-    { p: [[0, -128], [0, -28]], arrow: 1, l: "SCOPED TOKEN", at: [8, -90] },
-    { p: [[-20, 28], [-20, 78], [-62, 78], [-62, 120]], arrow: 1, l: "FILTERED", at: [-27, 62], align: 2 },
-    { p: [[-9, 132], [9, 132]], arrow: 1 },
-    { p: [[62, 144], [62, 184]], arrow: 1, l: "TOP-K", at: [70, 164] },
-    { p: [[9, 196], [-9, 196]], arrow: 1 },
-    { p: [[-62, 208], [-62, 280]], arrow: 1, dash: 1 },
-    { p: [[20, 28], [20, 78], [150, 78], [150, 292], [92, 292]], arrow: 1, dash: 1 },
-  ],
-  notes: [
-    { p: [[56, -146], [72, -170], [168, -170]], l: "LEAST PRIVILEGE", at: [74, -177], align: 0 },
-    { p: [], l: "EVERY DECISION · TRACEABLE", at: [0, 322], align: 1 },
-  ],
-  exits: [
-    [[0, -352], [0, -620]],
-    [[0, 304], [0, 620]],
-    [[-56, -140], [-150, -140], [-150, -620]],
-  ],
-  ring: {
-    boxes: [
-      { c: [-112, -490], w: 100, h: 24 },
-      { c: [200, -432], w: 110, h: 24 },
-      { c: [-232, -40], w: 90, h: 24 },
-      { c: [230, 150], w: 90, h: 24 },
-      { c: [-196, 420], w: 110, h: 24 },
-      { c: [116, 492], w: 120, h: 24 },
-    ],
-    zones: [
-      [-520, -720, -122, -330],
-      [140, 372, 600, 900],
-    ],
-    buses: [
-      { p: [[-112, -290], [-112, -478]], n: 3, gap: 5 },
-      { p: [[96, -290], [96, -432], [145, -432]], n: 3, gap: 5 },
-      { p: [[116, 330], [116, 480]], n: 3, gap: 5 },
-      { p: [[-120, 330], [-120, 420], [-141, 420]], n: 2, gap: 6 },
-      { p: [[176, 40], [214, 40], [214, 138]], n: 3, gap: 5 },
-      { p: [[-176, 240], [-260, 240]], n: 4, gap: 4 },
-      { p: [[-176, -200], [-260, -200]], n: 3, gap: 5 },
+  ref: [390, 743],
+  bar: { aspect: 0, min: 0.06, max: 0.06 },
+  markW: 124,
+  fit: [190, 360],
+  core: [-72, -26, 72, 26],
+  sec: {
+    arcs: { r: 82, n: 6, duty: 0.8 },
+    dash: { r: 89 },
+    ring: { r: 96 },
+    ticks: { n: 48, r0: 96, r1: 100, l0: 93, l1: 104, every: 6 },
+    bastions: { r: 111, s: 7 },
+    gap: 44,
+    title: "01 · SECURITY",
+    tags: [
+      { to: [0, 42], l: "THREAT MODELING", align: 1 },
+      { to: [0, 53], l: "AWS / CLOUD SECURITY", align: 1 },
     ],
   },
-  fs: { hud: 9, box: 7, small: 6 },
+  int: {
+    orbits: [
+      { r: 121, a: INNER },
+      { r: 141, a: OUTER },
+    ],
+    boundary: { r: 160, r2: 165 },
+    gate: { w: 8, h: 15 },
+    gap: 58,
+    title: "02 · INTELLIGENCE",
+    tags: [
+      { to: [0, 188], l: "AI STRATEGY · LLM INTEGRATION", align: 1 },
+      { to: [0, 200], l: "APACHE ICEBERG / TRINO", align: 1 },
+    ],
+  },
+  pro: {
+    board: [182, 346],
+    inset: 9,
+    gap: 44,
+    title: "03 · PRODUCT",
+    devices: [
+      { kind: "phone", c: [-46, -262], w: 58, h: 118 },
+      { kind: "phone", c: [46, -262], w: 58, h: 118 },
+      { kind: "web", c: [0, 262], w: 276, h: 92 },
+    ],
+    tags: [
+      { to: [0, -190], l: "iOS / SWIFT / SWIFTUI", align: 1 },
+      { to: [0, 322], l: "PRODUCT ENGINEERING", align: 1 },
+    ],
+  },
+  links: [
+    { p: [[-72, 0], [-82, 0]], k: [0, 1] },
+    { p: [[72, 0], [82, 0]], k: [0, 1] },
+    { p: [[81, 81], [107, 107]], k: [1, 2], arrow: 1 },
+    { p: [[-81, -81], [-107, -107]], k: [1, 2], arrow: 1 },
+    { p: [[81, -81], [107, -107]], k: [1, 2], arrow: 1 },
+    { p: [[-81, 81], [-107, 107]], k: [1, 2], arrow: 1 },
+    { p: [[-124, -124], [-134, -134], [-134, -262], [-75, -262]], k: [2, 3, 3, 3], arrow: 1 },
+    { p: [[124, -124], [134, -134], [134, -262], [75, -262]], k: [2, 3, 3, 3], arrow: 1 },
+    { p: [[-124, 124], [-134, 134], [-134, 216]], k: [2, 3, 3], arrow: 1 },
+    { p: [[124, 124], [134, 134], [134, 216]], k: [2, 3, 3], arrow: 1 },
+  ],
+  exits: [
+    [[0, -346], [0, -620]],
+    [[0, 346], [0, 620]],
+    [[-182, -40], [-420, -40]],
+    [[182, 60], [420, 60]],
+  ],
+  ring: { boxes: [], buses: [] },
+  slate: { w: 340, th: 58, rh: 46, rows: [[124, 216], [124, 216]] },
+  fs: { hud: 9, small: 6.5, layer: 8.5, cap: 8.5, slate: 22 },
 };

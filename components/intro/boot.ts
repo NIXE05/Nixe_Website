@@ -15,7 +15,11 @@
  *   the main-thread engine on a fresh canvas.
  * - Type: rasterises the glyphs the film needs from the page's own JetBrains
  *   Mono, once it has loaded, into an atlas the engine draws from (a worker
- *   cannot see the document's fonts).
+ *   cannot see the document's fonts). Each type size gets only its own
+ *   characters.
+ * - The letterbox: the bars' closed height goes on the overlay as `--co-bar`,
+ *   so the skip affordance (markup, cold-open.css) sits in the bottom bar the
+ *   film draws. At the push it gets `is-dive` and steps out of the way.
  * - The aperture: just before the film opens its X onto the page, the
  *   overlay's own backstop colour is dropped, so the canvas's cut-out shows
  *   the page and not the overlay.
@@ -128,10 +132,13 @@ export function coBoot(engine: any, cfg: any) {
     var fzm = /[?&]intro=([\d.]+)/.exec(qs);
     var FZ = fzm ? parseFloat(fzm[1]) : -1;
 
-    // The luminous blueprint palette, read from .plate-night on the overlay.
+    // The luminous blueprint palette, read from .plate-night on the overlay
+    // (its tones resolve to the theme's --th-* primitives). The CSS pipeline
+    // may shorten a hex, so #rgb is read too; anything else keeps NIXE's own.
     var cs = getComputedStyle(root);
     var col = function (v: string, fb: number[]) {
       var s = cs.getPropertyValue(v).trim(), m;
+      if ((m = /^#([0-9a-f]{3})$/i.exec(s))) s = "#" + m[1].replace(/./g, "$&$&");
       if ((m = /^#([0-9a-f]{6})$/i.exec(s))) {
         var n = parseInt(m[1], 16);
         return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
@@ -154,6 +161,18 @@ export function coBoot(engine: any, cfg: any) {
     var size = function () {
       return { w: root.clientWidth || innerWidth, h: root.clientHeight || innerHeight, dpr: dpr, vw: innerWidth };
     };
+    // The layout for this screen, the letterbox's closed height and the
+    // drawing's scale: the same sums as film.ts setup(), which the type
+    // sizes and the skip affordance's place in the bottom bar follow.
+    var layout = function () {
+      var s = size(), lay = s.w / s.h < 0.8 ? cfg.port : cfg.land, b = lay.bar;
+      var bar = Math.round(Math.max(b.min * s.h, Math.min(b.max * s.h, b.aspect ? (s.h - s.w / b.aspect) / 2 : 0)));
+      var hi = s.h - 2 * bar;
+      var ls = Math.max(Math.min(s.w / lay.ref[0], hi / lay.ref[1]), Math.min(1, s.w / 2 / lay.fit[0], hi / 2 / lay.fit[1]));
+      return { lay: lay, bar: bar, ls: ls };
+    };
+    var setBar = function () { root.style.setProperty("--co-bar", layout().bar + "px"); };
+    setBar();
     var abs0 = performance.timeOrigin + T0;
     var stats = /[?&]costats/.test(qs);
     var alive = false, clocked = false;
@@ -170,6 +189,8 @@ export function coBoot(engine: any, cfg: any) {
       w.__nixeIntroT0 = T0;
       dispatchEvent(new Event(cfg.cev));
       var at = function (ms: number) { return Math.max(0, ms - (performance.now() - T0)); };
+      // The push: the bars open and the skip affordance steps out of the way.
+      timers.push(setTimeout(function () { root.classList.add("is-dive"); }, at(cfg.tm.push0 * 1000)) as any);
       timers.push(setTimeout(open, at(cfg.tm.hit * 1000 - 120)) as any);
       timers.push(setTimeout(function () {
         if (state === "play") root.classList.add("is-out");
@@ -177,6 +198,7 @@ export function coBoot(engine: any, cfg: any) {
       timers.push(setTimeout(release, at(cfg.tm.done)) as any);
     };
     if (FZ >= cfg.tm.hit - 0.05) open();
+    if (FZ >= cfg.tm.push0) root.classList.add("is-dive");
     var onMsg = function (m: any) {
       if (m.k === "alive") { alive = true; clock(m.t0); }
       else if (m.k === "fail") fallback();
@@ -255,28 +277,30 @@ export function coBoot(engine: any, cfg: any) {
     var build = function (final: boolean) {
       if (state !== "play" || atlasFinal || (atlasMeta && !final)) return;
       atlasFinal = final;
-      var chars: any = {};
-      var add = function (s: string) { for (var i = 0; i < s.length; i++) chars[s.charAt(i)] = 1; };
-      add("0123456789.:·∠° " + cfg.text);
-      var list = Object.keys(chars);
-      var keys = ["hud", "box", "small"];
-      var tracks: any = { hud: 0.18, box: 0.1, small: 0.12 };
+      // Each type size rasterises only the characters it is used for.
+      var keys = ["hud", "small", "layer", "cap", "slate"];
+      var tracks: any = { hud: 0.18, small: 0.12, layer: 0.24, cap: 0.32, slate: 0.46 };
       var c = document.createElement("canvas");
       var x: any = c.getContext("2d");
       var MAXW = 2048, meta: any = {}, cx = 0, cy = 0, rowH = 0, plan: any[] = [];
       // The system's type shrinks with its layout only on a screen too small
-      // for it (film.ts setup() computes the same layout scale).
-      var lay = innerWidth / innerHeight < 0.8 ? cfg.port : cfg.land;
-      var ls = Math.max(Math.min(innerWidth / lay.ref[0], innerHeight / lay.ref[1]),
-        Math.min(1, innerWidth / 2 / (lay.fit[0] * lay.endK), innerHeight / 2 / (lay.fit[1] * lay.endK)));
+      // for it (film.ts setup() computes the same layout scale). The sheet's
+      // margin, the captions and the slate keep their size.
+      var L = layout(), lay = L.lay, ls = L.ls;
       keys.forEach(function (k) {
-        var fs = lay.fs[k] * (k === "hud" ? 1 : Math.max(0.62, Math.min(1, ls / 0.88))) * dpr;
+        var chars: any = {}, s = cfg.text[k];
+        for (var i = 0; i < s.length; i++) chars[s.charAt(i)] = 1;
+        var list = Object.keys(chars);
+        var fixed = k === "hud" || k === "cap" || k === "slate";
+        var fs = lay.fs[k] * (fixed ? 1 : Math.max(0.62, Math.min(1, ls / 0.88))) * dpr;
         x.font = "500 " + fs + "px " + fam;
         var gw = x.measureText("0").width;
         var pad = Math.ceil(fs * 0.45) + 1;
         var asc = Math.ceil(fs * 0.95);
         var cw = Math.ceil(gw) + pad * 2, ch = asc + Math.ceil(fs * 0.3) + pad * 2;
         var gl: any = {};
+        // Each size starts a new row, so a row's height is its own size's.
+        if (cx > 0) { cx = 0; cy += rowH; rowH = 0; }
         list.forEach(function (chr) {
           if (cx + cw > MAXW) { cx = 0; cy += rowH; rowH = 0; }
           gl[chr] = [cx, cy];
@@ -329,6 +353,7 @@ export function coBoot(engine: any, cfg: any) {
     addEventListener(cfg.ev, onExternalSkip);
     onResize = function () {
       var s = size();
+      setBar();
       post({ k: "size", w: s.w, h: s.h, dpr: s.dpr, vw: s.vw });
     };
     addEventListener("resize", onResize);

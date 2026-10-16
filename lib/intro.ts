@@ -9,11 +9,18 @@ import { MARK_H, MARK_W, X_NODE } from "@/lib/mark";
  * starts; everything here measures from it, so hero JS stays in step with the
  * film even when hydration lands late. A skip resolves every waiter at once.
  *
- *   0.0  ignition        1.5  ink + bloom at the X node
- *   0.2  the sheet       1.9  pull-back: the mark is the core of a system
- *   0.6  mark traced     2.6  push back in to the mark
- *                        2.9  APERTURE: the X opens onto the live page
- *                        3.3  HANDOVER: the camera has punched through it
+ * The film is an ~8 s trailer (components/intro/film.ts has every beat):
+ *
+ *   0.0  letterbox closes, the leader ticks   4.2  pull-back: 01 SECURITY,
+ *   0.4  ignition, a crosshair blooms              02 INTELLIGENCE, 03 PRODUCT
+ *   1.1  the slate: the sheet's title block        draw outward and land
+ *   2.0  the mark drafted, slow pens          5.8  held breath on the system
+ *   3.4  ink, a bloom at the X node           6.6  push back in, the bars open
+ *                                             7.3  APERTURE: the X opens onto the live page
+ *                                             7.7  HANDOVER: the camera has punched through it
+ *
+ * The 3D hero loads and draws its first frame underneath while the film
+ * plays; only its entrance waits for the handover.
  */
 
 /**
@@ -22,15 +29,15 @@ import { MARK_H, MARK_W, X_NODE } from "@/lib/mark";
  * visible through the X, so its first frame (its core, at `introXFrame`)
  * should be drawn by now. It holds still until HANDOVER_MS.
  */
-export const APERTURE_MS = 2940;
+export const APERTURE_MS = 7280;
 /**
  * When the hero's own choreography starts: the camera has punched through
  * the X node and the window covers the screen, so the film is fully
  * transparent and the hero's camera can pull back from its core.
  */
-export const HANDOVER_MS = 3280;
+export const HANDOVER_MS = 7680;
 /** When the overlay is gone (it fades from the handover) and scroll unlocks. */
-export const DONE_MS = 3400;
+export const DONE_MS = 7800;
 
 /** Fired on window when the cold open is skipped. */
 export const SKIP_EVENT = "nixe:intro-skip";
