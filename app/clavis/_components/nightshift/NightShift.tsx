@@ -554,7 +554,7 @@ export function NightShift() {
             <div data-ns-head className="mx-auto max-w-[1440px]">
               <div className="flex items-baseline justify-between gap-6 pb-4" style={{ borderBottom: "1px solid var(--tone-line)" }}>
                 <span className="mono-label" style={{ color: "var(--schem)" }}>
-                  02 / {NIGHT_SHIFT_LABEL}
+                  07 / {NIGHT_SHIFT_LABEL}
                 </span>
                 <span className="mono-label hidden lg:block" style={{ color: "var(--tone-fg-4)" }}>
                   {NIGHT_SHIFT_NOTE}
@@ -617,7 +617,7 @@ export function NightShift() {
       <div className="ns-mobile px-6 py-24 md:hidden">
         <div className="flex items-baseline justify-between gap-6 pb-4" style={{ borderBottom: "1px solid var(--tone-line)" }}>
           <span className="mono-label" style={{ color: "var(--schem)" }}>
-            02 / {NIGHT_SHIFT_LABEL}
+            07 / {NIGHT_SHIFT_LABEL}
           </span>
           <span className="mono-label" style={{ color: "var(--tone-fg-4)" }}>
             Illustrative

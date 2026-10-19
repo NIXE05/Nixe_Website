@@ -718,3 +718,96 @@ html.xray [data-theme="clavis"] .ns-motif-bleed {
 
 /* X-ray: each plate is its own sheet; the horizon is not part of it. */
 html.xray [data-theme="clavis"] .hz { display: none; }
+
+/* ─────────────────────────────────────────────────────────────
+   THE AD SPREADS (_components/Spreads.tsx)
+   02's habits are struck out the way a draughtsman strikes a
+   superseded note, and the fix is inked beside them; 05's
+   spreadsheet is wiped by a scan line; 06's passport is read under
+   one pass of the reader's beam. One-shot transitions, keyed off
+   `.is-on` (useInView), so nothing runs while the page scrolls past.
+   ───────────────────────────────────────────────────────────── */
+[data-theme="clavis"] .cl-strike {
+  background-image: linear-gradient(var(--schem), var(--schem));
+  background-repeat: no-repeat;
+  background-position: 0 58%;
+  background-size: 0% 1.5px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-size 0.9s var(--ease-out) 0.15s;
+}
+[data-theme="clavis"] .is-on .cl-strike { background-size: 100% 1.5px; }
+
+[data-theme="clavis"] .cl-arrow {
+  position: relative;
+  height: 1px;
+  margin-top: 2.2rem;
+  background: var(--schem-2);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 0.7s var(--ease-out) 0.35s;
+}
+[data-theme="clavis"] .cl-arrow::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: -3px;
+  width: 7px;
+  height: 7px;
+  border-top: 1px solid var(--schem-2);
+  border-right: 1px solid var(--schem-2);
+  transform: rotate(45deg);
+}
+[data-theme="clavis"] .is-on .cl-arrow { transform: scaleX(1); }
+
+[data-theme="clavis"] .cl-ink {
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.7s var(--ease-io) 0.55s, transform 0.9s var(--ease-out) 0.55s;
+}
+[data-theme="clavis"] .is-on .cl-ink { opacity: 1; transform: none; }
+
+/* The wipe's leading edge: the product's amber, lit. */
+[data-theme="clavis"] .cl-scanline {
+  width: 2px;
+  background: var(--th-accent);
+  box-shadow:
+    0 0 12px 2px color-mix(in srgb, var(--th-accent) 60%, transparent),
+    0 0 42px 8px color-mix(in srgb, var(--th-accent) 22%, transparent);
+}
+
+/* The ID reader's beam: a box the card's height whose bottom edge is the
+   line, translated from above the card to its foot, so one pass is a
+   transform only. */
+[data-theme="clavis"] .cl-beam {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-100%);
+}
+[data-theme="clavis"] .cl-beam::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 38%;
+  background: linear-gradient(to top, color-mix(in srgb, var(--th-accent) 20%, transparent), transparent);
+}
+[data-theme="clavis"] .cl-beam::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--th-accent);
+  box-shadow: 0 0 14px 3px color-mix(in srgb, var(--th-accent) 55%, transparent);
+}
+[data-theme="clavis"] .cl-beam.is-on { animation: cl-beam 1.45s var(--ease-io) 0.25s both; }
+@keyframes cl-beam {
+  0% { transform: translateY(-100%); opacity: 1; }
+  86% { opacity: 1; }
+  100% { transform: translateY(0%); opacity: 0; }
+}

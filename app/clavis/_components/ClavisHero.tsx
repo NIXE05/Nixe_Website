@@ -218,7 +218,7 @@ function Copy({ skin, ready }: { skin: Skin; ready: boolean }) {
         ) : (
           <>
             <ClavisWaitlistButton>Request Early Access</ClavisWaitlistButton>
-            <Button href="#features" variant="outline">
+            <Button href="#fewer-mistakes" variant="outline">
               See how it works
             </Button>
           </>
