@@ -21,11 +21,14 @@ import { ClavisTry } from "./_components/Try";
    one tactile world, a little physical story, an intro like NIXE's.
 
      intro  the wordmark draws itself, the amber dot lands, a hand
-            writes "the key to running it all", "Open the front desk"
-            (_components/intro/)
-     desk   NIGHT  a hotel's front desk at night in three.js; each old
-            habit on it lifts off and turns into its Clavis screen,
-            and the night audit shuts the register (_components/desk/)
+            writes "the key to running it all, intelligently.",
+            "Open the front desk" (_components/intro/)
+     desk   NIGHT  a hotel's front desk at night in three.js: the lamp
+            clicks on and the camera pulls back to the desk; the ink
+            on each old habit lifts off as light and lands as its
+            Clavis screen; the night audit stamps the register DAY
+            CLOSED; morning, and the night's light writes the
+            wordmark (_components/desk/)
      01     paper   try it: four live demos (Try.tsx)
      02     bone    why now: costs keep climbing
      03     paper   fewer mistakes, by design

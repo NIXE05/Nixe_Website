@@ -16,13 +16,13 @@ export type Range = readonly [number, number];
 
 export const BEATS = {
   hero: [0, 0.06],
-  register: [0.06, 0.2],
-  keys: [0.2, 0.33],
-  bell: [0.33, 0.47],
-  spike: [0.47, 0.6],
-  copy: [0.6, 0.74],
-  audit: [0.74, 0.88],
-  close: [0.88, 1],
+  register: [0.06, 0.19],
+  keys: [0.19, 0.31],
+  bell: [0.31, 0.43],
+  spike: [0.43, 0.55],
+  copy: [0.55, 0.67],
+  audit: [0.67, 0.8],
+  close: [0.8, 1],
 } as const satisfies Record<string, Range>;
 
 export type BeatKey = keyof typeof BEATS;
@@ -32,14 +32,24 @@ export const seg = (p: number, r: Range) => clamp((p - r[0]) / (r[1] - r[0]));
 export const smooth = (t: number) => t * t * (3 - 2 * t);
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-/** Within an object's beat: the camera arrives, the object lifts into its screen, holds, and sinks back. */
-export function liftAt(p: number, r: Range): { arrive: number; lift: number; reveal: number } {
+/**
+ * Within an object's beat: the ink lifts off it as light (`prog`, the
+ * particles' own clock), the Clavis screen resolves over the light once it has
+ * landed (`screen`), the light fades (`out`), and at the end of the beat the
+ * screen leaves (`exit`). The object stays on the desk, wiped clean.
+ */
+export function morphAt(p: number, r: Range): { prog: number; screen: number; out: number; exit: number } {
   const [a, b] = r;
-  const arrive = smooth(seg(p, [a - 0.01, a + 0.035]));
-  const up = smooth(seg(p, [a + 0.03, a + 0.07]));
-  const down = smooth(seg(p, [b - 0.035, b - 0.004]));
-  return { arrive, lift: up * (1 - down), reveal: smooth(seg(p, [a + 0.045, a + 0.085])) };
+  return {
+    prog: seg(p, [a + 0.022, a + 0.075]),
+    screen: smooth(seg(p, [a + 0.066, a + 0.08])),
+    out: smooth(seg(p, [a + 0.076, a + 0.09])),
+    exit: smooth(seg(p, [b - 0.03, b - 0.01])),
+  };
 }
+
+/** The night audit's stamp comes down here (and the impression stays from here on). */
+export const STAMP_AT = BEATS.audit[0] + 0.095;
 
 export type Caption = { beat: BeatKey; old: string; title: string; sub: string };
 
@@ -82,14 +92,18 @@ export const CAPTIONS: Caption[] = [
   },
 ];
 
+export type CueName = "paper" | "keys" | "ding" | "scan" | "tick" | "stamp" | "rise";
+
 /** Moments that make a sound (and, for some, a timed animation), crossed as the scroll moves forward. */
-export const CUES: { at: number; cue: "paper" | "keys" | "ding" | "scan" | "tick" | "stamp"; act?: "ring" | "sway" }[] = [
-  { at: BEATS.register[0] + 0.035, cue: "paper" },
-  { at: BEATS.keys[0] + 0.02, cue: "keys", act: "sway" },
-  { at: BEATS.bell[0] + 0.022, cue: "ding", act: "ring" },
-  { at: BEATS.spike[0] + 0.035, cue: "paper" },
-  { at: BEATS.copy[0] + 0.045, cue: "scan" },
+export const CUES: { at: number; cue: CueName; act?: "ring" | "sway" | "slam" }[] = [
+  { at: BEATS.register[0] + 0.026, cue: "rise" },
+  { at: BEATS.keys[0] + 0.012, cue: "keys", act: "sway" },
+  { at: BEATS.bell[0] + 0.016, cue: "ding", act: "ring" },
+  { at: BEATS.spike[0] + 0.026, cue: "rise" },
+  { at: BEATS.copy[0] + 0.014, cue: "scan" },
+  { at: BEATS.copy[0] + 0.03, cue: "rise" },
   { at: BEATS.audit[0] + 0.03, cue: "tick" },
   { at: BEATS.audit[0] + 0.075, cue: "paper" },
-  { at: BEATS.audit[0] + 0.095, cue: "stamp" },
+  { at: STAMP_AT, cue: "stamp", act: "slam" },
+  { at: BEATS.close[0] + 0.088, cue: "rise" },
 ];

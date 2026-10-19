@@ -299,7 +299,7 @@ export function photocopy(font: string): THREE.CanvasTexture {
 }
 
 /** Form C, the FRRO's arrival form, half filled in by hand. */
-export function formC(font: string): THREE.CanvasTexture {
+export function formC(font: string, filled = true): THREE.CanvasTexture {
   const [c, g] = canvas(1050, 1485);
   paper(g, 1050, 1485, "#f7f5ee", 31);
   g.fillStyle = "#222";
@@ -321,6 +321,7 @@ export function formC(font: string): THREE.CanvasTexture {
     g.lineTo(970, y + 62);
     g.stroke();
   });
+  if (!filled) return tex(c);
   hand(g, font, 52, "Anna Maria Ericson", 100, 260 + 50, INK, 0.01);
   strike(g, 96, 260 + 36, 430);
   hand(g, font, 52, "Eriksson", 560, 260 + 52, RED, -0.03);
@@ -500,5 +501,20 @@ export function beam(): THREE.CanvasTexture {
   r.addColorStop(1, "rgba(255,200,130,0)");
   g.fillStyle = r;
   g.fillRect(0, 0, 4, 256);
+  return tex(c);
+}
+
+/** The Clavis wordmark, as the finale's light forms it: the amber dot and the word. */
+export function wordmark(font: string): THREE.CanvasTexture {
+  const [c, g] = canvas(2048, 560);
+  g.fillStyle = "#f59e0b";
+  g.beginPath();
+  g.arc(250, 300, 78, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = "#f5f1e8";
+  g.font = `800 400px ${font}`;
+  g.textBaseline = "alphabetic";
+  (g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = "-8px";
+  g.fillText("Clavis", 400, 440);
   return tex(c);
 }

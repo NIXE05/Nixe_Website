@@ -2,16 +2,16 @@
 
 import { useEffect, useRef } from "react";
 
-import { play } from "../desk/sound";
 import { SoundToggle } from "../desk/SoundToggle";
 import { INTRO_ATTR, OPEN_EVENT } from "./gate";
 
 /**
  * The Clavis intro, in the spirit of jyxdi's and NIXE's: on a dark, warm
  * ground the wordmark draws itself stroke by stroke, the amber dot drops into
- * place and its light blooms, a hand writes "the key to running it all", and
- * the visitor is asked in: "Open the front desk →" (or wait a moment). Opening
- * clicks the desk lamp on (DeskStage listens for OPEN_EVENT).
+ * place and its light blooms, a hand writes the line, "the key to running it
+ * all, intelligently.", and underlines its last word, and the visitor is asked
+ * in: "Open the front desk →" (or wait a moment). Opening clicks the desk lamp
+ * on and plays the desk's opening shot (DeskStage listens for OPEN_EVENT).
  *
  * The drawing is CSS (clavis.css, "THE INTRO"), so it starts during parse.
  * Any key or wheel opens it at once; it opens by itself after a while; a CSS
@@ -30,7 +30,6 @@ export function ClavisIntro() {
     const open = () => {
       if (done) return;
       done = true;
-      play("click");
       d.setAttribute(INTRO_ATTR, "open");
       window.dispatchEvent(new Event(OPEN_EVENT));
       timers.push(window.setTimeout(() => d.setAttribute(INTRO_ATTR, "done"), 1000));
@@ -48,7 +47,7 @@ export function ClavisIntro() {
     };
     window.addEventListener("keydown", onKey);
     window.addEventListener("wheel", onWheel, { passive: true });
-    timers.push(window.setTimeout(open, 9000));
+    timers.push(window.setTimeout(open, 10500));
     return () => {
       off();
       timers.forEach((t) => window.clearTimeout(t));
@@ -73,12 +72,22 @@ export function ClavisIntro() {
           ))}
         </text>
       </svg>
-      <p className="cv-hand">the key to running it all</p>
-      <div className="cv-cta">
-        <button type="button" className="cv-open" onClick={() => opener.current()}>
-          Open the front desk <span aria-hidden>→</span>
-        </button>
-        <span className="cv-wait">or wait a moment</span>
+      <div className="cv-below">
+        <p className="cv-hand">
+          <span className="cv-l1">the key to running it all,</span>{" "}
+          <span className="cv-l2">
+            intelligently.
+            <svg aria-hidden className="cv-swash" viewBox="0 0 300 24" preserveAspectRatio="none">
+              <path d="M4 15 C 70 7, 160 5, 296 11" />
+            </svg>
+          </span>
+        </p>
+        <div className="cv-cta">
+          <button type="button" className="cv-open" onClick={() => opener.current()}>
+            Open the front desk <span aria-hidden>→</span>
+          </button>
+          <span className="cv-wait">or wait a moment</span>
+        </div>
       </div>
       <div className="cv-corner">
         <SoundToggle />

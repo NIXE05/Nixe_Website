@@ -5,12 +5,12 @@ import { useEffect, useState } from "react";
 /**
  * The night desk's sounds, synthesised with Web Audio (no files to load): the
  * lamp's switch, the desk bell, paper, keys on their hooks, a stamp, the ID
- * reader. Off by default (the owner's call, 2026-10-19); the visitor turns
+ * reader, and the shimmer of ink turning into light. Off by default (the owner's call, 2026-10-19); the visitor turns
  * them on with the speaker toggle, which is also the user gesture the
  * browser needs before audio can start. The choice is remembered per browser.
  */
 
-export type Cue = "click" | "ding" | "paper" | "keys" | "stamp" | "scan" | "tick";
+export type Cue = "click" | "ding" | "paper" | "keys" | "stamp" | "scan" | "tick" | "rise";
 
 const KEY = "clavis-sound";
 const EVENT = "clavis:sound";
@@ -154,5 +154,37 @@ export function play(cue: Cue) {
     case "tick":
       burst(c, t, 0.01, "highpass", 4000, 0.7, 0.4);
       break;
+    case "rise": {
+      // Ink turning into light: a swell of air, and a shimmer climbing through it.
+      const src = c.createBufferSource();
+      src.buffer = noise(c, 1.3);
+      const f = c.createBiquadFilter();
+      f.type = "bandpass";
+      f.Q.value = 1.1;
+      f.frequency.setValueAtTime(700, t);
+      f.frequency.exponentialRampToValueAtTime(5600, t + 1.1);
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.08, t + 0.5);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.25);
+      src.connect(f).connect(g).connect(master);
+      src.start(t);
+      src.stop(t + 1.3);
+      [1318.5, 1975.5, 2637, 3951].forEach((fq, i) => {
+        const at = t + 0.1 + i * 0.11;
+        const o = c.createOscillator();
+        o.type = "sine";
+        o.frequency.setValueAtTime(fq * 0.93, at);
+        o.frequency.exponentialRampToValueAtTime(fq, at + 0.45);
+        const og = c.createGain();
+        og.gain.setValueAtTime(0.0001, at);
+        og.gain.exponentialRampToValueAtTime(0.03 - i * 0.005, at + 0.16);
+        og.gain.exponentialRampToValueAtTime(0.0001, at + 1.05);
+        o.connect(og).connect(master!);
+        o.start(at);
+        o.stop(at + 1.1);
+      });
+      break;
+    }
   }
 }

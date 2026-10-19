@@ -19,10 +19,14 @@ import { BEATS, CAPTIONS, CUES, type Caption } from "./story";
 /* ─────────────────────────────────────────────────────────────
    THE NIGHT DESK: Clavis's world. A pinned stage over a long scroll
    track; the scene (DeskScene.ts, three.js, loaded on demand) is a
-   hotel's front desk at night, and the scroll walks through it: each
-   old habit on the desk lifts off and turns into its Clavis screen.
+   hotel's front desk at night, and the scroll walks through it: the
+   ink on each old habit lifts off as light and lands as its Clavis
+   screen (ink.ts).
    The lamp comes on when the intro opens (intro/ClavisIntro.tsx), or
    on arrival if there is no intro.
+
+   After the intro the lamp clicks on in the camera's face and the
+   camera pulls back to the desk; the title waits for it to settle.
 
    Captions come in two hands: the old way, written in the
    receptionist's hand (Caveat), and the Clavis way in the page's
@@ -103,6 +107,8 @@ export function DeskStage() {
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<DeskScene | null>(null);
   const lastP = useRef(0);
+  // The title waits for the opening shot, when there is one.
+  const [heroIn, setHeroIn] = useState(true);
 
   const { scrollYProgress: p } = useScroll({ target: trackRef, offset: ["start start", "end end"] });
   const heroO = useTransform(p, [0, 0.035, 0.058], [1, 1, 0]);
@@ -119,7 +125,11 @@ export function DeskStage() {
     if (v > prev) {
       for (const c of CUES) {
         if (prev < c.at && v >= c.at) {
-          play(c.cue);
+          if (c.act === "slam") {
+            // The thud lands with the stamp, a beat after it starts down.
+            s?.slam();
+            window.setTimeout(() => play(c.cue), 150);
+          } else play(c.cue);
           if (c.act === "ring") s?.ring();
           if (c.act === "sway") s?.sway();
         }
@@ -142,24 +152,44 @@ export function DeskStage() {
     let cancelled = false;
     let handle: DeskScene | null = null;
     const lite = window.matchMedia("(max-width: 767px)").matches || (navigator.hardwareConcurrency ?? 8) <= 4;
-    const handFamily = getComputedStyle(host).getPropertyValue("--font-hand").trim() || "cursive";
-    // The lamp: switched on by the intro, or on arrival when there is none.
+    const css = getComputedStyle(host);
+    const handFamily = css.getPropertyValue("--font-hand").trim() || "cursive";
+    const brandFamily = css.getPropertyValue("--font-jakarta").trim() || "system-ui, sans-serif";
+    const timers: number[] = [];
+    // The lamp: switched on by the intro (with the opening shot), or on arrival if there is none.
     const waiting = introPlaying();
-    let lampOn = !waiting;
+    let opened = !waiting;
+    setHeroIn(!waiting);
+    const switchOn = (h: DeskScene, cinematic: boolean) => {
+      h.lampOn(!cinematic && window.scrollY > 40, cinematic);
+      timers.push(window.setTimeout(() => play("click"), cinematic ? 420 : 0));
+    };
     const onOpen = () => {
-      lampOn = true;
-      sceneRef.current?.lampOn();
+      if (opened) return;
+      opened = true;
+      // Whatever happens to the scene, the title comes back.
+      timers.push(window.setTimeout(() => !cancelled && setHeroIn(true), 4200));
+      if (sceneRef.current) switchOn(sceneRef.current, true);
     };
     window.addEventListener(OPEN_EVENT, onOpen);
+    // If the intro is cleared without opening (its failsafe), open anyway.
+    if (waiting) timers.push(window.setTimeout(onOpen, 16500));
 
-    Promise.all([document.fonts.load(`700 40px ${handFamily}`).catch(() => null), import("./DeskScene")])
-      .then(([, { createDeskScene }]) =>
+    Promise.all([
+      document.fonts.load(`700 40px ${handFamily}`).catch(() => null),
+      document.fonts.load(`800 120px ${brandFamily}`).catch(() => null),
+      import("./DeskScene"),
+    ])
+      .then(([, , { createDeskScene }]) =>
         createDeskScene({
           host,
           theme: readTheme(),
           lite,
           hand: handFamily,
+          brand: brandFamily,
+          opening: waiting,
           onFirstFrame: () => !cancelled && setMode("live"),
+          onOpened: () => !cancelled && setHeroIn(true),
           onLost: () => !cancelled && setMode("static"),
         }),
       )
@@ -170,12 +200,10 @@ export function DeskStage() {
         h.setXray(isXray());
         h.setProgress(p.get());
         lastP.current = p.get();
-        if (lampOn) {
+        if (opened && waiting) switchOn(h, true);
+        else if (!waiting) {
           // Arriving without the intro: the lamp still clicks on, a beat after the page.
-          window.setTimeout(() => {
-            if (cancelled) return;
-            h.lampOn(window.scrollY > 40);
-          }, 350);
+          timers.push(window.setTimeout(() => !cancelled && switchOn(h, false), 350));
         }
       })
       .catch(() => !cancelled && setMode("static"));
@@ -183,6 +211,7 @@ export function DeskStage() {
     return () => {
       cancelled = true;
       offX();
+      timers.forEach((t) => window.clearTimeout(t));
       window.removeEventListener(OPEN_EVENT, onOpen);
       handle?.dispose();
       sceneRef.current = null;
@@ -206,7 +235,7 @@ export function DeskStage() {
   return (
     <Plate id="desk" tone="night" bare pinned>
       <div ref={trackRef} className="dk-track">
-        <div className="dk-stage" data-xray-skip onClick={onClick}>
+        <div className="dk-stage" data-xray-skip data-hero={heroIn ? "in" : "wait"} onClick={onClick}>
           <div ref={hostRef} aria-hidden className={`dk-canvas ${mode === "live" ? "is-on" : ""}`} />
 
           <motion.div className="dk-hero" style={{ opacity: heroO, y: heroY }}>
@@ -225,7 +254,7 @@ export function DeskStage() {
             </p>
           </motion.div>
           <motion.div aria-hidden className="dk-hint mono-label" style={{ opacity: hintO }}>
-            Scroll · one night at the front desk
+            <span>Scroll · one night at the front desk</span>
           </motion.div>
 
           <div className="dk-captions">
