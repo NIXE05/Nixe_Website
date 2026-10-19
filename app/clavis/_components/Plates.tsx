@@ -10,7 +10,7 @@ import { Plate, PlateInner, SectionHead } from "@/components/Plate";
 
 import { ClavisWordmark } from "./brand";
 import { Horizon, HZ_PAD } from "./Horizon";
-import { CONTACT_EMAIL, EARLY_ACCESS_BODY, MISTAKES, MISTAKES_KICKER, WHY_NOW_LEDE } from "./content";
+import { CONTACT_EMAIL, EARLY_ACCESS_BODY, MISTAKES, MISTAKES_KICKER, VERSUS, VERSUS_KICKER } from "./content";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const JAKARTA = "var(--font-jakarta), system-ui, sans-serif";
@@ -44,59 +44,49 @@ function Rise({
   );
 }
 
-/* ─── 01 · Why now (paper) ────────────────────────────────────────────── */
+/* ─── 02 · Why switch (bone) ──────────────────────────────────────────────
+   The rational case, after the desk has told the story: the usual PMS
+   against Clavis, row by row. No competitor is named (the owner's call), and
+   every line in the Clavis column is something the app does today or a
+   promise the owner stands behind (content.ts). The Clavis column is one
+   raised card (.vs-card) behind the rows; on phones each row stacks. */
 
-/**
- * The accent's one highlight on this page, laid on as a highlighter would:
- * a mark swiped in under the words, the ink on top. Amber type on ivory
- * would not hold its contrast; amber under ink does.
- */
-function Marked({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const seen = useInView(ref, { once: true, margin: "0px 0px -80px 0px" });
+export function ClavisVersus() {
   return (
-    <span ref={ref} className={`cw-mark ${seen ? "is-on" : ""}`}>
-      {children}
-    </span>
-  );
-}
-
-export function ClavisWhyNow() {
-  return (
-    <Plate id="why-now" tone="bone" index="02">
+    <Plate id="why-switch" tone="bone" index="02">
       <PlateInner>
         <SectionHead
           index="02"
-          label="Why now"
-          headline={["Costs keep climbing.", "Payroll doesn't have to."]}
-          className="mb-14 md:mb-20"
+          label="Why switch"
+          headline={["Your PMS keeps records.", "Clavis does the work."]}
+          kicker={VERSUS_KICKER}
+          className="mb-12 md:mb-16"
         />
-
-        <div className="grid grid-cols-1 items-end gap-12 lg:grid-cols-[1fr_1fr] lg:gap-20">
-          <Rise>
-            <p
-              className="max-w-[46ch] leading-relaxed"
-              style={{ fontSize: "clamp(1.1rem, 1.45vw, 1.3rem)", color: "var(--tone-fg-2)" }}
-            >
-              {WHY_NOW_LEDE}
-            </p>
-          </Rise>
-          <Rise delay={0.1}>
-            <p
-              className="max-w-[24ch]"
-              style={{
-                fontFamily: JAKARTA,
-                fontSize: "clamp(1.7rem, 3vw, 2.7rem)",
-                fontWeight: 700,
-                letterSpacing: "-0.03em",
-                lineHeight: 1.14,
-                color: "var(--tone-fg)",
-              }}
-            >
-              Automation where it's needed. <Marked>A leaner team.</Marked> Better service, through software.
-            </p>
-          </Rise>
-        </div>
+        <Rise className="vs-table">
+          <div aria-hidden className="vs-card" />
+          <div aria-hidden className="vs-row vs-head">
+            <span className="vs-topic" />
+            <span className="vs-usual mono-label">The usual PMS</span>
+            <span className="vs-clavis">
+              <ClavisWordmark size={1.05} />
+            </span>
+          </div>
+          <ul className="m-0 list-none p-0">
+            {VERSUS.map((r) => (
+              <li key={r.topic} className="vs-row">
+                <span className="vs-topic mono-label">{r.topic}</span>
+                <span className="vs-usual">
+                  <span className="vs-tag mono-label">The usual PMS</span>
+                  {r.usual}
+                </span>
+                <span className="vs-clavis">
+                  <span className="vs-tag mono-label">Clavis</span>
+                  {r.clavis}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Rise>
       </PlateInner>
     </Plate>
   );
@@ -217,7 +207,7 @@ export function ClavisProductRow() {
         >
           <ClavisWordmark size={1.15} />
           <span className="mono-label text-center" style={{ color: "var(--tone-fg-3)" }}>
-            A NIXE product · Hospitality PMS
+            A NIXE product · Hotel operating system
           </span>
           <div className="flex items-center gap-6">
             <Link

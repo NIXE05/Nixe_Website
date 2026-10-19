@@ -240,29 +240,46 @@ html.xray [data-theme="clavis"] .ch-atmos,
 html.xray [data-theme="clavis"] :is(.ch-plan, .ch-scan, .ch-inkhead) { display: none; }
 html.xray [data-theme="clavis"] .ch-instrument::before { box-shadow: none; }
 
-/* ─── 01 · The accent's one highlight: a marker swiped under the words ─── */
-[data-theme="clavis"] .cw-mark {
-  background-image: linear-gradient(
-    transparent 54%,
-    color-mix(in srgb, var(--th-accent) 46%, transparent) 54%,
-    color-mix(in srgb, var(--th-accent) 46%, transparent) 90%,
-    transparent 90%
-  );
-  background-repeat: no-repeat;
-  background-size: 0% 100%;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-  transition: background-size 0.9s var(--ease-out) 0.35s;
+/* ─── 02 · Why switch (Plates.tsx ClavisVersus) ───────────────
+   Three columns: the topic, the usual PMS (muted), Clavis (inked, on
+   one raised card behind every row). The card sits behind the third
+   column: columns are 0.55fr / 1fr / 1.25fr, so it starts at 1.55/2.8
+   of the width. Phones stack each row and raise its Clavis line. */
+[data-theme="clavis"] .vs-table { position: relative; }
+[data-theme="clavis"] .vs-card {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(100% * 1.55 / 2.8);
+  right: 0;
+  border-radius: 22px;
+  background: var(--tone-raise);
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--shadow-tint) 6%, transparent),
+    0 22px 48px -22px color-mix(in srgb, var(--shadow-tint) 24%, transparent);
 }
-[data-theme="clavis"] .cw-mark.is-on { background-size: 100% 100%; }
-@media (prefers-reduced-motion: reduce) {
-  [data-theme="clavis"] .cw-mark { background-size: 100% 100%; }
+[data-theme="clavis"] .vs-row { position: relative; display: grid; grid-template-columns: 0.55fr 1fr 1.25fr; }
+[data-theme="clavis"] .vs-row > span { padding: 24px 28px; border-top: 1px solid var(--tone-line); }
+[data-theme="clavis"] .vs-row > .vs-clavis { border-top-color: var(--tone-line-soft); }
+[data-theme="clavis"] .vs-head > span { border-top: 0; padding-top: 30px; padding-bottom: 18px; }
+[data-theme="clavis"] .vs-topic { padding-left: 0 !important; padding-top: 30px !important; font-size: 0.62rem; color: var(--tone-fg-3); }
+[data-theme="clavis"] .vs-usual { font-size: clamp(1rem, 1.2vw, 1.1rem); line-height: 1.45; color: var(--tone-fg-3); }
+[data-theme="clavis"] .vs-head .vs-usual { font-size: 0.6rem; line-height: 1; color: var(--tone-fg-3); }
+[data-theme="clavis"] .vs-clavis { font-family: var(--font-jakarta), system-ui, sans-serif; font-weight: 700; font-size: clamp(1.1rem, 1.5vw, 1.34rem); letter-spacing: -0.02em; line-height: 1.26; color: var(--tone-fg); }
+[data-theme="clavis"] .vs-row:last-child > span { padding-bottom: 30px; }
+/* The column labels are the header's job on wide screens; phones show them per row. */
+[data-theme="clavis"] .vs-tag { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 767px) {
+  [data-theme="clavis"] .vs-card,
+  [data-theme="clavis"] .vs-head { display: none; }
+  [data-theme="clavis"] .vs-row { grid-template-columns: 1fr; gap: 10px; padding: 22px 0; border-top: 1px solid var(--tone-line); }
+  [data-theme="clavis"] .vs-row > span { border-top: 0; padding: 0; }
+  [data-theme="clavis"] .vs-topic { padding-top: 0 !important; }
+  [data-theme="clavis"] .vs-row:last-child > span { padding-bottom: 0; }
+  [data-theme="clavis"] .vs-clavis { padding: 16px 18px !important; border-radius: 14px; background: var(--tone-raise); }
+  [data-theme="clavis"] .vs-tag { position: static; display: block; width: auto; height: auto; overflow: visible; clip-path: none; margin-bottom: 6px; font-size: 0.54rem; color: var(--tone-fg-3); }
 }
-html.xray [data-theme="clavis"] .cw-mark {
-  background-image: none;
-  text-decoration: underline 2px var(--xr-ink-3);
-  text-underline-offset: 0.2em;
-}
+
 
 /* ═════════════════════════════════════════════════════════════
    THE NIGHT SHIFT (app/clavis/_components/nightshift/*)
@@ -1230,6 +1247,7 @@ html[data-clavis-intro="open"] .cv-intro { pointer-events: none; animation: cv-o
 [data-theme="clavis"] .dk-close { position: absolute; z-index: 2; left: var(--dk-gutter); bottom: 14vh; max-width: min(40rem, 44vw); }
 [data-theme="clavis"] .dk-systems { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 1.5rem; }
 [data-theme="clavis"] .dk-systems li { padding: 9px 14px; border-radius: 999px; border: 1px solid rgba(245, 241, 232, 0.22); font-size: 0.64rem; color: #f5f1e8; }
+[data-theme="clavis"] .dk-systems li em { font-style: normal; color: rgba(245, 241, 232, 0.5); }
 [data-theme="clavis"] .dk-note { position: absolute; z-index: 2; right: var(--dk-gutter); bottom: 26px; font-size: 0.52rem; color: rgba(245, 241, 232, 0.35); }
 [data-theme="clavis"] .dk-old-static { font-family: var(--font-hand), cursive; font-weight: 700; font-size: 1.4rem; color: var(--th-accent); }
 [data-theme="clavis"] .dk-list-title { margin-top: 6px; font-family: var(--font-jakarta), system-ui, sans-serif; font-weight: 800; font-size: 1.4rem; letter-spacing: -0.02em; color: var(--tone-fg); }

@@ -220,6 +220,9 @@ export function createInk(n: number) {
       uDstSize: { value: new THREE.Vector2(1, 1) },
       uTex: { value: null as THREE.Texture | null },
       uHasTex: { value: 0 },
+      // A source that is itself an image (the old PMS's screen): each point starts as its own pixel.
+      uSrcTex: { value: null as THREE.Texture | null },
+      uHasSrcTex: { value: 0 },
       uProg: { value: 0 },
       uTime: { value: 0 },
       uScale: { value: 1 },
@@ -249,7 +252,8 @@ export function createInk(n: number) {
     vertexShader: /* glsl */ `
       attribute vec2 aStart; attribute vec2 aEnd; attribute float aDelay; attribute float aRand;
       uniform mat4 uSrc; uniform vec2 uSrcSize; uniform mat4 uDst; uniform vec2 uDstSize;
-      uniform sampler2D uTex; uniform float uHasTex; uniform float uProg; uniform float uTime; uniform float uScale;
+      uniform sampler2D uTex; uniform float uHasTex; uniform sampler2D uSrcTex; uniform float uHasSrcTex;
+      uniform float uProg; uniform float uTime; uniform float uScale;
       uniform vec3 uInk; uniform vec3 uGlow; uniform float uLift; uniform float uSpread; uniform float uCurl; uniform float uFrac;
       uniform float uCover; uniform float uStart; uniform float uMid; uniform float uLand; uniform float uLitAt; uniform float uGain;
       uniform float uRest; uniform float uGlowPass; uniform float uLandGlow;
@@ -277,7 +281,8 @@ export function createInk(n: number) {
         vec3 lit = mix(uGlow, target, smoothstep(0.5, 1.0, e)) * g;
         vLit = smoothstep(uLitAt, uLitAt + 0.25, e);
         // Ink stays ink (dark, and covering the paper) until it kindles; light starts dim where it is dense.
-        vCol = mix(uCover > 0.5 ? uInk : uInk * g, lit, vLit);
+        vec3 ink = uHasSrcTex > 0.5 ? texture2D(uSrcTex, aStart).rgb : uInk;
+        vCol = mix(uCover > 0.5 ? ink : ink * g, lit, vLit);
         vA = smoothstep(0.0, 0.02, t) * step(aRand, uFrac);
         gl_PointSize = sz * uScale / -mv.z;
       }

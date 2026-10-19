@@ -14,18 +14,23 @@ import * as T from "./textures";
  * THE NIGHT DESK, in three.js (loaded on demand by DeskStage.tsx).
  *
  * A hotel's front desk at night: polished walnut under a brass lamp, dust in
- * its beam, and the tools the desk still runs on (a guest register in a
- * receptionist's hand, the key board, the service bell, kitchen chits on a
- * spike, a photocopied passport and a hand-filled Form C, the desk clock).
+ * its beam. The hotel already has a PMS: an old terminal at the back of the
+ * desk ("Front Office 7.2", invented), with its keyboard, its manual and the
+ * sticky notes that explain it. Around it, everything that software still
+ * leaves the desk doing by hand: a guest register, the key board, the service
+ * bell and the manager's phone, kitchen chits on a spike, a photocopied
+ * passport and a hand-filled Form C, the desk clock.
  *
  * The film: the lamp clicks on in the camera's face and the camera pulls back
  * down its beam to the desk. Then the scroll walks from one object to the
- * next, and at each one the ink lifts off it as light (ink.ts), arcs up
- * through the lamp and lands dot by dot as the Clavis screen it becomes, the
- * app's real screens (public/apps/clavis/screens/tex/*); the paper is left
- * clean. At the night audit the lamp dims, the register shuts and the stamp
- * comes down, DAY CLOSED. In the morning every screen of the night hangs over
- * the desk, and their light gathers into the wordmark.
+ * next. First the old PMS: its screen's pixels lift off as light and land as
+ * the Clavis dashboard, and the old screen goes dark. Then, at each
+ * workaround, the ink lifts off it as light (ink.ts), arcs up through the lamp
+ * and lands dot by dot as the Clavis screen it becomes, the app's real
+ * screens (public/apps/clavis/screens/tex/*); the paper is left clean. At the
+ * night audit the lamp dims, the register shuts and the stamp comes down, DAY
+ * CLOSED. In the morning every screen of the night hangs over the desk, and
+ * their light gathers into the wordmark.
  *
  * Three passes a frame: the desk as it is (ACES, MSAA, shadows); the things
  * that give off light, alone, into a small buffer that is bloomed and added on
@@ -71,8 +76,9 @@ export type DeskScene = {
 type Shot = { pos: [number, number, number]; tgt: [number, number, number]; fov: number };
 
 const SHOTS: Record<BeatKey, Shot> = {
-  hero: { pos: [0.96, 0.98, 1.4], tgt: [-0.1, 0.02, 0.04], fov: 34 },
-  register: { pos: [-0.04, 0.9, 0.74], tgt: [-0.15, 0, 0.07], fov: 36 },
+  hero: { pos: [1.06, 1.02, 1.6], tgt: [-0.13, 0.08, -0.04], fov: 34 },
+  // Square on to the old PMS's screen (terminal at -0.3, 0, -0.42, turned 0.3 rad).
+  pms: { pos: [-0.077, 0.4, 0.302], tgt: [-0.295, 0.3, -0.405], fov: 36 },
   keys: { pos: [0.3, 0.5, 0.58], tgt: [0.25, 0.28, -0.66], fov: 40 },
   bell: { pos: [1.0, 0.44, 0.62], tgt: [0.66, 0.05, 0.14], fov: 34 },
   spike: { pos: [-0.38, 0.47, 0.8], tgt: [-0.74, 0.1, 0.22], fov: 36 },
@@ -80,7 +86,11 @@ const SHOTS: Record<BeatKey, Shot> = {
   audit: { pos: [0.72, 0.86, 1.28], tgt: [0.05, 0.02, -0.04], fov: 34 },
   close: { pos: [0, 2.6, 2.15], tgt: [0, 0, 0], fov: 32 },
 };
-const ORDER: BeatKey[] = ["hero", "register", "keys", "bell", "spike", "copy", "audit", "close"];
+/* A tall frame is narrow: where a shot is framed on something wide, it stands further back. */
+const TALL: Partial<Record<BeatKey, Shot>> = {
+  pms: { pos: [0.133, 0.48, 0.98], tgt: [-0.295, 0.28, -0.405], fov: 36 },
+};
+const ORDER: BeatKey[] = ["hero", "pms", "keys", "bell", "spike", "copy", "audit", "close"];
 
 /* The opening: low across the desk, looking into the lamp; then up and back
    down its beam, over the register, to the hero framing. */
@@ -91,6 +101,8 @@ const OPEN_MOVE = 2600; // ms for the pull-back
 const LAMP_DELAY = 420; // ms from the intro opening to the switch
 
 const NIGHT = 0x0a0705;
+const LED_ON = new THREE.Color(0x3cff7a);
+const LED_STANDBY = new THREE.Color(0xffa31a);
 const INK = new THREE.Color(0x2d3246); // the writing as it looks on the lit page, lifting off
 const GLINT = new THREE.Color(0xffc56a);
 
@@ -116,13 +128,14 @@ function curveShot(a: Shot, c: Shot, b: Shot, t: number): Shot {
   return mixShot(mixShot(a, c, t), mixShot(c, b, t), t);
 }
 
-function shotAt(p: number): Shot {
-  let s = SHOTS.hero;
+function shotAt(p: number, tall: boolean): Shot {
+  const at = (k: BeatKey) => (tall && TALL[k]) || SHOTS[k];
+  let s = at("hero");
   for (let i = 1; i < ORDER.length; i++) {
     const r = BEATS[ORDER[i]];
     const k = smooth(seg(p, [r[0] - 0.012, r[0] + 0.032]));
     if (k <= 0) break;
-    s = mixShot(s, SHOTS[ORDER[i]], k);
+    s = mixShot(s, at(ORDER[i]), k);
   }
   return s;
 }
@@ -141,11 +154,12 @@ function pageGeometry(w: number, h: number, spineAtLeft: boolean) {
 }
 
 /**
- * Paper whose writing lifts off it in reading order, in step with the ink
- * particles (ink.ts `liftedTo`): where the key has passed, the blank sheet
- * shows. The key must match ink.ts's "rows" `keyOf`.
+ * A surface whose writing lifts off it in reading order, in step with the ink
+ * particles (ink.ts `liftedTo`): where the key has passed, the blank shows
+ * (a clean sheet; for the old PMS, its screen switched off). The key must
+ * match ink.ts's "rows" `keyOf`.
  */
-function erasable(mat: THREE.MeshStandardMaterial, blank: THREE.Texture) {
+function erasable(mat: THREE.MeshStandardMaterial | THREE.MeshBasicMaterial, blank: THREE.Texture) {
   const u = { uBlank: { value: blank }, uErase: { value: -1 } };
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uBlank = u.uBlank;
@@ -205,6 +219,11 @@ function screenMaterial(glow: THREE.Color) {
 
 /** Ink in the receptionist's hand: blue-black or red, never the printed furniture. */
 const inkTest = (r: number, g: number, b: number) => (b - r > 14 && b < 200) || (r - g > 70 && g < 150);
+/** The old PMS's content: text, lines, bars and status colours, not its grey window or white cells. */
+const uiTest = (r: number, g: number, b: number) => {
+  const hi = Math.max(r, g, b);
+  return hi < 175 || hi - Math.min(r, g, b) > 60;
+};
 
 export async function createDeskScene(o: DeskSceneOptions): Promise<DeskScene> {
   const { host, theme, lite, hand, brand } = o;
@@ -316,7 +335,7 @@ export async function createDeskScene(o: DeskSceneOptions): Promise<DeskScene> {
   const steel = new THREE.MeshStandardMaterial({ color: 0xb8bcc4, metalness: 1, roughness: 0.3 });
 
   /* ── The register ─────────────────────────────────────────── */
-  const regTex = { left: T.registerPage(hand, "left"), right: T.registerPage(hand, "right"), blank: T.registerPage(hand, "blank") };
+  const regTex = { left: T.registerPage(hand, "left"), right: T.registerPage(hand, "right") };
   const register = new THREE.Group();
   register.position.set(-0.16, 0.006, 0.08);
   register.rotation.y = 0.06;
@@ -344,9 +363,7 @@ export async function createDeskScene(o: DeskSceneOptions): Promise<DeskScene> {
   const coverR = new THREE.Mesh(new RoundedBoxGeometry(0.322, 0.012, 0.44, 2, 0.004), leather);
   coverR.position.set(0.161, 0.006, 0);
   register.add(coverR);
-  const pageRMat = pageMat(regTex.right);
-  const pageErase = erasable(pageRMat, regTex.blank);
-  const pageR = new THREE.Mesh(pageGeometry(0.305, 0.415, true), pageRMat);
+  const pageR = new THREE.Mesh(pageGeometry(0.305, 0.415, true), pageMat(regTex.right));
   pageR.rotation.x = -Math.PI / 2;
   pageR.position.set(0.155, 0.0145, 0);
   register.add(pageR);
@@ -404,6 +421,68 @@ export async function createDeskScene(o: DeskSceneOptions): Promise<DeskScene> {
     }
   }
   shadowy(board);
+
+  /* ── The hotel's old PMS ──────────────────────────────────── */
+  const plastic = new THREE.MeshPhysicalMaterial({ color: 0x25272c, roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.5 });
+  const terminal = new THREE.Group();
+  terminal.position.set(-0.3, 0, -0.42);
+  terminal.rotation.y = 0.3;
+  scene.add(terminal);
+  const tFoot = new THREE.Mesh(new RoundedBoxGeometry(0.22, 0.014, 0.15, 2, 0.005), plastic);
+  tFoot.position.set(0, 0.007, -0.02);
+  const tNeck = new THREE.Mesh(new RoundedBoxGeometry(0.06, 0.17, 0.03, 2, 0.008), plastic);
+  tNeck.position.set(0, 0.095, -0.045);
+  const tBezel = new THREE.Mesh(new RoundedBoxGeometry(0.44, 0.35, 0.05, 3, 0.012), plastic);
+  tBezel.position.set(0, 0.295, -0.01);
+  const pmsTex = T.legacyPms(occupied);
+  const pmsOff = T.screenOff();
+  const pmsMat = new THREE.MeshBasicMaterial({ map: pmsTex, toneMapped: false });
+  const pmsErase = erasable(pmsMat, pmsOff);
+  const pmsScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.384, 0.288), pmsMat);
+  pmsScreen.position.set(0, 0.3, 0.0158);
+  const ledMat = new THREE.MeshBasicMaterial({ color: 0x3cff7a, toneMapped: false, fog: false });
+  const led = new THREE.Mesh(new THREE.CircleGeometry(0.0045, 14), ledMat);
+  led.position.set(0.19, 0.135, 0.0159);
+  const noteMat = (lines: string[], seed: number) => new THREE.MeshStandardMaterial({ map: T.sticky(hand, lines, seed), roughness: 0.9 });
+  const noteA = new THREE.Mesh(new THREE.PlaneGeometry(0.058, 0.058), noteMat(["F9 = night audit", "NOT before 1am!"], 3));
+  noteA.position.set(-0.168, 0.168, 0.0166);
+  noteA.rotation.z = 0.12;
+  const noteB = new THREE.Mesh(new THREE.PlaneGeometry(0.056, 0.056), noteMat(["VD = call HK", "ext. 104"], 5));
+  noteB.position.set(0.176, 0.428, 0.0166);
+  noteB.rotation.z = -0.09;
+  terminal.add(tFoot, tNeck, tBezel, pmsScreen, led, noteA, noteB);
+  shadowy(terminal);
+  pmsScreen.castShadow = false;
+  led.castShadow = false;
+  led.layers.set(L_GLOW);
+  // The monitor's cold light on the keyboard and the register, until it goes dark.
+  const monitorLight = new THREE.PointLight(0xa9bcff, 0, 1.2, 2);
+  monitorLight.position.set(0, 0.3, 0.16);
+  terminal.add(monitorLight);
+  const keyboard = new THREE.Group();
+  keyboard.position.set(-0.24, 0.004, -0.235);
+  keyboard.rotation.y = 0.3;
+  scene.add(keyboard);
+  const kbBody = new THREE.Mesh(new RoundedBoxGeometry(0.36, 0.016, 0.12, 2, 0.006), plastic);
+  kbBody.position.y = 0.008;
+  const kbTop = new THREE.Mesh(new THREE.PlaneGeometry(0.348, 0.112), new THREE.MeshStandardMaterial({ map: T.keycaps(), roughness: 0.6 }));
+  kbTop.rotation.x = -Math.PI / 2;
+  kbTop.position.y = 0.0162;
+  keyboard.add(kbBody, kbTop);
+  shadowy(keyboard);
+  // Its manual, never far from the desk.
+  const binder = new THREE.Group();
+  binder.position.set(0.12, 0, -0.34);
+  binder.rotation.y = -0.22;
+  scene.add(binder);
+  const vinyl = new THREE.MeshPhysicalMaterial({ color: 0x24365c, roughness: 0.45, clearcoat: 0.35 });
+  const bBody = new THREE.Mesh(new RoundedBoxGeometry(0.235, 0.046, 0.305, 2, 0.008), vinyl);
+  bBody.position.y = 0.023;
+  const bCover = new THREE.Mesh(new THREE.PlaneGeometry(0.226, 0.296), new THREE.MeshStandardMaterial({ map: T.binderCover(), roughness: 0.5 }));
+  bCover.rotation.x = -Math.PI / 2;
+  bCover.position.y = 0.0462;
+  binder.add(bBody, bCover);
+  shadowy(binder);
 
   /* ── The bell ─────────────────────────────────────────────── */
   const bell = new THREE.Group();
@@ -720,6 +799,8 @@ export async function createDeskScene(o: DeskSceneOptions): Promise<DeskScene> {
     src: THREE.Object3D;
     size: [number, number];
     shot: string;
+    /** A source that is an image (the old PMS's screen): each point starts as its own pixel. */
+    srcTex?: THREE.Texture;
     /** 1: it starts as ink on paper (it covers); 0: it starts as light. */
     cover: number;
     curl: number;
@@ -730,15 +811,16 @@ export async function createDeskScene(o: DeskSceneOptions): Promise<DeskScene> {
   };
   const MORPHS: Morph[] = [
     {
-      beat: BEATS.register,
-      src: pageR,
-      size: [0.305, 0.415],
+      beat: BEATS.pms,
+      src: pmsScreen,
+      size: [0.384, 0.288],
       shot: "dashboard",
+      srcTex: pmsTex,
       cover: 1,
-      curl: 1,
+      curl: 0,
       tint: INK,
-      erase: pageErase,
-      make: () => pair(sampleUV(regTex.right.image, N, inkTest, 2, 384), gridUV(N, 1.6)),
+      erase: pmsErase,
+      make: () => pair(sampleUV(pmsTex.image, N, uiTest, 2, 384), gridUV(N, 1.6)),
       spec: null,
     },
     {
@@ -948,7 +1030,7 @@ export async function createDeskScene(o: DeskSceneOptions): Promise<DeskScene> {
     return finSpec.spec;
   }
 
-  type Look = { cover: number; curl: number; tint: THREE.Color; lift: number; spread: number; frac: number; start: number; mid: number; land: number; litAt: number; rest: number; landGlow: number };
+  type Look = { cover: number; curl: number; tint: THREE.Color; lift: number; spread: number; frac: number; start: number; mid: number; land: number; litAt: number; rest: number; landGlow: number; srcTex?: THREE.Texture };
   const INKY = { cover: 1, litAt: 0.18, start: 0.12, mid: 0.4, land: 0.75, rest: 1.25, landGlow: 0.2 }; // writing: lifts off dark, kindles in the air
   const LIGHT = { cover: 0, litAt: 0, start: 0.1, mid: 0.35, land: 0.75, rest: 1.25, landGlow: 0.2 }; // already light as it leaves
   /** Point the light at a beat: from a source plane to a target plane, at a progress. */
@@ -975,6 +1057,8 @@ export async function createDeskScene(o: DeskSceneOptions): Promise<DeskScene> {
     u.uLitAt.value = look.litAt;
     u.uRest.value = look.rest;
     u.uLandGlow.value = look.landGlow;
+    u.uSrcTex.value = look.srcTex ?? null;
+    u.uHasSrcTex.value = look.srcTex ? 1 : 0;
     ink.points.visible = prog > 0 && opacity > 0.001;
   }
 
@@ -1086,7 +1170,7 @@ export async function createDeskScene(o: DeskSceneOptions): Promise<DeskScene> {
     // The camera: the opening shot, the scroll's shot, a breath while the title is up.
     const ot = openT(now);
     if (opening && openAt !== null && ot < 1) busy = true;
-    let shot = shotAt(p);
+    let shot = shotAt(p, portrait());
     if (ot < 1) shot = curveShot(OPEN_FROM, OPEN_VIA, shot, easeIO(ot));
     if (!openedSent && opening && ot >= 0.72) {
       openedSent = true;
@@ -1098,6 +1182,11 @@ export async function createDeskScene(o: DeskSceneOptions): Promise<DeskScene> {
       shake.y += Math.sin(secs * 0.23 + 1) * 0.004 * breath;
     }
     aim(shot);
+
+    // The old PMS: lit until its content lifts off, then dark, its LED on standby.
+    const pmsGone = clamp(morphAt(p, BEATS.pms).prog * 1.6);
+    monitorLight.intensity = 0.32 * (1 - pmsGone) * (0.4 + 0.6 * Math.min(1, ll + 0.3));
+    ledMat.color.copy(LED_ON).lerp(LED_STANDBY, pmsGone);
 
     // The phone wakes as the bell's light lands on it.
     const B = BEATS.bell;
@@ -1118,7 +1207,15 @@ export async function createDeskScene(o: DeskSceneOptions): Promise<DeskScene> {
       const [sw, sh] = present(1.6, preP, preQ);
       mB.compose(preP, preQ, one);
       if (m.out < 1 && m.prog > 0) {
-        drive(specOf(M), M.src.matrixWorld, M.size, mB, [sw, sh], tex, m.prog, 1 - m.out, { ...(M.cover ? INKY : LIGHT), curl: M.curl, tint: M.tint, lift: 0.06, spread: 0.1, frac: 1 });
+        drive(specOf(M), M.src.matrixWorld, M.size, mB, [sw, sh], tex, m.prog, 1 - m.out, {
+          ...(M.cover ? INKY : LIGHT),
+          curl: M.curl,
+          tint: M.tint,
+          srcTex: M.srcTex,
+          lift: M.srcTex ? 0.09 : 0.06,
+          spread: M.srcTex ? 0.16 : 0.1,
+          frac: 1,
+        });
         if (m.prog < 1) busy = true;
       }
       if (tex && m.screen > 0 && m.exit < 1) {
@@ -1406,7 +1503,7 @@ export async function createDeskScene(o: DeskSceneOptions): Promise<DeskScene> {
       }
       Object.values(shots).forEach((t) => t.dispose());
       fobTex.forEach((t) => t.dispose());
-      [regTex.blank, chitBlank, formBlank, wordTex, dustTex].forEach((t) => t.dispose());
+      [pmsOff, chitBlank, formBlank, wordTex, dustTex].forEach((t) => t.dispose());
       ink.dispose();
       wire.dispose();
       black.dispose();

@@ -34,7 +34,15 @@ import { BEATS, CAPTIONS, CUES, type Caption } from "./story";
    turns them on. Nothing re-renders on scroll.
    ───────────────────────────────────────────────────────────── */
 
-const SYSTEMS = ["PMS", "Mobile app", "WhatsApp", "Inventory", "AI"];
+/* The whole system, as the owner lists it. WhatsApp guest messaging is
+   being built and AI is not wired yet, so both say "next". */
+const SYSTEMS: { name: string; next?: boolean }[] = [
+  { name: "PMS" },
+  { name: "Mobile app" },
+  { name: "WhatsApp", next: true },
+  { name: "Inventory" },
+  { name: "AI", next: true },
+];
 
 function useWindow(p: MotionValue<number>, a: number, b: number, fade = 0.012) {
   return useTransform(p, [a, a + fade, b - fade, b], [0, 1, 1, 0]);
@@ -63,7 +71,7 @@ function Fallback() {
   return (
     <Plate id="desk" tone="night" className="overflow-hidden">
       <PlateInner>
-        <span className="dk-chip">Hospitality PMS · Pre-launch</span>
+        <span className="dk-chip">Hotel operating system · Pre-launch</span>
         <h1 className="dk-name mt-6">
           <i aria-hidden />
           Clavis
@@ -239,7 +247,7 @@ export function DeskStage() {
           <div ref={hostRef} aria-hidden className={`dk-canvas ${mode === "live" ? "is-on" : ""}`} />
 
           <motion.div className="dk-hero" style={{ opacity: heroO, y: heroY }}>
-            <span className="dk-chip">Hospitality PMS · Pre-launch</span>
+            <span className="dk-chip">Hotel operating system · Pre-launch</span>
             <h1 className="dk-name">
               <i aria-hidden />
               Clavis
@@ -264,16 +272,20 @@ export function DeskStage() {
           </div>
 
           <motion.div className="dk-close" style={{ opacity: closeO, y: closeY }}>
-            <h2 className="dk-title">One system. The whole hotel.</h2>
+            <h2 className="dk-title">Not another tool.</h2>
+            <p className="dk-sub">One system for the whole hotel.</p>
             <ul className="dk-systems m-0 list-none p-0">
               {SYSTEMS.map((s) => (
-                <li key={s}>{s}</li>
+                <li key={s.name}>
+                  {s.name}
+                  {s.next && <em> · next</em>}
+                </li>
               ))}
             </ul>
           </motion.div>
 
           <div aria-hidden className="dk-note mono-label">
-            Illustrative desk · screens from the Clavis app
+            Illustrative desk and old PMS · Clavis screens from the app
           </div>
         </div>
       </div>
@@ -283,7 +295,10 @@ export function DeskStage() {
             {c.old} {c.title} {c.sub}
           </li>
         ))}
-        <li>One system. The whole hotel: {SYSTEMS.join(", ")}.</li>
+        <li>
+          Not another tool. One system for the whole hotel:{" "}
+          {SYSTEMS.map((s) => (s.next ? `${s.name} (next)` : s.name)).join(", ")}.
+        </li>
       </ol>
     </Plate>
   );

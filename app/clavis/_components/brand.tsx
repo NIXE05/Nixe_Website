@@ -4,8 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
  * Clavis brand amber, as the product's own UI uses it: inside the drawn
  * mockups it is the colour that marks AI output, so the mockups keep this
  * literal. On the page itself the same amber arrives through the theme:
- * `--th-accent` for the rare accent (the wordmark's dot, the status chip, the
- * one highlight on 01), and `--schem` for the drawing, which on /clavis is
+ * `--th-accent` for the rare accent (the wordmark's dot and the status chip), and `--schem` for the drawing, which on /clavis is
  * amber too (app/globals.css, "Product themes"). Never a button, never body
  * copy.
  */

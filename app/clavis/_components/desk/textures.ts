@@ -518,3 +518,302 @@ export function wordmark(font: string): THREE.CanvasTexture {
   g.fillText("Clavis", 400, 440);
   return tex(c);
 }
+
+/* ── The hotel's old PMS ──────────────────────────────────────
+   The software Clavis replaces, as a night clerk sees it at 01:12: a grey
+   window of menus, a room rack in status codes, an arrivals grid, and an
+   error in a code nobody can read. Generic and invented ("Front Office
+   7.2"): it imitates no real product, and the page names none. */
+
+const UI = 'Tahoma, Verdana, "Segoe UI", sans-serif';
+const MONO = '"Courier New", Courier, monospace';
+
+/** A Windows-classic raised (or sunken) bevel. */
+function bevel(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, sunken = false, face = "#d4d0c8") {
+  g.fillStyle = face;
+  g.fillRect(x, y, w, h);
+  g.fillStyle = sunken ? "#808080" : "#ffffff";
+  g.fillRect(x, y, w, 1);
+  g.fillRect(x, y, 1, h);
+  g.fillStyle = sunken ? "#ffffff" : "#404040";
+  g.fillRect(x, y + h - 1, w, 1);
+  g.fillRect(x + w - 1, y, 1, h);
+}
+
+function titleBar(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, text: string, size: number) {
+  const tb = g.createLinearGradient(x, 0, x + w, 0);
+  tb.addColorStop(0, "#0a246a");
+  tb.addColorStop(1, "#a6caf0");
+  g.fillStyle = tb;
+  g.fillRect(x, y, w, h);
+  g.fillStyle = "#ffffff";
+  g.font = `bold ${size}px ${UI}`;
+  g.fillText(text, x + 8, y + h * 0.7);
+  ["_", "□", "×"].forEach((ch, i) => {
+    const bx = x + w - (3 - i) * (h - 4) - 4;
+    bevel(g, bx, y + 3, h - 6, h - 6);
+    g.fillStyle = "#000000";
+    g.font = `bold ${Math.round(size * 0.85)}px ${UI}`;
+    g.fillText(ch, bx + (h - 6) * 0.3, y + h * 0.7);
+  });
+}
+
+export function legacyPms(occupied: Set<string>): THREE.CanvasTexture {
+  const W = 1024;
+  const H = 768;
+  const [c, g] = canvas(W, H);
+  g.fillStyle = "#d4d0c8";
+  g.fillRect(0, 0, W, H);
+  titleBar(g, 0, 0, W, 30, "Front Office 7.2 - [Room Rack] - GRAND MARINA", 15);
+
+  // Menus, every one of them.
+  g.fillStyle = "#000000";
+  g.font = `13px ${UI}`;
+  let x = 8;
+  for (const m of ["File", "Reservation", "Front Office", "Cashiering", "Housekeeping", "Night Audit", "Reports", "Utilities", "Window", "Help"]) {
+    g.fillText(m, x, 48);
+    g.fillRect(x, 50, g.measureText(m[0]).width, 1); // the accelerator underline
+    x += g.measureText(m).width + 17;
+  }
+  g.fillStyle = "#808080";
+  g.fillRect(0, 56, W, 1);
+  // A toolbar of small grey buttons, each with a cryptic glyph.
+  const glyphs = ["#1d4ed8", "#15803d", "#b91c1c", "#a16207", "#6d28d9", "#0e7490", "#374151", "#9a3412"];
+  for (let i = 0; i < 22; i++) {
+    const bx = 6 + i * 31 + (i > 7 ? 10 : 0) + (i > 15 ? 10 : 0);
+    bevel(g, bx, 60, 27, 27);
+    g.fillStyle = glyphs[i % glyphs.length];
+    if (i % 3 === 0) g.fillRect(bx + 7, bx % 2 ? 66 : 68, 13, 13);
+    else if (i % 3 === 1) {
+      g.beginPath();
+      g.arc(bx + 13.5, 73.5, 7, 0, Math.PI * 2);
+      g.fill();
+    } else for (let k = 0; k < 4; k++) g.fillRect(bx + 6, 66 + k * 4, 15, 2);
+  }
+  g.fillStyle = "#808080";
+  g.fillRect(0, 91, W, 1);
+
+  // Who, when, where.
+  bevel(g, 6, 96, W - 12, 24, true, "#ece9d8");
+  g.fillStyle = "#000000";
+  g.font = `12px ${MONO}`;
+  g.fillText("Bus.Date: 18/10/2026   Shift: NIGHT   User: NA01   Term: FO-02   Prop: GM01   Mode: [EDIT]", 14, 112);
+
+  // The room rack: rooms as codes.
+  g.font = `bold 13px ${UI}`;
+  g.fillText("Room Rack", 12, 140);
+  const code: Record<string, [string, string]> = {
+    VC: ["#90ee90", "VC"],
+    VD: ["#ffff80", "VD"],
+    OC: ["#87cefa", "OC"],
+    OD: ["#ffa07a", "OD"],
+    OOO: ["#c0c0c0", "OOO"],
+  };
+  const dirty = new Set(["102", "206", "307", "104", "205"]);
+  for (let f = 0; f < 3; f++) {
+    for (let i = 0; i < 8; i++) {
+      const n = `${3 - f}0${i + 1}`;
+      const k = n === "302" ? "OOO" : occupied.has(n) ? (dirty.has(n) ? "OD" : "OC") : dirty.has(n) ? "VD" : "VC";
+      const cx = 10 + i * 126;
+      const cy = 150 + f * 50;
+      bevel(g, cx, cy, 120, 44, true, code[k][0]);
+      g.fillStyle = "#000000";
+      g.font = `bold 15px ${MONO}`;
+      g.fillText(n, cx + 8, cy + 19);
+      g.font = `13px ${MONO}`;
+      g.fillText(code[k][1], cx + 8, cy + 36);
+      g.fillText(k === "OOO" ? "MNT" : occupied.has(n) ? "DLX/CP" : "STD/EP", cx + 52, cy + 36);
+    }
+  }
+  g.font = `11px ${MONO}`;
+  g.fillStyle = "#000000";
+  g.fillText("VC=Vac Clean  VD=Vac Dirty  OC=Occ Clean  OD=Occ Dirty  OOO=Out of Order  DND  SO  LCO  HU", 12, 316);
+
+  // Today's arrivals, as a grid.
+  g.font = `bold 13px ${UI}`;
+  g.fillText("Arrivals 19/10 (5)", 12, 344);
+  const cols: [string, number][] = [
+    ["Resv#", 0],
+    ["Guest Name", 80],
+    ["Rm", 300],
+    ["Arr", 350],
+    ["Dep", 430],
+    ["Rate", 510],
+    ["Pln", 580],
+    ["Src", 630],
+    ["Sts", 690],
+    ["Bal", 750],
+    ["Remarks", 830],
+  ];
+  bevel(g, 10, 352, W - 20, 22);
+  g.font = `bold 12px ${UI}`;
+  cols.forEach(([t, cx]) => g.fillText(t, 18 + cx, 367));
+  const rows = [
+    ["10482", "ERIKSSON/A MRS", "304", "19/10", "21/10", "3700", "CP", "WLK", "DUE", "0.00", "PPT COPY PEND"],
+    ["10483", "SHARMA/R MR", "105", "19/10", "20/10", "2800", "EP", "PHN", "DUE", "2800.00", "ERLY CI"],
+    ["10484", "TECHCORP/GRP", "208", "19/10", "22/10", "4200", "CP", "CRP", "DUE", "0.00", "GSTIN?"],
+    ["10485", "MENON/K MR", "306", "19/10", "20/10", "2500", "EP", "OTA", "DUE", "2500.00", ""],
+    ["10486", "DSOUZA/L MS", "102", "19/10", "23/10", "3100", "MAP", "WLK", "DUE", "1000.00", "CHQ"],
+  ];
+  g.font = `12px ${MONO}`;
+  rows.forEach((r, i) => {
+    const ry = 374 + i * 22;
+    g.fillStyle = i === 0 ? "#0a246a" : i % 2 ? "#f0f0f0" : "#ffffff";
+    g.fillRect(10, ry, W - 20, 22);
+    g.fillStyle = i === 0 ? "#ffffff" : "#000000";
+    r.forEach((cell, k) => g.fillText(cell, 18 + cols[k][1], ry + 16));
+  });
+
+  // In-house list, cut off by the window's edge.
+  g.fillStyle = "#000000";
+  g.font = `bold 13px ${UI}`;
+  g.fillText("In-House (7)   Due Out (3)   No-Show (1)   Waitlist (0)", 12, 512);
+  for (let i = 0; i < 9; i++) {
+    g.fillStyle = i % 2 ? "#f0f0f0" : "#ffffff";
+    g.fillRect(10, 520 + i * 21, W - 20, 21);
+    g.fillStyle = "#555555";
+    g.font = `12px ${MONO}`;
+    g.fillText(`${["101", "104", "203", "205", "208", "303", "306", "207", "301"][i]}   ${"####/#  ".repeat(3)}${(1800 + i * 370).toFixed(2)}   ${["C/O 20/10", "C/O 19/10", "C/O 21/10"][i % 3]}`, 18, 535 + i * 21);
+  }
+
+  // The error, in a dialog that won't go away.
+  const dx = 262;
+  const dy = 262;
+  const dw = 500;
+  const dh = 176;
+  g.fillStyle = "rgba(0,0,0,0.35)";
+  g.fillRect(dx + 6, dy + 6, dw, dh);
+  bevel(g, dx, dy, dw, dh);
+  titleBar(g, dx + 3, dy + 3, dw - 6, 26, "Front Office", 13);
+  g.fillStyle = "#cc0000";
+  g.beginPath();
+  g.arc(dx + 46, dy + 82, 22, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = "#ffffff";
+  g.lineWidth = 5;
+  g.beginPath();
+  g.moveTo(dx + 36, dy + 72);
+  g.lineTo(dx + 56, dy + 92);
+  g.moveTo(dx + 56, dy + 72);
+  g.lineTo(dx + 36, dy + 92);
+  g.stroke();
+  g.fillStyle = "#000000";
+  g.font = `bold 15px ${UI}`;
+  g.fillText("Error 4021: FOLIO_BALANCE_NON_ZERO", dx + 84, dy + 70);
+  g.font = `14px ${UI}`;
+  g.fillText("Operation cannot be completed (FO-CHK-OUT-07).", dx + 84, dy + 94);
+  g.fillText("Contact your system administrator.", dx + 84, dy + 116);
+  bevel(g, dx + dw / 2 - 45, dy + dh - 42, 90, 28);
+  g.strokeStyle = "#000000";
+  g.lineWidth = 1;
+  g.strokeRect(dx + dw / 2 - 41.5, dy + dh - 38.5, 83, 21);
+  g.font = `14px ${UI}`;
+  g.fillText("OK", dx + dw / 2 - 10, dy + dh - 23);
+
+  // Function keys, all of them meaning something.
+  bevel(g, 0, H - 30, W, 30);
+  g.font = `12px ${UI}`;
+  let fx = 6;
+  for (const k of ["F1 Help", "F2 Find", "F3 Post", "F4 Move", "F5 Refresh", "F6 Rate", "F7 Msg", "F8 Folio", "F9 Audit", "Esc Exit"]) {
+    const w = g.measureText(k).width + 14;
+    bevel(g, fx, H - 26, w, 22, true);
+    g.fillStyle = "#000000";
+    g.fillText(k, fx + 7, H - 10);
+    fx += w + 4;
+  }
+  bevel(g, W - 150, H - 26, 144, 22, true);
+  g.fillStyle = "#000000";
+  g.fillText("CAPS  NUM  01:12", W - 142, H - 10);
+  return tex(c);
+}
+
+/** The old PMS's screen once its content has lifted off: off, with the glass's faint reflection. */
+export function screenOff(): THREE.CanvasTexture {
+  const [c, g] = canvas(512, 384);
+  const gr = g.createLinearGradient(0, 0, 512, 384);
+  gr.addColorStop(0, "#14161b");
+  gr.addColorStop(0.45, "#0a0b0e");
+  gr.addColorStop(1, "#060709");
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 512, 384);
+  g.fillStyle = "rgba(255,255,255,0.025)";
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.lineTo(300, 0);
+  g.lineTo(140, 384);
+  g.lineTo(0, 384);
+  g.fill();
+  return tex(c);
+}
+
+/** The terminal's keyboard, seen from above: worn keys, and a red dot on F9. */
+export function keycaps(): THREE.CanvasTexture {
+  const [c, g] = canvas(1024, 330);
+  g.fillStyle = "#1f2125";
+  g.fillRect(0, 0, 1024, 330);
+  const key = (x: number, y: number, w: number, h: number, label: string) => {
+    g.fillStyle = "#33363c";
+    g.beginPath();
+    g.roundRect(x, y, w, h, 6);
+    g.fill();
+    g.fillStyle = "#43474e";
+    g.beginPath();
+    g.roundRect(x + 3, y + 3, w - 6, h - 10, 5);
+    g.fill();
+    g.fillStyle = "rgba(230,232,236,0.75)";
+    g.font = `600 13px ${UI}`;
+    g.fillText(label, x + 9, y + 21);
+  };
+  const fn = ["Esc", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12"];
+  fn.forEach((k, i) => key(14 + i * 62 + (i > 0 ? 18 : 0), 12, 54, 40, k));
+  // A red sticker on F9: the night audit key.
+  g.fillStyle = "#d62828";
+  g.beginPath();
+  g.arc(14 + 9 * 62 + 18 + 42, 24, 7, 0, Math.PI * 2);
+  g.fill();
+  const rows = ["`1234567890-=", "QWERTYUIOP[]", "ASDFGHJKL;'", "ZXCVBNM,./"];
+  rows.forEach((r, ri) => {
+    const off = [14, 44, 60, 84][ri];
+    r.split("").forEach((ch, i) => key(off + i * 62, 66 + ri * 58, 54, 52, ch));
+  });
+  key(250, 66 + 4 * 58, 420, 46, "");
+  // The numeric pad's corner, where the night audit lives.
+  ["789", "456", "123", "0.↵"].forEach((r, i) => r.split("").forEach((ch, j) => key(840 + j * 58, 66 + i * 58, 52, 52, ch)));
+  return tex(c);
+}
+
+/** The PMS manual: a navy ring binder with a typed label. */
+export function binderCover(): THREE.CanvasTexture {
+  const [c, g] = canvas(512, 660);
+  g.fillStyle = "#24365c";
+  g.fillRect(0, 0, 512, 660);
+  grain(g, 512, 660, 10, 61);
+  g.fillStyle = "#f4f1e8";
+  g.fillRect(96, 150, 320, 250);
+  g.strokeStyle = "rgba(0,0,0,0.25)";
+  g.strokeRect(96.5, 150.5, 319, 249);
+  g.fillStyle = "#1b1b1b";
+  g.font = `bold 34px ${UI}`;
+  g.fillText("FRONT OFFICE 7.2", 118, 210);
+  g.font = `22px ${UI}`;
+  g.fillText("User Manual  ·  Vol. 2", 118, 250);
+  g.font = `17px ${UI}`;
+  g.fillText("Cashiering, Posting & Night Audit", 118, 290);
+  g.fillText("Rev. 14  ·  612 pages", 118, 320);
+  g.fillStyle = "#b3261e";
+  g.font = `bold 15px ${UI}`;
+  g.fillText("DO NOT REMOVE FROM DESK", 118, 372);
+  return tex(c);
+}
+
+/** A sticky note in the receptionist's hand. */
+export function sticky(font: string, lines: string[], seed: number): THREE.CanvasTexture {
+  const [c, g] = canvas(256, 256);
+  g.fillStyle = "#f7e27a";
+  g.fillRect(0, 0, 256, 256);
+  grain(g, 256, 256, 12, seed);
+  g.fillStyle = "rgba(120,90,10,0.12)";
+  g.fillRect(0, 0, 256, 34);
+  lines.forEach((l, i) => hand(g, font, i ? 38 : 42, l, 18, 92 + i * 56, i === lines.length - 1 && l.endsWith("!") ? RED : INK, Math.sin(seed + i) * 0.03));
+  return tex(c);
+}

@@ -10,11 +10,11 @@ const hand = Caveat({ subsets: ["latin"], weight: ["500", "700"], variable: "--f
 export const metadata: Metadata = {
   title: "Clavis · The Key to running it all, Intelligently",
   description:
-    "Clavis is an AI-native hotel operating system. It runs reservations, billing, housekeeping and guest messaging, and only interrupts you when a decision needs a human. By NIXE.",
+    "Clavis is the hotel operating system: one system for the front desk, housekeeping on their phones, room service on the folio, GST and Form C built in, and a night audit that runs itself. Hosted for you, live in days. By NIXE.",
   openGraph: {
     title: "Clavis · The Key to running it all, Intelligently",
     description:
-      "AI-native hotel PMS: reservations, channel manager, WhatsApp guest comms, GST-ready billing, housekeeping and multi-property intelligence in one platform.",
+      "The hotel operating system: one system for the desk, housekeeping, the kitchen and the accounts, built to need no manual. Pre-launch, by NIXE.",
     url: "https://nixe.in/clavis",
     siteName: "Clavis · NIXE",
     locale: "en_IN",
@@ -22,14 +22,14 @@ export const metadata: Metadata = {
     images: [
       {
         url: "/apps/clavis/wordmark-hd.png",
-        alt: "Clavis, an AI-native hotel operating system by NIXE",
+        alt: "Clavis, a hotel operating system by NIXE",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Clavis · The Key to running it all, Intelligently",
-    description: "An AI-native hotel operating system. By NIXE.",
+    description: "The hotel operating system. By NIXE.",
     images: ["/apps/clavis/wordmark-hd.png"],
   },
 };

@@ -4,19 +4,24 @@
  * (DeskStage.tsx), so the camera, the objects, the captions and the sounds
  * never disagree.
  *
- * Every beat is an old front-desk habit and the Clavis screen that replaces
- * it, using facts the page states elsewhere: the dashboard, the housekeeping
- * board, WhatsApp requests becoming tickets, room-service orders on the folio,
- * the ID scan that fills Form C, and the night audit at 01:01 (the time the
- * app's own dashboard reports for its run). The hotel and its guests are
- * illustrative.
+ * The hotel already has a PMS: Clavis's competition is the software on the
+ * desk, not paper (the owner's call, 2026-10-19). So the story opens on the
+ * old PMS terminal, and every beat after it is something that software still
+ * leaves the team doing by hand, then the Clavis screen that does it: the
+ * dashboard, the housekeeping board, requests routed to the right team,
+ * room-service orders on the folio, the ID scan that fills Form C, and the
+ * night audit at 01:01 (the time the app's own dashboard reports for its run).
+ *
+ * The page names no competitor, and claims only what the app does today.
+ * WhatsApp guest messaging is being built and is called "next". The hotel,
+ * its guests and the old PMS ("Front Office 7.2") are illustrative.
  */
 
 export type Range = readonly [number, number];
 
 export const BEATS = {
   hero: [0, 0.06],
-  register: [0.06, 0.19],
+  pms: [0.06, 0.19],
   keys: [0.19, 0.31],
   bell: [0.31, 0.43],
   spike: [0.43, 0.55],
@@ -55,40 +60,40 @@ export type Caption = { beat: BeatKey; old: string; title: string; sub: string }
 
 export const CAPTIONS: Caption[] = [
   {
-    beat: "register",
-    old: "The guest register: everyone's handwriting, nobody's totals.",
+    beat: "pms",
+    old: "Your PMS: a decade of menus, and a binder to learn them.",
     title: "The whole day. One glance.",
-    sub: "Bookings, arrivals, departures and rooms to clean, on one live dashboard.",
+    sub: "Bookings, arrivals, departures and rooms to clean on one live floor map, in plain English. Built to need no manual.",
   },
   {
     beat: "keys",
-    old: "Keys on hooks. A missing key means occupied. Probably.",
+    old: "Housekeeping phones the desk. The desk updates the PMS. Eventually.",
     title: "Every room, live.",
-    sub: "Dirty, cleaning, ready: one board the whole team works from.",
+    sub: "Housekeeping marks rooms dirty, cleaning and ready from their phones. The desk sees it as it happens.",
   },
   {
     beat: "bell",
-    old: "Ring for service. Then wait.",
-    title: "Ring once. Answered on WhatsApp.",
-    sub: "Questions answered on the spot. Requests become tickets for the right team.",
+    old: "Guests message the manager's own WhatsApp. At 2 a.m.",
+    title: "Every request, to the right team.",
+    sub: "Logged once and routed to housekeeping, maintenance or the kitchen. Next: guests ask on WhatsApp and get an answer on the spot.",
   },
   {
     beat: "spike",
-    old: "Kitchen chits on a spike, carried to the desk.",
+    old: "Kitchen chits, walked to the desk and keyed in again.",
     title: "Orders land on the folio.",
-    sub: "Room service reaches the kitchen with the room number on it, and the bill.",
+    sub: "Room service reaches the kitchen screen with the room number on it, and goes straight onto the guest's bill.",
   },
   {
     beat: "copy",
-    old: "Photocopy the passport. Fill Form C by hand. Tonight.",
+    old: "The PMS has a guest form. Someone still types the passport in. Then Form C.",
     title: "One scan. Form C done.",
-    sub: "The guest's ID fills the check-in form, and Form C with it.",
+    sub: "The guest's ID fills the check-in, and the Form C record with it.",
   },
   {
     beat: "audit",
-    old: "01:00. Someone stays up to close the day.",
+    old: "01:00. Someone stays up to run the night audit.",
     title: "The night closes itself.",
-    sub: "Night audit at 01:01: folios posted, the morning's numbers ready.",
+    sub: "Night audit at 01:01: the room charges posted, the day closed, the morning's numbers ready.",
   },
 ];
 
@@ -96,7 +101,7 @@ export type CueName = "paper" | "keys" | "ding" | "scan" | "tick" | "stamp" | "r
 
 /** Moments that make a sound (and, for some, a timed animation), crossed as the scroll moves forward. */
 export const CUES: { at: number; cue: CueName; act?: "ring" | "sway" | "slam" }[] = [
-  { at: BEATS.register[0] + 0.026, cue: "rise" },
+  { at: BEATS.pms[0] + 0.026, cue: "rise" },
   { at: BEATS.keys[0] + 0.012, cue: "keys", act: "sway" },
   { at: BEATS.bell[0] + 0.016, cue: "ding", act: "ring" },
   { at: BEATS.spike[0] + 0.026, cue: "rise" },

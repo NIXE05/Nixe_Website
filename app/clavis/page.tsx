@@ -8,7 +8,7 @@ import { MotionPrefs } from "./_components/MotionPrefs";
 import { DeskStage } from "./_components/desk/DeskStage";
 import { ClavisIntro } from "./_components/intro/ClavisIntro";
 import { GATE_SCRIPT } from "./_components/intro/gate";
-import { ClavisEarlyAccess, ClavisFewerMistakes, ClavisProductRow, ClavisWhyNow } from "./_components/Plates";
+import { ClavisEarlyAccess, ClavisFewerMistakes, ClavisProductRow, ClavisVersus } from "./_components/Plates";
 import { ClavisTry } from "./_components/Try";
 
 /* ─────────────────────────────────────────────────────────────
@@ -30,7 +30,7 @@ import { ClavisTry } from "./_components/Try";
             CLOSED; morning, and the night's light writes the
             wordmark (_components/desk/)
      01     paper   try it: four live demos (Try.tsx)
-     02     bone    why now: costs keep climbing
+     02     bone    why switch: the usual PMS against Clavis, row by row
      03     paper   fewer mistakes, by design
      04     INK     early access
      row    INK     product row, then the site footer (sheet 06)
@@ -54,7 +54,7 @@ export default function ClavisPage() {
       <main className="relative">
         <DeskStage />
         <ClavisTry />
-        <ClavisWhyNow />
+        <ClavisVersus />
         <ClavisFewerMistakes />
         <ClavisEarlyAccess />
       </main>
