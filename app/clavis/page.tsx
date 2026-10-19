@@ -3,41 +3,32 @@ import type { Viewport } from "next";
 import { Footer } from "@/components/Footer";
 import { SmoothScroll } from "@/components/SmoothScroll";
 
-import { ClavisHero } from "./_components/ClavisHero";
 import { ClavisNav } from "./_components/ClavisNav";
 import { MotionPrefs } from "./_components/MotionPrefs";
-import { NightShift } from "./_components/nightshift/NightShift";
-import { ClavisEarlyAccess, ClavisProductRow, ClavisWhyNow } from "./_components/Plates";
-import { ClavisDashboard, ClavisFewerMistakes, ClavisIdScan, ClavisRoomQR, ClavisWhatsApp } from "./_components/Spreads";
+import { ClavisFilm } from "./_components/Film";
+import { HotelStage } from "./_components/hotel/HotelStage";
+import { ClavisEarlyAccess, ClavisFewerMistakes, ClavisProductRow, ClavisWhyNow } from "./_components/Plates";
+import { ClavisTry } from "./_components/Try";
 
 /* ─────────────────────────────────────────────────────────────
    Clavis, the AI-native hotel operating system. PRE-LAUNCH: every
    status line on this page is deliberate.
 
-   The page reads as an ad (the owner's brief, 2026-10-19): the
-   claim, the cost, the mistakes it removes, then four features
-   shown working with screens from the real app, and the Night
-   Shift as the finale. "Own night + own ink": Clavis's theme
+   An ad, Apple-style (the owner's brief, 2026-10-19): three set
+   pieces, then short reading plates. Clavis's theme throughout
    (slate nights, ivory paper, amber drawing; app/globals.css,
-   "Product themes"), and Horizons wherever a night meets a day.
+   "Product themes"), and Horizons where a night meets a day.
 
-     hero   NIGHT   the claim: one system for the whole hotel
-     01     paper   costs keep climbing; automation where needed
-     02     bone    fewer mistakes, by design (struck habits, inked fixes)
-     03     NIGHT   WhatsApp: a drawn chat in front of the real
-                    housekeeping board
-     04     paper   room QR: a drawn card and phone, the real F&B orders
-     05     bone    the dashboard: a frozen spreadsheet wiped away by
-                    the scroll to reveal the real dashboard
-     06     NIGHT   ID scan: a specimen passport read into the
-                    check-in form and Form C
-     07     NIGHT   the night shift (the pinned set piece;
-                    _components/nightshift/)
-     08     INK     early access
-     row    INK     product row, then the site footer (sheet 09)
-
-   Amber is Clavis's drawing colour on this page (lines, the lens,
-   X-ray, guides, dimensions) and its product accent, spent sparingly.
+     hotel  NIGHT   the opening: "Clavis." huge, then a 3D hotel drafts
+                    itself in amber, inks in, and lives one day (Room
+                    304's) to the 01:01 night audit (_components/hotel/)
+     film   NIGHT   the product: one laptop pinned, the real app's
+                    screens playing on it, a phone for WhatsApp (Film.tsx)
+     01     paper   try it: four live demos (Try.tsx)
+     02     bone    why now: costs keep climbing
+     03     paper   fewer mistakes, by design
+     04     INK     early access
+     row    INK     product row, then the site footer (sheet 06)
    ───────────────────────────────────────────────────────────── */
 
 /** This page opens on Clavis's night (--th-night, app/globals.css), so the
@@ -50,18 +41,15 @@ export default function ClavisPage() {
       <SmoothScroll />
       <ClavisNav />
       <main className="relative">
-        <ClavisHero />
+        <HotelStage />
+        <ClavisFilm />
+        <ClavisTry />
         <ClavisWhyNow />
         <ClavisFewerMistakes />
-        <ClavisWhatsApp />
-        <ClavisRoomQR />
-        <ClavisDashboard />
-        <ClavisIdScan />
-        <NightShift />
         <ClavisEarlyAccess />
       </main>
       <ClavisProductRow />
-      <Footer sheet="09 / 09" />
+      <Footer sheet="06 / 06" />
     </MotionPrefs>
   );
 }

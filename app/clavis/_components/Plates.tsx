@@ -10,10 +10,11 @@ import { Plate, PlateInner, SectionHead } from "@/components/Plate";
 
 import { ClavisWordmark } from "./brand";
 import { Horizon, HZ_PAD } from "./Horizon";
-import { CONTACT_EMAIL, EARLY_ACCESS_BODY, WHY_NOW_LEDE } from "./content";
+import { CONTACT_EMAIL, EARLY_ACCESS_BODY, MISTAKES, MISTAKES_KICKER, WHY_NOW_LEDE } from "./content";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const JAKARTA = "var(--font-jakarta), system-ui, sans-serif";
+
 
 function Rise({
   children,
@@ -62,12 +63,10 @@ function Marked({ children }: { children: ReactNode }) {
 
 export function ClavisWhyNow() {
   return (
-    <Plate id="why-now" tone="paper" index="01" style={{ paddingTop: HZ_PAD }}>
-      {/* The working day after the hero's night. */}
-      <Horizon edge="top" light="dawn" from="hero" />
+    <Plate id="why-now" tone="bone" index="02">
       <PlateInner>
         <SectionHead
-          index="01"
+          index="02"
           label="Why now"
           headline={["Costs keep climbing.", "Payroll doesn't have to."]}
           className="mb-14 md:mb-20"
@@ -103,15 +102,87 @@ export function ClavisWhyNow() {
   );
 }
 
-/* ─── 08 · Early access (ink) ─────────────────────────────────────────── */
+/* ─── 03 · Fewer mistakes (paper) ──────────────────────────────────────────
+   Each habit is struck out the way a draughtsman strikes a superseded note:
+   a construction line drawn through it (cl-strike, clavis.css), and the
+   fix inked beside it. */
+
+function MistakeRow({ before, after, i }: { before: string; after: string; i: number }) {
+  const ref = useRef<HTMLLIElement>(null);
+  const seen = useInView(ref, { once: true, margin: "0px 0px -90px 0px" });
+  return (
+    <li
+      ref={ref}
+      className={`grid grid-cols-1 items-start gap-4 py-8 md:grid-cols-[3.5rem_1fr_4.5rem_1.15fr] md:gap-8 md:py-10 ${seen ? "is-on" : ""}`}
+      style={{ borderTop: "1px solid var(--tone-line)" }}
+    >
+      <span className="mono-label hidden md:block" style={{ color: "var(--tone-fg-4)", fontSize: "0.58rem", paddingTop: 6 }}>
+        {String(i + 1).padStart(2, "0")}
+      </span>
+      <div>
+        <span className="mono-label mb-2 block" style={{ color: "var(--tone-fg-4)", fontSize: "0.54rem" }}>
+          Before
+        </span>
+        <span className="cl-strike" style={{ fontSize: "clamp(1.02rem, 1.25vw, 1.15rem)", lineHeight: 1.5, color: "var(--tone-fg-3)" }}>
+          {before}
+        </span>
+      </div>
+      <span aria-hidden className="cl-arrow hidden md:block" />
+      <div>
+        <span className="mono-label mb-2 block" style={{ color: "var(--schem)", fontSize: "0.54rem" }}>
+          With Clavis
+        </span>
+        <span
+          className="cl-ink block"
+          style={{
+            fontFamily: JAKARTA,
+            fontSize: "clamp(1.25rem, 1.9vw, 1.7rem)",
+            fontWeight: 700,
+            letterSpacing: "-0.02em",
+            lineHeight: 1.18,
+            color: "var(--tone-fg)",
+          }}
+        >
+          {after}
+        </span>
+      </div>
+    </li>
+  );
+}
+
+export function ClavisFewerMistakes() {
+  return (
+    <Plate id="fewer-mistakes" tone="paper" index="03" style={{ paddingBottom: HZ_PAD }}>
+      {/* The early-access plate below is ink. */}
+      <Horizon edge="bottom" dark="ink" dots={0.7} />
+      <PlateInner>
+        <SectionHead
+          index="03"
+          label="Fewer mistakes"
+          headline={["Fewer mistakes.", "By design."]}
+          kicker={MISTAKES_KICKER}
+          className="mb-12 md:mb-16"
+        />
+        <ol className="m-0 list-none p-0">
+          {MISTAKES.map((m, i) => (
+            <MistakeRow key={m.after} before={m.before} after={m.after} i={i} />
+          ))}
+        </ol>
+        <div aria-hidden style={{ borderTop: "1px solid var(--tone-line)" }} />
+      </PlateInner>
+    </Plate>
+  );
+}
+
+/* ─── 04 · Early access (ink) ─────────────────────────────────────────── */
 
 export function ClavisEarlyAccess() {
   return (
-    <Plate id="early-access" tone="ink" index="08" className="overflow-hidden">
+    <Plate id="early-access" tone="ink" index="04" className="overflow-hidden">
       <div aria-hidden className="blueprint-dot pointer-events-none absolute inset-0" />
       <PlateInner className="relative">
         <SectionHead
-          index="08"
+          index="04"
           label="Early access"
           headline={["Run your first", "pilot with us."]}
           className="mb-10 md:mb-14"
