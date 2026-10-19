@@ -819,7 +819,7 @@ html.xray [data-theme="clavis"] .hz { display: none; }
    turns. Motion values write opacity/transform; nothing here
    animates on its own.
    ───────────────────────────────────────────────────────────── */
-[data-theme="clavis"] .hs-track { position: relative; height: 560vh; --hs-gutter: max(40px, calc((100vw - 1440px) / 2 + 40px)); }
+[data-theme="clavis"] .hs-track { position: relative; height: 470vh; --hs-gutter: max(40px, calc((100vw - 1440px) / 2 + 40px)); }
 [data-theme="clavis"] .hs-stage { position: sticky; top: 0; height: 100vh; height: 100dvh; overflow: hidden; }
 [data-theme="clavis"] .hs-sky {
   position: absolute;
@@ -859,7 +859,7 @@ html.xray [data-theme="clavis"] .hz { display: none; }
   margin-top: 1.4rem;
   font-family: var(--font-jakarta), system-ui, sans-serif;
   font-weight: 800;
-  font-size: clamp(4.6rem, 15vw, 14rem);
+  font-size: clamp(4.2rem, 11.5vw, 11.5rem);
   letter-spacing: -0.055em;
   line-height: 0.86;
   color: var(--tone-fg);
@@ -947,7 +947,8 @@ html.xray [data-theme="clavis"] .hz { display: none; }
 [data-theme="clavis"] .hs-list-title { font-family: var(--font-jakarta), system-ui, sans-serif; font-weight: 800; font-size: 1.4rem; letter-spacing: -0.02em; color: var(--tone-fg); }
 
 @media (max-width: 767px) {
-  [data-theme="clavis"] .hs-track { height: 470vh; --hs-gutter: 24px; }
+  [data-theme="clavis"] .hs-track { height: 400vh; --hs-gutter: 24px; }
+  [data-theme="clavis"] .hs-hero { justify-content: flex-start; padding-top: 15vh; }
   [data-theme="clavis"] .hs-captions { top: 17vh; left: 24px; right: 24px; width: auto; }
   [data-theme="clavis"] .hs-clock { top: 11vh; left: 24px; }
   [data-theme="clavis"] .hs-clock-time { font-size: 1.6rem; }
@@ -1238,3 +1239,81 @@ html.xray [data-theme="clavis"] .hz { display: none; }
   box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.5);
 }
 [data-theme="clavis"] .try-handle:focus-visible span { outline: 2px solid var(--tone-fg); outline-offset: 3px; }
+
+/* ─── The hotel's opening (data-intro on .hs-stage: wait → play → done).
+   The letterbox is closed while the film plays and opens as the title
+   lands; the title rises out of a soft blur, line by line. Timings
+   follow timeline.ts (INTRO_MS 6400, INTRO_TITLE_MS 5000). Without
+   script the stage stays "wait" only until HotelStage's fallback,
+   2.6 s at most, and reduced motion never sees any of it. */
+[data-theme="clavis"] .hs-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 85% 80% at 55% 50%, transparent 55%, rgba(2, 4, 10, 0.55));
+}
+[data-theme="clavis"] .hs-bars { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+[data-theme="clavis"] .hs-bars::before,
+[data-theme="clavis"] .hs-bars::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 11vh;
+  background: #04060b;
+  transform: scaleY(0);
+  transition: transform 0.6s var(--ease-out);
+}
+[data-theme="clavis"] .hs-bars::before { top: 0; transform-origin: top; }
+[data-theme="clavis"] .hs-bars::after { bottom: 0; transform-origin: bottom; }
+[data-theme="clavis"] .hs-stage[data-intro="wait"] .hs-bars::before,
+[data-theme="clavis"] .hs-stage[data-intro="wait"] .hs-bars::after { transform: scaleY(1); }
+[data-theme="clavis"] .hs-stage[data-intro="play"] .hs-bars::before,
+[data-theme="clavis"] .hs-stage[data-intro="play"] .hs-bars::after { animation: hs-bars 6400ms linear both; }
+@keyframes hs-bars {
+  0%, 78% { transform: scaleY(1); }
+  95%, 100% { transform: scaleY(0); }
+}
+
+[data-theme="clavis"] .hs-hero-in { display: flex; flex-direction: column; align-items: flex-start; }
+[data-theme="clavis"] .hs-stage[data-intro="wait"] .hs-hero-in > * { opacity: 0; }
+[data-theme="clavis"] .hs-stage[data-intro="play"] .hs-hero-in > * { animation: hs-rise 1.2s var(--ease-out) both; }
+[data-theme="clavis"] .hs-stage[data-intro="play"] .hs-hero-in > :nth-child(1) { animation-delay: 5000ms; }
+[data-theme="clavis"] .hs-stage[data-intro="play"] .hs-hero-in > :nth-child(2) { animation-delay: 5120ms; }
+[data-theme="clavis"] .hs-stage[data-intro="play"] .hs-hero-in > :nth-child(3) { animation-delay: 5380ms; }
+[data-theme="clavis"] .hs-stage[data-intro="play"] .hs-hero-in > :nth-child(4) { animation-delay: 5620ms; }
+@keyframes hs-rise {
+  from { opacity: 0; transform: translateY(38px); filter: blur(12px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+[data-theme="clavis"] .hs-stage:not([data-intro="done"]) .hs-hint,
+[data-theme="clavis"] .hs-stage:not([data-intro="done"]) .hs-note { visibility: hidden; }
+
+/* ─── The film in 3D (film/FilmScene.ts): the canvas fills the stage;
+   the captions and the phone sit over it. ─── */
+[data-theme="clavis"] .fm-canvas { position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s var(--ease-io); }
+[data-theme="clavis"] .fm-canvas.is-on { opacity: 1; }
+[data-theme="clavis"] .fm-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 80% 75% at 50% 58%, transparent 55%, rgba(2, 4, 10, 0.6));
+}
+[data-theme="clavis"] .fm-intro {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: 10.5vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  pointer-events: none;
+}
+[data-theme="clavis"] .fm-intro .mono-label { color: var(--schem); font-size: 0.6rem; }
+[data-theme="clavis"] .fm-stage > .fm-phone { position: absolute; right: max(24px, 8vw); bottom: 10vh; width: clamp(190px, 17vw, 260px); z-index: 2; }
+@media (max-width: 767px) {
+  [data-theme="clavis"] .fm-stage > .fm-phone { right: 16px; bottom: 10vh; width: 44vw; }
+}

@@ -1,164 +1,55 @@
 "use client";
 
-import { motion, useScroll, useTransform, type MotionValue } from "framer-motion";
+import { motion, useMotionValueEvent, useScroll, useTransform, type MotionValue } from "framer-motion";
 import Image from "next/image";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Plate, PlateInner } from "@/components/Plate";
+import { readTheme } from "@/lib/theme";
+import { isXray, onXray } from "@/lib/xray";
 import { useReducedMotionSafe } from "@/lib/useReducedMotionSafe";
 
+import type { FilmScene } from "./film/FilmScene";
+import { SCREENS, START, span, type Screen } from "./film/script";
 import { Bubble, Caption, TicketChip, WaHeader } from "./parts";
 
 /* ─────────────────────────────────────────────────────────────
-   THE FILM: the product, Apple-style. One laptop pinned in the
-   middle of the screen; as the page scrolls, the real Clavis screens
-   play on it one feature at a time (captured from the app's "Clavis
-   Test Hotel" demo property, guest names painted out), the device
-   turns a little between them, and each gets a caption of a few
-   words. The WhatsApp scene brings a phone in front: that chat is
-   drawn, because the chatbot isn't in the app yet.
+   THE FILM: the product, Apple-style. A pinned stage; a silver
+   laptop in three.js (film/FilmScene.ts) whose lid opens as the film
+   starts, whose screen powers on, and on which the real Clavis
+   screens play one feature at a time, full frame, each scanning in
+   behind an amber line while the camera takes a new angle. Captions
+   of a few words; a phone for the WhatsApp scene (drawn, because the
+   chatbot isn't in the app yet).
 
-   Every caption restates what the screen itself shows (its own
-   headings: "Track stock levels, purchases, and consumption";
-   "Periodic filings (GST, TDS, PF, ESI, licences) and per-event FRRO
-   Form C records"; length of stay, lead time, most-booked rooms).
-   Transforms and opacity only; nothing re-renders on scroll.
+   Nothing re-renders on scroll: captions are motion values, the scene
+   draws on demand. Without WebGL2, or under reduced motion, the screens
+   are laid out as stills.
    ───────────────────────────────────────────────────────────── */
 
-type Scene = {
-  key: string;
-  src: string;
-  w: number;
-  h: number;
-  alt: string;
-  label: string;
-  title: string;
-  sub: string;
-  /** Where the slow push-in heads, as a transform-origin. */
-  origin: string;
-  phone?: boolean;
-};
-
-const SCENES: Scene[] = [
-  {
-    key: "dashboard",
-    src: "/apps/clavis/screens/dashboard.png",
-    w: 2400,
-    h: 1500,
-    alt: "The Clavis front-desk dashboard: the hotel drawn floor by floor with every room coloured by status, today's arrivals, departures and rooms to clean, and revenue, occupancy and arrivals charts.",
-    label: "Front desk",
-    title: "The whole day. One glance.",
-    sub: "Arrivals, departures, rooms to clean, and how the week is selling.",
-    origin: "45% 30%",
-  },
-  {
-    key: "housekeeping",
-    src: "/apps/clavis/screens/housekeeping.png",
-    w: 2400,
-    h: 1500,
-    alt: "The Clavis housekeeping board: 24 room cards coloured by status, with a guest's cleaning request flagged at the top.",
-    label: "Housekeeping",
-    title: "Every room, in colour.",
-    sub: "Dirty, cleaning, ready: one board the whole team works from.",
-    origin: "55% 45%",
-  },
-  {
-    key: "whatsapp",
-    src: "/apps/clavis/screens/housekeeping.png",
-    w: 2400,
-    h: 1500,
-    alt: "The housekeeping board, with a guest's WhatsApp request beside it.",
-    label: "WhatsApp",
-    title: "Your front desk, on WhatsApp.",
-    sub: "Questions answered on the spot. Requests become tickets.",
-    origin: "60% 20%",
-    phone: true,
-  },
-  {
-    key: "fnb",
-    src: "/apps/clavis/screens/fnb-orders.png",
-    w: 2400,
-    h: 1500,
-    alt: "The Clavis F&B orders screen with a room-service order from Room 1002: dosa and veg fried rice, ₹578.",
-    label: "F&B",
-    title: "Room service, on the folio.",
-    sub: "Orders land with the kitchen, room number and total on them.",
-    origin: "50% 25%",
-  },
-  {
-    key: "inventory",
-    src: "/apps/clavis/screens/inventory.png",
-    w: 2400,
-    h: 1500,
-    alt: "Clavis inventory: linen, bath and electrical stock with levels, value and recent movements.",
-    label: "Inventory",
-    title: "Every towel, counted.",
-    sub: "Stock levels, purchases and consumption, item by item.",
-    origin: "40% 40%",
-  },
-  {
-    key: "compliance",
-    src: "/apps/clavis/screens/compliance.png",
-    w: 2400,
-    h: 1500,
-    alt: "The Clavis compliance screen: periodic filings with due dates and status, and Form C / FRRO tracked per event.",
-    label: "Compliance",
-    title: "Filings, on time.",
-    sub: "GST, TDS, PF, ESI, licences, and Form C for every foreign guest.",
-    origin: "45% 35%",
-  },
-  {
-    key: "statistics",
-    src: "/apps/clavis/screens/statistics.png",
-    w: 2400,
-    h: 1500,
-    alt: "Clavis statistics: length of stay, booking lead time, most-booked rooms and room types.",
-    label: "Statistics",
-    title: "Your week, in numbers.",
-    sub: "Length of stay, lead time, the rooms guests book most.",
-    origin: "35% 40%",
-  },
-];
-
-const N = SCENES.length;
-const START = 0.07;
-const END = 0.97;
-const L = (END - START) / N;
-const span = (i: number): [number, number] => [START + i * L, START + (i + 1) * L];
-const F = 0.018;
+const F = 0.016;
 
 function useSceneOpacity(p: MotionValue<number>, i: number) {
   const [a, b] = span(i);
-  const inputs = i === 0 ? [0, b - F, b + F] : i === N - 1 ? [a - F, a + F, 1] : [a - F, a + F, b - F, b + F];
-  const outputs = i === 0 ? [1, 1, 0] : i === N - 1 ? [0, 1, 1] : [0, 1, 1, 0];
+  const N = SCREENS.length;
+  const inputs = i === 0 ? [START * 0.72, START * 0.95, b - F, b + F] : i === N - 1 ? [a - F, a + F, 1] : [a - F, a + F, b - F, b + F];
+  const outputs = i === 0 ? [0, 1, 1, 0] : i === N - 1 ? [0, 1, 1] : [0, 1, 1, 0];
   return useTransform(p, inputs, outputs);
 }
 
-function Screen({ p, s, i }: { p: MotionValue<number>; s: Scene; i: number }) {
+function Title({ p, s, i }: { p: MotionValue<number>; s: Screen; i: number }) {
   const o = useSceneOpacity(p, i);
-  const [a, b] = span(i);
-  const scale = useTransform(p, [a, b], [1, 1.07]);
+  const y = useTransform(o, [0, 1], [26, 0]);
+  const blur = useTransform(o, [0, 1], ["blur(8px)", "blur(0px)"]);
   return (
-    <motion.div className="fm-shot" style={{ opacity: o }}>
-      <motion.div className="absolute inset-0" style={{ scale, transformOrigin: s.origin }}>
-        <Image src={s.src} alt={s.alt} fill sizes="(min-width: 1280px) 1080px, 90vw" className="object-cover object-top" priority={i === 0} />
-      </motion.div>
-    </motion.div>
-  );
-}
-
-function Title({ p, s, i }: { p: MotionValue<number>; s: Scene; i: number }) {
-  const o = useSceneOpacity(p, i);
-  const y = useTransform(o, [0, 1], [22, 0]);
-  return (
-    <motion.div className="fm-caption" style={{ opacity: o, y }}>
+    <motion.div className="fm-caption" style={{ opacity: o, y, filter: blur }}>
       <h2 className="fm-title">{s.title}</h2>
       <p className="fm-sub">{s.sub}</p>
     </motion.div>
   );
 }
 
-function Chapter({ p, s, i }: { p: MotionValue<number>; s: Scene; i: number }) {
+function Chapter({ p, s, i }: { p: MotionValue<number>; s: Screen; i: number }) {
   const o = useSceneOpacity(p, i);
   const op = useTransform(o, [0, 1], [0.38, 1]);
   const w = useTransform(o, [0, 1], [0.15, 1]);
@@ -171,11 +62,11 @@ function Chapter({ p, s, i }: { p: MotionValue<number>; s: Scene; i: number }) {
 }
 
 function Phone({ p }: { p: MotionValue<number> }) {
-  const i = SCENES.findIndex((s) => s.phone);
+  const i = SCREENS.findIndex((s) => s.phone);
   const [a, b] = span(i);
-  const o = useTransform(p, [a - 0.004, a + 0.03, b - 0.03, b + 0.004], [0, 1, 1, 0]);
-  const x = useTransform(o, [0, 1], [90, 0]);
-  const r = useTransform(o, [0, 1], [8, -4]);
+  const o = useTransform(p, [a, a + 0.03, b - 0.03, b], [0, 1, 1, 0]);
+  const x = useTransform(o, [0, 1], [120, 0]);
+  const r = useTransform(o, [0, 1], [10, -5]);
   return (
     <motion.div className="fm-phone" style={{ opacity: o, x, rotate: r }} aria-hidden>
       <div className="fm-phone-body">
@@ -206,10 +97,10 @@ function StaticFilm() {
     <Plate id="film" tone="night" className="overflow-hidden">
       <PlateInner>
         <div className="grid grid-cols-1 gap-16 md:grid-cols-2">
-          {SCENES.filter((s) => !s.phone).map((s) => (
+          {SCREENS.filter((s) => !s.keep).map((s) => (
             <figure key={s.key} className="m-0">
               <div className="overflow-hidden" style={{ borderRadius: 12, background: "#F2F1EE" }}>
-                <Image src={s.src} alt={s.alt} width={s.w} height={s.h} sizes="(min-width: 768px) 46vw, 92vw" className="block h-auto w-full" />
+                <Image src={s.tex} alt={`The Clavis ${s.label.toLowerCase()} screen.`} width={1600} height={1000} sizes="(min-width: 768px) 46vw, 92vw" className="block h-auto w-full" />
               </div>
               <h2 className="fm-title mt-6" style={{ fontSize: "clamp(1.8rem, 3vw, 2.6rem)", textAlign: "left" }}>
                 {s.title}
@@ -227,57 +118,89 @@ function StaticFilm() {
 
 export function ClavisFilm() {
   const reduced = useReducedMotionSafe();
+  const [mode, setMode] = useState<"pending" | "live" | "static">("pending");
   const track = useRef<HTMLDivElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
+  const sceneRef = useRef<FilmScene | null>(null);
   const { scrollYProgress: p } = useScroll({ target: track, offset: ["start start", "end end"] });
+  const introO = useTransform(p, [0, 0.012, START * 0.5, START * 0.7], [0, 1, 1, 0]);
 
-  // The laptop rises and flattens as the film starts, turns a little at each
-  // cut, and settles back at the end.
-  const cuts: number[] = [];
-  const turns: number[] = [];
-  cuts.push(START);
-  turns.push(0);
-  for (let i = 0; i < N; i++) {
-    const [a, b] = span(i);
-    cuts.push((a + b) / 2);
-    turns.push(0);
-    if (i < N - 1) {
-      cuts.push(b);
-      turns.push(i % 2 ? 5 : -5);
+  useMotionValueEvent(p, "change", (v) => sceneRef.current?.setProgress(v));
+
+  useEffect(() => {
+    if (reduced) return setMode("static");
+    const host = hostRef.current;
+    if (!host) return;
+    try {
+      const probe = document.createElement("canvas").getContext("webgl2");
+      if (!probe) return setMode("static");
+      probe.getExtension("WEBGL_lose_context")?.loseContext();
+    } catch {
+      return setMode("static");
     }
-  }
-  const rotateY = useTransform(p, cuts, turns);
-  const rotateX = useTransform(p, [0, START, END, 1], [26, 0, 0, 8]);
-  const scale = useTransform(p, [0, START, END, 1], [0.84, 1, 1, 0.94]);
-  const y = useTransform(p, [0, START], [70, 0]);
+    let cancelled = false;
+    let handle: FilmScene | null = null;
+    const lite = window.matchMedia("(max-width: 767px)").matches;
+    // Build the scene when the film is close, not with the page: the hotel
+    // has the GPU to itself until then.
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        import("./film/FilmScene")
+          .then(({ createFilmScene }) =>
+            createFilmScene({
+              host,
+              theme: readTheme(),
+              lite,
+              onFirstFrame: () => !cancelled && setMode("live"),
+              onLost: () => !cancelled && setMode("static"),
+            }),
+          )
+          .then((h) => {
+            if (cancelled) return h.dispose();
+            handle = h;
+            sceneRef.current = h;
+            h.setXray(isXray());
+            h.setProgress(p.get());
+          })
+          .catch(() => !cancelled && setMode("static"));
+      },
+      { rootMargin: "120% 0px" },
+    );
+    if (track.current) io.observe(track.current);
+    const offX = onXray((on) => sceneRef.current?.setXray(on));
+    return () => {
+      cancelled = true;
+      io.disconnect();
+      offX();
+      handle?.dispose();
+      sceneRef.current = null;
+    };
+  }, [reduced, p]);
 
-  if (reduced) return <StaticFilm />;
+  if (mode === "static") return <StaticFilm />;
 
   return (
     <Plate id="film" tone="night" bare pinned>
-      <div ref={track} className="fm-track" style={{ height: `${N * 78 + 70}vh` }}>
-        <div className="fm-stage">
+      <div ref={track} className="fm-track" style={{ height: `${SCREENS.length * 90 + 90}vh` }}>
+        <div className="fm-stage" data-xray-skip>
+          <div ref={hostRef} aria-hidden className={`fm-canvas ${mode === "live" ? "is-on" : ""}`} />
+
+          <motion.div className="fm-intro" style={{ opacity: introO }}>
+            <span className="mono-label">The product</span>
+            <h2 className="fm-title">Everything. One screen.</h2>
+          </motion.div>
           <div className="fm-captions">
-            {SCENES.map((s, i) => (
+            {SCREENS.map((s, i) => (
               <Title key={s.key} p={p} s={s} i={i} />
             ))}
           </div>
 
-          <div className="fm-rig">
-            <motion.div className="fm-device" style={{ rotateX, rotateY, scale, y }}>
-              <div className="fm-screen">
-                <div className="fm-screen-inner">
-                  {SCENES.map((s, i) => (
-                    <Screen key={s.key} p={p} s={s} i={i} />
-                  ))}
-                </div>
-              </div>
-              <div aria-hidden className="fm-base" />
-            </motion.div>
-            <Phone p={p} />
-          </div>
+          <Phone p={p} />
 
           <ol className="fm-chapters m-0 list-none p-0" aria-hidden>
-            {SCENES.map((s, i) => (
+            {SCREENS.map((s, i) => (
               <Chapter key={s.key} p={p} s={s} i={i} />
             ))}
           </ol>
@@ -286,6 +209,13 @@ export function ClavisFilm() {
           </div>
         </div>
       </div>
+      <ol className="sr-only">
+        {SCREENS.map((s) => (
+          <li key={s.key}>
+            {s.title} {s.sub}
+          </li>
+        ))}
+      </ol>
     </Plate>
   );
 }

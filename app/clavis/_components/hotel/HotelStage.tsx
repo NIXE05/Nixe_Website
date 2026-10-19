@@ -11,7 +11,7 @@ import { onXray, isXray } from "@/lib/xray";
 import { useReducedMotionSafe } from "@/lib/useReducedMotionSafe";
 
 import type { Anchors, HotelScene } from "./HotelScene";
-import { BEATS, clockAt, type Range } from "./timeline";
+import { BEATS, INTRO_MS, INTRO_TITLE_MS, clockAt, type Range } from "./timeline";
 
 /* ─────────────────────────────────────────────────────────────
    THE HOTEL COMES ALIVE: the page's opening, Apple-style. A pinned
@@ -31,7 +31,6 @@ import { BEATS, clockAt, type Range } from "./timeline";
 type Caption = { range: Range; title: string; sub: string };
 
 const CAPTIONS: Caption[] = [
-  { range: [BEATS.ink[0] + 0.02, BEATS.wave[0]], title: "Your whole hotel.", sub: "Every room, every floor, on one live board." },
   { range: BEATS.wave, title: "Housekeeping, live.", sub: "Rooms turn from dirty to clean as the team works." },
   { range: BEATS.checkin, title: "Check-in. One scan.", sub: "The guest's ID fills the form, and Form C with it." },
   { range: BEATS.ticket, title: "Requests become tickets.", sub: "Towels for 304, asked on WhatsApp, closed in 7 minutes." },
@@ -137,19 +136,20 @@ export function HotelStage() {
   const hostRef = useRef<HTMLDivElement>(null);
   const clockRef = useRef<HTMLSpanElement>(null);
   const sceneRef = useRef<HotelScene | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const calloutsRef = useRef<HTMLDivElement>(null);
   const leaderRef = useRef<SVGLineElement>(null);
   const leaderDot = useRef<SVGCircleElement>(null);
 
   const { scrollYProgress: p } = useScroll({ target: trackRef, offset: ["start start", "end end"] });
 
-  const titleO = useTransform(p, [0, 0.045, 0.075], [1, 1, 0]);
-  const titleY = useTransform(p, [0, 0.075], [0, -60]);
+  const titleO = useTransform(p, [0, 0.03, 0.055], [1, 1, 0]);
+  const titleY = useTransform(p, [0, 0.055], [0, -60]);
   const hintO = useTransform(p, [0, 0.02], [1, 0]);
-  const clockO = useTransform(p, [0.2, 0.25, 0.86, 0.9], [0, 1, 1, 0]);
+  const clockO = useTransform(p, [0.05, 0.08, 0.84, 0.88], [0, 1, 1, 0]);
   const closeO = useTransform(p, [BEATS.close[0] + 0.01, BEATS.close[0] + 0.04], [0, 1]);
   const closeY = useTransform(closeO, [0, 1], [30, 0]);
-  const noteO = useTransform(p, [0.1, 0.14], [0, 1]);
+  const noteO = useTransform(p, [0.02, 0.05], [0, 1]);
   const leaderO = useTransform(
     p,
     [BEATS.checkin[0] + 0.02, BEATS.checkin[0] + 0.04, BEATS.audit[1] - 0.02, BEATS.audit[1]],
@@ -192,6 +192,40 @@ export function HotelStage() {
     };
     const ro = new ResizeObserver(measure);
     ro.observe(host);
+
+    // The opening plays by itself, once, when the page is opened at its top.
+    // Any wheel, key, touch or click skips to its end; so does a page that
+    // was opened further down (a deep link, a restored scroll).
+    const stage = stageRef.current;
+    const setIntro = (v: "wait" | "play" | "done") => stage && (stage.dataset.intro = v);
+    let timers: number[] = [];
+    const finish = () => {
+      setIntro("done");
+      sceneRef.current?.skipIntro();
+      timers.forEach((t) => window.clearTimeout(t));
+      timers = [];
+      off();
+    };
+    const onInput = () => finish();
+    const opts = { passive: true, capture: true } as const;
+    const off = () => {
+      window.removeEventListener("wheel", onInput, opts);
+      window.removeEventListener("touchstart", onInput, opts);
+      window.removeEventListener("keydown", onInput, opts);
+      window.removeEventListener("pointerdown", onInput, opts);
+    };
+    const begin = () => {
+      if (window.scrollY > 8 || stage?.dataset.intro === "done") return finish();
+      setIntro("play");
+      sceneRef.current?.playIntro();
+      window.addEventListener("wheel", onInput, opts);
+      window.addEventListener("touchstart", onInput, opts);
+      window.addEventListener("keydown", onInput, opts);
+      window.addEventListener("pointerdown", onInput, opts);
+      timers.push(window.setTimeout(finish, INTRO_MS + 200));
+    };
+    // If the scene is slow to arrive, the title does not wait for it.
+    timers.push(window.setTimeout(() => stage?.dataset.intro === "wait" && finish(), 2600));
     import("./HotelScene")
       .then(({ createHotelScene }) =>
         createHotelScene({
@@ -199,7 +233,11 @@ export function HotelStage() {
           theme: readTheme(),
           lite,
           font: getComputedStyle(document.body).fontFamily,
-          onFirstFrame: () => !cancelled && setMode("live"),
+          onFirstFrame: () => {
+            if (cancelled) return;
+            setMode("live");
+            begin();
+          },
           onLost: () => !cancelled && setMode("static"),
           onProject: (a: Anchors) => {
             // The leader runs from the callouts' corner to the room, or to the
@@ -223,12 +261,16 @@ export function HotelStage() {
         sceneRef.current = h;
         h.setXray(isXray());
         h.setProgress(p.get());
+        if (stage?.dataset.intro === "play") h.playIntro();
+        if (stage?.dataset.intro === "done") h.skipIntro();
       })
       .catch(() => !cancelled && setMode("static"));
     const offX = onXray((on) => sceneRef.current?.setXray(on));
     return () => {
       cancelled = true;
       offX();
+      off();
+      timers.forEach((t) => window.clearTimeout(t));
       ro.disconnect();
       handle?.dispose();
       sceneRef.current = null;
@@ -240,21 +282,25 @@ export function HotelStage() {
   return (
     <Plate id="hotel" tone="night" bare pinned>
       <div ref={trackRef} className="hs-track">
-        <div className="hs-stage" data-xray-skip>
+        <div ref={stageRef} className="hs-stage" data-xray-skip data-intro="wait" style={{ ["--intro-title" as string]: `${INTRO_TITLE_MS}ms` }}>
           <div aria-hidden className="hs-sky" />
           <div ref={hostRef} aria-hidden className={`hs-canvas ${mode === "live" ? "is-on" : ""}`} />
 
           {/* The title: what the page is, before the hotel draws itself */}
           <motion.div className="hs-hero" style={{ opacity: titleO, y: titleY }}>
+            <div className="hs-hero-in">
             <span className="hs-chip">Hospitality PMS · Pre-launch</span>
             <h1 className="hs-name">
               Clavis<span className="hs-dot">.</span>
             </h1>
             <p className="hs-tagline">The key to running it all, intelligently.</p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
+            <div className="hs-cta mt-8 flex flex-wrap items-center gap-3">
               <ClavisWaitlistButton>Request Early Access</ClavisWaitlistButton>
             </div>
+            </div>
           </motion.div>
+          {/* The opening's letterbox: closed while the film plays, open for the page */}
+          <div aria-hidden className="hs-bars" />
           <motion.div aria-hidden className="hs-hint mono-label" style={{ opacity: hintO }}>
             Scroll · one day at the hotel
           </motion.div>

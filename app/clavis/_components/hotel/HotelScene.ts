@@ -6,7 +6,9 @@ import {
   BEATS,
   FLOORS,
   GUEST_ROOM,
+  INTRO_MS,
   PER_FLOOR,
+  clamp,
   daylight,
   lerp,
   roomKey,
@@ -18,22 +20,24 @@ import {
 } from "./timeline";
 
 /**
- * THE HOTEL: Clavis's opening set piece, in three.js (loaded on demand by
+ * THE HOTEL: Clavis's opening, in three.js (loaded on demand by
  * HotelStage.tsx, never in the page bundle).
  *
  * The building is the app's own idea of a hotel (its front-desk dashboard
- * draws the property floor by floor, every room coloured by status), built
- * as a model: three floors of eight rooms, an orthographic camera at the
- * dashboard's isometric angle. It is drawn before it is built, the NIXE way:
- * construction lines plot themselves in amber, then a clipping plane rises
- * through the building and the ink fills it, floor by floor. Then it lives
- * one day (timeline.ts), and at the 01:01 night audit its lights go out and
- * only the drawing is left.
+ * draws the property floor by floor, every room coloured by status), built as
+ * a model: three floors of eight rooms.
  *
- * Rendering is on demand: a frame is drawn only when the scroll moves the
- * progress (or the size or X-ray changes), so a parked stage costs nothing.
- * Colours: the drawing reads the theme (amber on Clavis); the rooms keep the
- * app's own status colours, because they depict the app.
+ * It opens like a film, by itself (playIntro): the camera starts low and close
+ * while construction lines plot the building in amber, cranes up and pulls
+ * back as a clipping plane rises through it and the ink fills it (shadows
+ * included: clipShadows), the dawn comes up, and the rooms come online in a
+ * cascade of the app's status colours. It ends on the hero framing, where the
+ * scroll takes over and plays one day (timeline.ts); at the 01:01 night audit
+ * the lights go out and only the drawing is left.
+ *
+ * Frames: the intro and the idle scan (an amber band climbing the facade while
+ * the title is on screen) run a loop; everything else is drawn on demand when
+ * the scroll moves. Nothing draws while the tab is hidden.
  */
 
 export type Anchors = { room: { x: number; y: number }; roof: { x: number; y: number } };
@@ -42,26 +46,28 @@ export type HotelSceneOptions = {
   host: HTMLElement;
   theme: Theme;
   lite: boolean;
-  /** CSS font-family for the roof sign (the page's Jakarta, resolved). */
   font: string;
   onFirstFrame: () => void;
   onLost: () => void;
-  /** Screen positions (host px) of the guest's room and the roof, after every frame. */
   onProject: (a: Anchors) => void;
 };
 
 export type HotelScene = {
   setProgress: (p: number) => void;
+  playIntro: () => void;
+  skipIntro: () => void;
   setXray: (on: boolean) => void;
   dispose: () => void;
 };
 
-const RW = 2; // a room's bay
-const FH = 2.6; // floor to floor
-const END = 1.3; // the solid wall at each end of the front
+const RW = 2;
+const FH = 2.6;
+const END = 1.3;
 const W = PER_FLOOR * RW + END * 2;
 const D = 7;
 const H = FLOORS * FH;
+/** Radius the camera frames: the building with its roof and a margin. */
+const R = 11.4;
 
 /** The app's status colours (its dashboard legend). */
 const STATUS: Record<Status, number> = {
@@ -70,8 +76,11 @@ const STATUS: Record<Status, number> = {
   cleaning: 0xf6b21b,
   clean: 0x23bf89,
 };
+/** A room before the board comes online. */
+const UNLIT = 0xe4e0d6;
 
 const col = (c: RGB) => new THREE.Color(`rgb(${c[0]}, ${c[1]}, ${c[2]})`);
+const rad = THREE.MathUtils.degToRad;
 
 function signTexture(text: string, font: string): THREE.CanvasTexture {
   const c = document.createElement("canvas");
@@ -89,6 +98,9 @@ function signTexture(text: string, font: string): THREE.CanvasTexture {
   t.anisotropy = 4;
   return t;
 }
+
+/** A camera pose: orbit about a target, a lens, and how far the subject is pushed off centre. */
+type Pose = { az: number; el: number; dist: number; fov: number; tx: number; ty: number; tz: number; off: number };
 
 export async function createHotelScene(o: HotelSceneOptions): Promise<HotelScene> {
   const { host, theme, lite } = o;
@@ -108,21 +120,21 @@ export async function createHotelScene(o: HotelSceneOptions): Promise<HotelScene
   host.appendChild(canvas);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 300);
+  const camera = new THREE.PerspectiveCamera(24, 1, 0.5, 400);
 
   /* ── Light ────────────────────────────────────────────────── */
   const hemi = new THREE.HemisphereLight(0xffffff, col(theme.night), 0.5);
   scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffffff, 1);
   sun.castShadow = !lite;
-  sun.shadow.mapSize.set(1536, 1536);
-  Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 120 });
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 140 });
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.03;
   scene.add(sun, sun.target);
 
-  /* ── The building (solids) ────────────────────────────────── */
-  // Everything solid is cut by one plane that rises with the ink: y <= clip.constant.
+  /* ── The building ─────────────────────────────────────────── */
+  // Everything solid is cut by one plane that rises with the ink (shadows too).
   const clip = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
   const solid = (color: number, rough = 0.85) =>
     new THREE.MeshStandardMaterial({
@@ -130,6 +142,7 @@ export async function createHotelScene(o: HotelSceneOptions): Promise<HotelScene
       roughness: rough,
       metalness: 0,
       clippingPlanes: [clip],
+      clipShadows: true,
       polygonOffset: true,
       polygonOffsetFactor: 1,
       polygonOffsetUnits: 1,
@@ -156,36 +169,37 @@ export async function createHotelScene(o: HotelSceneOptions): Promise<HotelScene
   add(new THREE.BoxGeometry(W, H, D), wall, 0, H / 2, 0);
   for (let f = 0; f <= FLOORS; f++) add(new THREE.BoxGeometry(W + 0.4, 0.18, D + 0.7), slab, 0, f * FH, 0.15);
 
-  const rooms: { mat: THREE.MeshStandardMaterial; win: THREE.MeshStandardMaterial; floor: number; i: number; status?: Status }[] = [];
+  type Room = { mat: THREE.MeshStandardMaterial; win: THREE.MeshStandardMaterial; floor: number; i: number; order: number };
+  const rooms: Room[] = [];
   const guestPos = new THREE.Vector3();
   for (let f = 0; f < FLOORS; f++) {
     for (let i = 0; i < PER_FLOOR; i++) {
       const x = -W / 2 + END + RW * (i + 0.5);
       const y0 = f * FH + 0.09;
-      const mat = solid(STATUS.clean, 0.6);
+      const mat = solid(UNLIT, 0.6);
       const win = new THREE.MeshStandardMaterial({
         color: 0x1f2a3d,
         roughness: 0.2,
         emissive: new THREE.Color(0xffc98a),
         emissiveIntensity: 0,
         clippingPlanes: [clip],
+        clipShadows: true,
       });
       add(new THREE.BoxGeometry(RW * 0.74, FH * 0.56, 0.12), mat, x, y0 + FH * 0.28 + 0.04, D / 2 + 0.06);
       add(new THREE.BoxGeometry(RW * 0.74, FH * 0.22, 0.1), win, x, y0 + FH * 0.56 + 0.16 + FH * 0.11, D / 2 + 0.05);
-      rooms.push({ mat, win, floor: f, i });
+      // The board comes online in a diagonal sweep: ground floor first, left to right.
+      rooms.push({ mat, win, floor: f, i, order: f * 3 + i });
       if (roomKey(f, i) === GUEST_ROOM) guestPos.set(x, y0 + FH * 0.62, D / 2 + 0.2);
     }
-    // Pilasters between the bays give the front its depth.
     for (let i = 0; i <= PER_FLOOR; i++) {
       add(new THREE.BoxGeometry(0.16, FH - 0.18, 0.3), trim, -W / 2 + END + RW * i, f * FH + FH / 2, D / 2 + 0.15);
     }
-    // The side: three windows a floor.
     for (let k = 0; k < 3; k++) {
       add(new THREE.BoxGeometry(0.1, FH * 0.42, 1.2), glass, W / 2 + 0.05, f * FH + FH * 0.55, -D / 2 + 1.4 + k * 2.1);
     }
   }
+  const maxOrder = Math.max(...rooms.map((r) => r.order));
 
-  // The roof: a parapet, the stair core, a water tank, the sign.
   add(new THREE.BoxGeometry(W + 0.4, 0.5, 0.2), trim, 0, H + 0.34, D / 2 + 0.4);
   add(new THREE.BoxGeometry(3.2, 1.6, 2.6), wall, W / 2 - 3.4, H + 0.9, -D / 2 + 1.8);
   add(new THREE.CylinderGeometry(0.75, 0.75, 1.3, 20), slab, -W / 2 + 2.6, H + 0.8, -D / 2 + 1.6);
@@ -196,12 +210,25 @@ export async function createHotelScene(o: HotelSceneOptions): Promise<HotelScene
   solids.add(sign);
   const roofPos = new THREE.Vector3(0, H + 2.4, D / 2);
 
-  /* ── The ground: shadow, and the drawing's grid ───────────── */
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.ShadowMaterial({ opacity: 0.32 }));
+  /* ── The idle scan: a band of amber light reading the facade ─ */
+  const sweepMat = new THREE.MeshBasicMaterial({
+    color: col(theme.accent),
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const sweep = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.8, 0.22), sweepMat);
+  sweep.position.set(0, 0, D / 2 + 0.34);
+  scene.add(sweep);
+
+  /* ── The ground ───────────────────────────────────────────── */
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), new THREE.ShadowMaterial({ opacity: 0.34 }));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = !lite;
   scene.add(ground);
-  const grid = new THREE.GridHelper(64, 32, col(theme.schemLit), col(theme.schemLit));
+  const grid = new THREE.GridHelper(80, 40, col(theme.schemLit), col(theme.schemLit));
   const gridMat = grid.material as THREE.LineBasicMaterial;
   gridMat.transparent = true;
   gridMat.opacity = 0.1;
@@ -224,105 +251,178 @@ export async function createHotelScene(o: HotelSceneOptions): Promise<HotelScene
   }
   const lineGeo = new THREE.BufferGeometry();
   lineGeo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  const lineMat = new THREE.LineBasicMaterial({ color: col(theme.schemLit), transparent: true, opacity: 0.9 });
+  const lineMat = new THREE.LineBasicMaterial({ color: col(theme.schemLit), transparent: true, opacity: 0.95 });
   const lines = new THREE.LineSegments(lineGeo, lineMat);
   scene.add(lines);
   const lineCount = pos.length / 3;
 
-  /* ── Per-frame state ──────────────────────────────────────── */
+  /* ── State ────────────────────────────────────────────────── */
   const ink = col(theme.fg);
   const amber = col(theme.accent);
   const warm = new THREE.Color(0xffb27a);
   const white = new THREE.Color(0xffffff);
   const moon = new THREE.Color(0x6f86c9);
+  const unlit = new THREE.Color(UNLIT);
+  const tmp = new THREE.Color();
   const target = new THREE.Vector3();
-  const centre = new THREE.Vector3(0, H * 0.42, 0);
   let progress = 0;
   let xray = false;
   let raf = 0;
   let first = true;
   let w = 1;
   let h = 1;
+  let introAt: number | null = null; // performance.now() when the opening began
+  let introDone = false;
+  let skipFrom = -1; // the opening's fraction when a skip began; it settles over 0.5 s
+  let skipAt = 0;
+  const born = performance.now();
 
-  function frame(p: number) {
-    const aspect = w / h;
-    const portrait = aspect < 0.85;
-    const needW = (W + D) * 0.8;
-    const needH = H * 2 + 5;
-    let viewH = Math.max(needH, needW / aspect) * (portrait ? 1.08 : 1.2);
-    // Room 304's day: the camera leans in on the guest, then steps back for the night.
-    const focus = smooth(seg(p, [BEATS.checkin[0] - 0.03, BEATS.checkin[0] + 0.03])) * (1 - smooth(seg(p, [BEATS.dinner[1] - 0.02, BEATS.audit[0] + 0.05])));
-    viewH /= lerp(1, portrait ? 1.04 : 1.22, focus);
-    const halfH = viewH / 2;
-    const halfW = halfH * aspect;
+  const introT = (now: number) => {
+    if (introDone) return 1;
+    if (introAt === null) return 0;
+    let t = clamp((now - introAt) / INTRO_MS);
+    if (skipFrom >= 0) t = Math.max(t, lerp(skipFrom, 1, smooth(clamp((now - skipAt) / 500))));
+    if (t >= 1) introDone = true;
+    return t;
+  };
+
+  /* ── Camera ───────────────────────────────────────────────── */
+  const portrait = () => w / h < 0.85;
+  const fitDist = (fov: number) => {
+    const vf = rad(fov);
+    const hf = 2 * Math.atan(Math.tan(vf / 2) * (w / h));
+    return R / Math.sin(Math.min(vf, hf) / 2);
+  };
+
+  /** Where the scrolled day holds the camera. */
+  function dayPose(p: number): Pose {
+    const focus =
+      smooth(seg(p, [BEATS.checkin[0] - 0.03, BEATS.checkin[0] + 0.03])) * (1 - smooth(seg(p, [BEATS.dinner[1] - 0.02, BEATS.audit[0] + 0.05])));
+    const fov = 22;
+    // While the title is up, the building stands back and further over, so
+    // "Clavis." has the left of the frame to itself.
+    const hero = 1 - smooth(seg(p, [0.03, 0.09]));
+    const dist = (fitDist(fov) * (portrait() ? 0.98 : 1.04) * lerp(1, portrait() ? 1.12 : 1.34, hero)) / lerp(1, portrait() ? 1.04 : 1.2, focus);
+    const k = focus * 0.3;
+    return {
+      az: lerp(36, 54, p),
+      el: lerp(25, 20, p),
+      dist,
+      fov,
+      tx: lerp(0, guestPos.x, k),
+      ty: lerp(H * 0.46, guestPos.y, k),
+      tz: lerp(0, guestPos.z, k),
+      off: lerp(1, portrait() ? 1.15 : 1.55, hero),
+    };
+  }
+  /** The opening's shot list: low and close on the left wing, then a crane up and back. */
+  function introPose(t: number): Pose {
+    const keys: [number, Pose][] = [
+      [0, { az: 4, el: 3, dist: fitDist(48) * 0.42, fov: 48, tx: -5.5, ty: 3.4, tz: 0, off: 0 }],
+      [0.42, { az: 20, el: 10, dist: fitDist(38) * 0.62, fov: 38, tx: -1.5, ty: 4, tz: 0, off: 0 }],
+      [0.72, { az: 33, el: 19, dist: fitDist(28) * 0.86, fov: 28, tx: 0, ty: 4, tz: 0, off: 0.45 }],
+      [1, dayPose(0)],
+    ];
+    for (let i = 1; i < keys.length; i++) {
+      const [t1, b] = keys[i];
+      const [t0, a] = keys[i - 1];
+      if (t <= t1) {
+        const k = smooth(clamp((t - t0) / (t1 - t0)));
+        return {
+          az: lerp(a.az, b.az, k),
+          el: lerp(a.el, b.el, k),
+          dist: lerp(a.dist, b.dist, k),
+          fov: lerp(a.fov, b.fov, k),
+          tx: lerp(a.tx, b.tx, k),
+          ty: lerp(a.ty, b.ty, k),
+          tz: lerp(a.tz, b.tz, k),
+          off: lerp(a.off, b.off, k),
+        };
+      }
+    }
+    return keys[keys.length - 1][1];
+  }
+
+  function aim(pose: Pose, drift: number) {
+    const az = rad(pose.az + drift);
+    const el = rad(pose.el);
+    target.set(pose.tx, pose.ty, pose.tz);
+    camera.position.set(
+      target.x + pose.dist * Math.cos(el) * Math.sin(az),
+      target.y + pose.dist * Math.sin(el),
+      target.z + pose.dist * Math.cos(el) * Math.cos(az),
+    );
+    camera.fov = pose.fov;
+    camera.aspect = w / h;
+    camera.lookAt(target);
     // Room for the captions: the building sits right of centre on wide
     // screens and low on tall ones.
-    const sx = portrait ? 0 : halfW * 0.3;
-    const sy = portrait ? halfH * 0.3 : 0;
-    camera.left = -halfW - sx;
-    camera.right = halfW - sx;
-    camera.top = halfH + sy;
-    camera.bottom = -halfH + sy;
-    const az = THREE.MathUtils.degToRad(lerp(34, 56, p));
-    const el = THREE.MathUtils.degToRad(lerp(31, 24, p));
-    target.copy(centre).lerp(guestPos, focus * 0.3);
-    const R = 80;
-    camera.position.set(
-      target.x + R * Math.cos(el) * Math.sin(az),
-      target.y + R * Math.sin(el),
-      target.z + R * Math.cos(el) * Math.cos(az),
-    );
-    camera.lookAt(target);
+    if (portrait()) camera.setViewOffset(w, h, 0, -0.16 * h * pose.off, w, h);
+    else camera.setViewOffset(w, h, -0.16 * w * pose.off, 0, w, h);
     camera.updateProjectionMatrix();
   }
 
-  function apply(p: number) {
-    const drawT = smooth(seg(p, BEATS.draw));
-    lineGeo.setDrawRange(0, Math.floor((lineCount * drawT) / 2) * 2);
+  /* ── One frame ────────────────────────────────────────────── */
+  function apply(now: number): boolean {
+    const ti = introT(now);
+    const p = progress;
 
-    const inkT = smooth(seg(p, BEATS.ink));
+    // The drawing plots itself, then the ink rises through it.
+    const drawT = smooth(seg(ti, [0.04, 0.44]));
+    lineGeo.setDrawRange(0, Math.floor((lineCount * drawT) / 2) * 2);
+    const inkT = smooth(seg(ti, [0.34, 0.66]));
     clip.constant = lerp(-0.5, H + 4, inkT);
 
     const night = smooth(seg(p, [BEATS.audit[0] + 0.05, BEATS.audit[1]]));
-    lineMat.opacity = xray ? 0.95 : Math.min(1, lerp(0.9, 0.14, inkT) + night * 0.62);
-    gridMat.opacity = xray ? 0.22 : 0.06 + 0.08 * (1 - inkT) + 0.06 * night;
+    lineMat.opacity = xray ? 0.95 : Math.min(1, lerp(0.95, 0.14, inkT) + night * 0.62);
+    gridMat.opacity = xray ? 0.22 : 0.05 + 0.1 * (1 - inkT) + 0.06 * night;
 
+    // The board comes online: a cascade of the app's status colours.
     for (const r of rooms) {
+      const at = 0.58 + (r.order / maxOrder) * 0.16;
+      const boot = smooth(seg(ti, [at, at + 0.05]));
       const s = statusAt(r.floor, r.i, p);
-      if (s !== r.status) {
-        r.status = s;
-        r.mat.color.setHex(STATUS[s]);
-      }
+      r.mat.color.copy(unlit).lerp(tmp.setHex(STATUS[s]), boot);
       r.win.emissiveIntensity = s === "occupied" ? 2.4 * windowGlow(r.floor, p) : 0;
     }
 
-    const d = daylight(p);
-    const low = 1 - Math.abs(d * 2 - 1); // dawn and dusk
+    // Light: the dawn in the opening, then the scrolled day.
+    const dawn = smooth(seg(ti, [0.42, 0.84]));
+    const d = daylight(p) * dawn;
     sun.intensity = lerp(0.04, 2.6, d);
-    sun.color.copy(white).lerp(warm, smooth(Math.max(0, 1 - d) * 0.9) * 0.6 + low * 0.15);
-    hemi.intensity = lerp(0.32, 0.95, d);
+    sun.color.copy(white).lerp(warm, 0.55 * (1 - smooth(d)));
+    hemi.intensity = lerp(0.3, 0.95, d);
     hemi.color.copy(moon).lerp(white, smooth(d));
-    const sweep = lerp(-1.1, 1.1, seg(p, [0.12, 0.8]));
-    sun.position.set(Math.sin(sweep) * 40, 18 + 26 * Math.cos(sweep * 0.9) * (0.4 + d * 0.6), 30);
+    const arc = ti < 1 ? lerp(-1.25, -0.85, dawn) : lerp(-0.85, 1.1, seg(p, [0, 0.72]));
+    sun.position.set(Math.sin(arc) * 40, 14 + 30 * Math.cos(arc * 0.9) * (0.35 + d * 0.65), 30);
     sun.target.position.set(0, 0, 0);
-    // The sign: inked by day, lit in amber by night.
-    signMat.color.copy(ink).lerp(amber, smooth(seg(p, [0.66, 0.74])));
+    signMat.color.copy(ink).lerp(amber, smooth(seg(p, [0.56, 0.64])));
 
-    frame(p);
+    // While the title is on screen the system reads the building: an amber
+    // band climbs the facade every few seconds.
+    const idle = introDone && p < 0.05 && !xray;
+    if (idle) {
+      const cyc = ((now - born) / 4800) % 1;
+      sweep.position.y = lerp(-0.2, H + 0.4, smooth(cyc));
+      sweepMat.opacity = 0.32 * Math.sin(Math.PI * cyc) * (1 - smooth(seg(p, [0.02, 0.05])));
+    } else sweepMat.opacity = 0;
+
+    const drift = idle ? Math.sin((now - born) / 3000) * 1.2 : 0;
+    aim(ti < 1 ? introPose(ti) : dayPose(p), drift);
+    return ti < 1 || idle;
   }
 
   function project() {
-    const out = { room: { x: 0, y: 0 }, roof: { x: 0, y: 0 } };
     v.copy(guestPos).project(camera);
-    out.room = { x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h };
+    const room = { x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h };
     v.copy(roofPos).project(camera);
-    out.roof = { x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h };
-    o.onProject(out);
+    const roof = { x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h };
+    o.onProject({ room, roof });
   }
 
   function render() {
     raf = 0;
-    apply(progress);
+    const again = apply(performance.now());
     solids.visible = !xray;
     renderer.render(scene, camera);
     project();
@@ -330,6 +430,7 @@ export async function createHotelScene(o: HotelSceneOptions): Promise<HotelScene
       first = false;
       o.onFirstFrame();
     }
+    if (again && document.visibilityState === "visible") raf = requestAnimationFrame(render);
   }
   const request = () => {
     if (!raf) raf = requestAnimationFrame(render);
@@ -345,6 +446,8 @@ export async function createHotelScene(o: HotelSceneOptions): Promise<HotelScene
   ro.observe(host);
   resize();
 
+  const onVis = () => document.visibilityState === "visible" && request();
+  document.addEventListener("visibilitychange", onVis);
   const onLost = (e: Event) => {
     e.preventDefault();
     o.onLost();
@@ -357,6 +460,19 @@ export async function createHotelScene(o: HotelSceneOptions): Promise<HotelScene
       progress = p;
       request();
     },
+    playIntro() {
+      if (introAt === null && !introDone) introAt = performance.now();
+      request();
+    },
+    skipIntro() {
+      if (introDone) return;
+      if (introAt === null) introDone = true;
+      else if (skipFrom < 0) {
+        skipFrom = introT(performance.now());
+        skipAt = performance.now();
+      }
+      request();
+    },
     setXray(on) {
       xray = on;
       request();
@@ -364,6 +480,7 @@ export async function createHotelScene(o: HotelSceneOptions): Promise<HotelScene
     dispose() {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      document.removeEventListener("visibilitychange", onVis);
       canvas.removeEventListener("webglcontextlost", onLost);
       scene.traverse((obj) => {
         const m = obj as THREE.Mesh;
