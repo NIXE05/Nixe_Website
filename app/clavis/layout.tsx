@@ -1,7 +1,11 @@
 import type { Metadata, Viewport } from "next";
+import { Caveat } from "next/font/google";
 import type { ReactNode } from "react";
 
 import "./clavis.css";
+
+/** The receptionist's hand on the night desk: the register, the chits, the notes. */
+const hand = Caveat({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-hand", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Clavis · The Key to running it all, Intelligently",
@@ -44,7 +48,7 @@ export const viewport: Viewport = { themeColor: "#F5F3EF" };
  */
 export default function ClavisLayout({ children }: { children: ReactNode }) {
   return (
-    <div data-theme="clavis" className="contents">
+    <div data-theme="clavis" className={`contents ${hand.variable}`}>
       {children}
     </div>
   );

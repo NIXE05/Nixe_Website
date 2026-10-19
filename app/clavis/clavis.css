@@ -813,242 +813,6 @@ html.xray [data-theme="clavis"] .hz { display: none; }
 }
 
 /* ─────────────────────────────────────────────────────────────
-   THE HOTEL STAGE (_components/hotel/HotelStage.tsx)
-   A sticky stage over a long track. Everything on it is absolutely
-   placed against the stage; the captions share one spot and take
-   turns. Motion values write opacity/transform; nothing here
-   animates on its own.
-   ───────────────────────────────────────────────────────────── */
-[data-theme="clavis"] .hs-track { position: relative; height: 470vh; --hs-gutter: max(40px, calc((100vw - 1440px) / 2 + 40px)); }
-[data-theme="clavis"] .hs-stage { position: sticky; top: 0; height: 100vh; height: 100dvh; overflow: hidden; }
-[data-theme="clavis"] .hs-sky {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(ellipse 60% 55% at 64% 60%, color-mix(in srgb, var(--th-night-raise) 95%, transparent), transparent 72%),
-    var(--tone-bg);
-}
-[data-theme="clavis"] .hs-canvas { position: absolute; inset: 0; opacity: 0; transition: opacity 0.7s var(--ease-io); }
-[data-theme="clavis"] .hs-canvas.is-on { opacity: 1; }
-
-[data-theme="clavis"] .hs-hero {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
-  padding: 0 var(--hs-gutter);
-  pointer-events: none;
-}
-[data-theme="clavis"] .hs-hero > * { pointer-events: auto; }
-[data-theme="clavis"] .hs-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  border: 1px solid var(--tone-line);
-  font-family: var(--font-jetbrains), ui-monospace, monospace;
-  font-size: 0.6rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--tone-fg-2);
-}
-[data-theme="clavis"] .hs-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--th-accent); }
-[data-theme="clavis"] .hs-name {
-  margin-top: 1.4rem;
-  font-family: var(--font-jakarta), system-ui, sans-serif;
-  font-weight: 800;
-  font-size: clamp(4.2rem, 11.5vw, 11.5rem);
-  letter-spacing: -0.055em;
-  line-height: 0.86;
-  color: var(--tone-fg);
-}
-[data-theme="clavis"] .hs-dot { color: var(--th-accent); }
-[data-theme="clavis"] .hs-tagline {
-  margin-top: 1.2rem;
-  max-width: 22ch;
-  font-family: var(--font-jakarta), system-ui, sans-serif;
-  font-weight: 600;
-  font-size: clamp(1.3rem, 2.5vw, 2.1rem);
-  letter-spacing: -0.025em;
-  line-height: 1.15;
-  color: var(--tone-fg-2);
-}
-[data-theme="clavis"] .hs-hint { position: absolute; left: 50%; bottom: 28px; translate: -50% 0; color: var(--tone-fg-3); font-size: 0.56rem; }
-
-[data-theme="clavis"] .hs-captions { position: absolute; left: var(--hs-gutter); top: calc(50% - 5.5rem); width: min(34rem, 38vw); pointer-events: none; }
-[data-theme="clavis"] .hs-caption { position: absolute; left: 0; top: 0; width: 100%; }
-[data-theme="clavis"] .hs-title {
-  font-family: var(--font-jakarta), system-ui, sans-serif;
-  font-weight: 800;
-  font-size: clamp(2.5rem, 5.2vw, 5rem);
-  letter-spacing: -0.045em;
-  line-height: 0.96;
-  color: var(--tone-fg);
-}
-[data-theme="clavis"] .hs-sub { margin-top: 1.1rem; max-width: 30ch; font-size: clamp(1.02rem, 1.3vw, 1.22rem); line-height: 1.45; color: var(--tone-fg-2); }
-
-[data-theme="clavis"] .hs-clock { position: absolute; left: var(--hs-gutter); top: calc(50% - 12.5rem); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-[data-theme="clavis"] .hs-clock-label { color: var(--tone-fg-3); font-size: 0.56rem; }
-[data-theme="clavis"] .hs-clock-time {
-  font-family: var(--font-jetbrains), ui-monospace, monospace;
-  font-size: clamp(2.4rem, 5vw, 4.6rem);
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  line-height: 1;
-  color: var(--schem);
-  text-shadow: 0 0 22px color-mix(in srgb, var(--schem) 45%, transparent);
-  font-variant-numeric: tabular-nums;
-}
-
-/* The callouts' fixed home, top right; a leader line ties them to the room. */
-[data-theme="clavis"] .hs-callouts { position: absolute; right: var(--hs-gutter); top: 15vh; width: 15.5rem; height: 9rem; pointer-events: none; }
-[data-theme="clavis"] .hs-leader { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-[data-theme="clavis"] .hs-leader line { stroke: var(--schem); stroke-width: 1; stroke-dasharray: 3 4; }
-[data-theme="clavis"] .hs-leader circle { fill: var(--tone-bg); stroke: var(--schem); stroke-width: 1.5; }
-[data-theme="clavis"] .hs-callout {
-  position: absolute;
-  right: 0;
-  top: 0;
-  width: 100%;
-  padding: 13px 15px 12px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--th-night-raise) 92%, transparent);
-  border: 1px solid color-mix(in srgb, var(--schem) 35%, transparent);
-  box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(0, 0, 0, 0.2);
-  will-change: transform, opacity;
-}
-[data-theme="clavis"] .hs-card-label {
-  margin-bottom: 7px;
-  font-family: var(--font-jetbrains), ui-monospace, monospace;
-  font-size: 0.56rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--schem);
-}
-[data-theme="clavis"] .hs-step { padding: 3px 0; font-size: 0.88rem; line-height: 1.4; color: var(--tone-fg); }
-[data-theme="clavis"] .hs-step.is-done { color: #3ddc97; font-weight: 600; }
-[data-theme="clavis"] .hs-step.is-done::before { content: "✓ "; }
-
-[data-theme="clavis"] .hs-close { position: absolute; left: var(--hs-gutter); bottom: 15vh; max-width: min(40rem, 44vw); }
-[data-theme="clavis"] .hs-systems { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 1.6rem; }
-[data-theme="clavis"] .hs-systems li {
-  padding: 9px 14px;
-  border-radius: 999px;
-  border: 1px solid var(--tone-line);
-  font-family: var(--font-jetbrains), ui-monospace, monospace;
-  font-size: 0.66rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--tone-fg);
-}
-[data-theme="clavis"] .hs-note { position: absolute; right: var(--hs-gutter); bottom: 26px; color: var(--tone-fg-4); font-size: 0.54rem; }
-[data-theme="clavis"] .hs-list-title { font-family: var(--font-jakarta), system-ui, sans-serif; font-weight: 800; font-size: 1.4rem; letter-spacing: -0.02em; color: var(--tone-fg); }
-
-@media (max-width: 767px) {
-  [data-theme="clavis"] .hs-track { height: 400vh; --hs-gutter: 24px; }
-  [data-theme="clavis"] .hs-hero { justify-content: flex-start; padding-top: 15vh; }
-  [data-theme="clavis"] .hs-captions { top: 17vh; left: 24px; right: 24px; width: auto; }
-  [data-theme="clavis"] .hs-clock { top: 11vh; left: 24px; }
-  [data-theme="clavis"] .hs-clock-time { font-size: 1.6rem; }
-  [data-theme="clavis"] .hs-callouts { top: auto; right: 24px; left: 24px; bottom: 76px; width: auto; height: 7.5rem; }
-  [data-theme="clavis"] .hs-close { left: 24px; right: 24px; bottom: auto; top: 13vh; max-width: none; }
-  [data-theme="clavis"] .hs-note { left: 24px; right: auto; }
-}
-
-/* ─────────────────────────────────────────────────────────────
-   THE FILM (_components/Film.tsx): one laptop pinned mid-screen,
-   the real screens crossfading on it, a phone for WhatsApp.
-   ───────────────────────────────────────────────────────────── */
-[data-theme="clavis"] .fm-track { position: relative; }
-[data-theme="clavis"] .fm-stage {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  height: 100dvh;
-  overflow: hidden;
-  background:
-    radial-gradient(ellipse 62% 48% at 50% 64%, color-mix(in srgb, var(--th-night-raise) 92%, transparent), transparent 76%),
-    var(--tone-bg);
-}
-[data-theme="clavis"] .fm-captions { position: absolute; left: 0; right: 0; top: 10.5vh; height: 9.5rem; pointer-events: none; }
-[data-theme="clavis"] .fm-caption { position: absolute; left: 24px; right: 24px; top: 0; text-align: center; }
-[data-theme="clavis"] .fm-title {
-  font-family: var(--font-jakarta), system-ui, sans-serif;
-  font-weight: 800;
-  font-size: clamp(2.2rem, 4.6vw, 4.6rem);
-  letter-spacing: -0.045em;
-  line-height: 0.98;
-  color: var(--tone-fg);
-  text-align: center;
-}
-[data-theme="clavis"] .fm-sub { margin: 0.9rem auto 0; max-width: 42ch; font-size: clamp(1rem, 1.25vw, 1.16rem); line-height: 1.45; color: var(--tone-fg-2); text-align: center; }
-[data-theme="clavis"] .fm-rig {
-  position: absolute;
-  left: 50%;
-  top: calc(10.5vh + 10.5rem);
-  translate: -50% 0;
-  width: min(1060px, 80vw, calc((100dvh - 10.5vh - 16rem) * 1.5));
-  perspective: 1800px;
-}
-[data-theme="clavis"] .fm-device { transform-style: preserve-3d; will-change: transform; }
-[data-theme="clavis"] .fm-screen {
-  aspect-ratio: 16 / 10;
-  padding: 1.2%;
-  border-radius: 18px 18px 6px 6px;
-  background: #0c0e13;
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.09),
-    0 0 0 2px rgba(0, 0, 0, 0.6),
-    0 70px 140px -50px rgba(0, 0, 0, 0.85),
-    0 0 90px -10px color-mix(in srgb, var(--schem) 16%, transparent);
-}
-[data-theme="clavis"] .fm-screen-inner { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 9px 9px 2px 2px; background: #f2f1ee; }
-[data-theme="clavis"] .fm-shot { position: absolute; inset: 0; will-change: opacity; }
-[data-theme="clavis"] .fm-base {
-  position: relative;
-  height: clamp(10px, 1.4vw, 18px);
-  margin: 0 -7%;
-  border-radius: 2px 2px 22px 22px;
-  background: linear-gradient(#d7dae0, #9196a0 70%, #6c717a);
-  box-shadow: 0 34px 60px -24px rgba(0, 0, 0, 0.85);
-}
-[data-theme="clavis"] .fm-base::before { content: ""; position: absolute; left: 50%; top: 0; width: 16%; height: 42%; translate: -50% 0; border-radius: 0 0 8px 8px; background: rgba(0, 0, 0, 0.2); }
-[data-theme="clavis"] .fm-phone { position: absolute; right: -5%; bottom: -8%; width: clamp(180px, 23%, 270px); will-change: transform, opacity; }
-[data-theme="clavis"] .fm-phone-body {
-  display: flex;
-  flex-direction: column;
-  aspect-ratio: 9 / 18;
-  overflow: hidden;
-  border-radius: 30px;
-  border: 7px solid #111;
-  background: #e9e2d8;
-  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.08);
-}
-[data-theme="clavis"] .fm-chapters { position: absolute; left: 50%; bottom: 4.5vh; translate: -50% 0; display: flex; gap: clamp(12px, 2vw, 30px); }
-[data-theme="clavis"] .fm-chapter {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--font-jetbrains), ui-monospace, monospace;
-  font-size: 0.56rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--tone-fg);
-}
-[data-theme="clavis"] .fm-chapter i { display: block; width: 100%; height: 2px; background: var(--schem); }
-[data-theme="clavis"] .fm-note { position: absolute; left: max(24px, calc((100vw - 1440px) / 2 + 40px)); bottom: 26px; }
-@media (max-width: 767px) {
-  [data-theme="clavis"] .fm-captions { top: 12vh; }
-  [data-theme="clavis"] .fm-rig { width: 90vw; top: calc(12vh + 12rem); }
-  [data-theme="clavis"] .fm-chapters { display: none; }
-  [data-theme="clavis"] .fm-phone { width: 40%; right: -2%; bottom: auto; top: 60%; }
-  [data-theme="clavis"] .fm-note { display: none; }
-}
-
-/* ─────────────────────────────────────────────────────────────
    TRY IT YOURSELF (_components/Try.tsx)
    ───────────────────────────────────────────────────────────── */
 [data-theme="clavis"] .try-tabs { position: relative; display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 28px; }
@@ -1240,80 +1004,209 @@ html.xray [data-theme="clavis"] .hz { display: none; }
 }
 [data-theme="clavis"] .try-handle:focus-visible span { outline: 2px solid var(--tone-fg); outline-offset: 3px; }
 
-/* ─── The hotel's opening (data-intro on .hs-stage: wait → play → done).
-   The letterbox is closed while the film plays and opens as the title
-   lands; the title rises out of a soft blur, line by line. Timings
-   follow timeline.ts (INTRO_MS 6400, INTRO_TITLE_MS 5000). Without
-   script the stage stays "wait" only until HotelStage's fallback,
-   2.6 s at most, and reduced motion never sees any of it. */
-[data-theme="clavis"] .hs-stage::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(ellipse 85% 80% at 55% 50%, transparent 55%, rgba(2, 4, 10, 0.55));
-}
-[data-theme="clavis"] .hs-bars { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
-[data-theme="clavis"] .hs-bars::before,
-[data-theme="clavis"] .hs-bars::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 11vh;
-  background: #04060b;
-  transform: scaleY(0);
-  transition: transform 0.6s var(--ease-out);
-}
-[data-theme="clavis"] .hs-bars::before { top: 0; transform-origin: top; }
-[data-theme="clavis"] .hs-bars::after { bottom: 0; transform-origin: bottom; }
-[data-theme="clavis"] .hs-stage[data-intro="wait"] .hs-bars::before,
-[data-theme="clavis"] .hs-stage[data-intro="wait"] .hs-bars::after { transform: scaleY(1); }
-[data-theme="clavis"] .hs-stage[data-intro="play"] .hs-bars::before,
-[data-theme="clavis"] .hs-stage[data-intro="play"] .hs-bars::after { animation: hs-bars 6400ms linear both; }
-@keyframes hs-bars {
-  0%, 78% { transform: scaleY(1); }
-  95%, 100% { transform: scaleY(0); }
+/* ─────────────────────────────────────────────────────────────
+   THE INTRO (_components/intro/): in the spirit of jyxdi's. On a
+   dark, warm ground the wordmark draws itself stroke by stroke, the
+   amber dot drops into place and its light blooms, a hand writes the
+   line, and the visitor is asked in. Pure CSS keyed off
+   html[data-clavis-intro="play"], so it runs during parse; "open"
+   fades it into the desk; a failsafe clears it at 14 s regardless.
+   ───────────────────────────────────────────────────────────── */
+.cv-intro { position: fixed; inset: 0; z-index: 3000; display: none; overflow: hidden; background: #0b0806; color: #f5f1e8; }
+html[data-clavis-intro="play"] .cv-intro,
+html[data-clavis-intro="open"] .cv-intro { display: block; }
+html[data-clavis-intro="play"] { overflow: hidden; }
+html[data-clavis-intro="play"] .cv-intro { animation: cv-gone 0.01s linear 14s both; }
+html[data-clavis-intro="open"] .cv-intro { pointer-events: none; animation: cv-out 0.95s cubic-bezier(0.25, 0, 0.25, 1) both; }
+@keyframes cv-gone { to { visibility: hidden; pointer-events: none; } }
+@keyframes cv-out {
+  0% { opacity: 1; filter: brightness(1); }
+  25% { opacity: 1; filter: brightness(1.7); }
+  100% { opacity: 0; filter: brightness(1); }
 }
 
-[data-theme="clavis"] .hs-hero-in { display: flex; flex-direction: column; align-items: flex-start; }
-[data-theme="clavis"] .hs-stage[data-intro="wait"] .hs-hero-in > * { opacity: 0; }
-[data-theme="clavis"] .hs-stage[data-intro="play"] .hs-hero-in > * { animation: hs-rise 1.2s var(--ease-out) both; }
-[data-theme="clavis"] .hs-stage[data-intro="play"] .hs-hero-in > :nth-child(1) { animation-delay: 5000ms; }
-[data-theme="clavis"] .hs-stage[data-intro="play"] .hs-hero-in > :nth-child(2) { animation-delay: 5120ms; }
-[data-theme="clavis"] .hs-stage[data-intro="play"] .hs-hero-in > :nth-child(3) { animation-delay: 5380ms; }
-[data-theme="clavis"] .hs-stage[data-intro="play"] .hs-hero-in > :nth-child(4) { animation-delay: 5620ms; }
-@keyframes hs-rise {
-  from { opacity: 0; transform: translateY(38px); filter: blur(12px); }
-  to { opacity: 1; transform: none; filter: blur(0); }
-}
-[data-theme="clavis"] .hs-stage:not([data-intro="done"]) .hs-hint,
-[data-theme="clavis"] .hs-stage:not([data-intro="done"]) .hs-note { visibility: hidden; }
+.cv-orbs { position: absolute; inset: 0; filter: blur(60px); opacity: 0; animation: cv-fade 3s ease 0.2s both; }
+.cv-orbs i { position: absolute; width: 38vmax; height: 38vmax; border-radius: 50%; mix-blend-mode: screen; animation: cv-drift 16s ease-in-out infinite alternate; }
+.cv-orbs i:nth-child(1) { left: 18%; top: 22%; background: radial-gradient(circle, rgba(245, 158, 11, 0.22), transparent 65%); }
+.cv-orbs i:nth-child(2) { right: 14%; top: 34%; background: radial-gradient(circle, rgba(196, 72, 46, 0.16), transparent 65%); animation-duration: 21s; }
+.cv-orbs i:nth-child(3) { left: 38%; bottom: 4%; background: radial-gradient(circle, rgba(96, 120, 210, 0.12), transparent 65%); animation-duration: 25s; }
+@keyframes cv-drift { to { transform: translate(6vmax, -4vmax) scale(1.15); } }
+@keyframes cv-fade { to { opacity: 1; } }
 
-/* ─── The film in 3D (film/FilmScene.ts): the canvas fills the stage;
-   the captions and the phone sit over it. ─── */
-[data-theme="clavis"] .fm-canvas { position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s var(--ease-io); }
-[data-theme="clavis"] .fm-canvas.is-on { opacity: 1; }
-[data-theme="clavis"] .fm-stage::after {
-  content: "";
+.cv-bloom {
   position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(ellipse 80% 75% at 50% 58%, transparent 55%, rgba(2, 4, 10, 0.6));
+  left: 50%;
+  top: 43%;
+  width: 110vmax;
+  height: 110vmax;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.3), rgba(245, 158, 11, 0.08) 30%, transparent 58%);
+  opacity: 0;
+  scale: 0.25;
+  animation: cv-bloom 2.4s cubic-bezier(0.22, 1, 0.36, 1) 2.35s both;
 }
-[data-theme="clavis"] .fm-intro {
+@keyframes cv-bloom { to { opacity: 1; scale: 1; } }
+
+.cv-mark { position: absolute; left: 50%; top: 43%; width: min(860px, 88vw); translate: -50% -50%; overflow: visible; }
+.cv-mark tspan {
+  fill: #f5f1e8;
+  fill-opacity: 0;
+  stroke: #f5f1e8;
+  stroke-width: 1.4;
+  stroke-dasharray: 1100;
+  stroke-dashoffset: 1100;
+  animation:
+    cv-draw 1.7s cubic-bezier(0.6, 0.05, 0.3, 1) calc(0.35s + var(--i) * 0.16s) both,
+    cv-ink 0.8s cubic-bezier(0.25, 0, 0.25, 1) calc(2.05s + var(--i) * 0.07s) both;
+}
+@keyframes cv-draw { to { stroke-dashoffset: 0; } }
+@keyframes cv-ink { to { fill-opacity: 1; stroke-opacity: 0; } }
+.cv-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  filter: drop-shadow(0 0 18px rgba(245, 158, 11, 0.8));
+  animation: cv-dot 1s cubic-bezier(0.3, 1.5, 0.5, 1) 2.15s both;
+}
+@keyframes cv-dot {
+  from { transform: translateY(-320px) scale(0.5); opacity: 0; }
+  35% { opacity: 1; }
+  to { transform: none; opacity: 1; }
+}
+.cv-hand {
   position: absolute;
-  left: 24px;
-  right: 24px;
-  top: 10.5vh;
+  left: 50%;
+  top: calc(43% + min(124px, 12.5vw));
+  translate: -50% 0;
+  white-space: nowrap;
+  font-family: var(--font-hand), cursive;
+  font-weight: 700;
+  font-size: clamp(1.9rem, 3.6vw, 3.2rem);
+  color: #f3c97a;
+  rotate: -2deg;
+  clip-path: inset(0 100% 0 0);
+  animation: cv-write 1.7s linear 3s both;
+}
+@keyframes cv-write { to { clip-path: inset(0 -2% 0 0); } }
+.cv-cta {
+  position: absolute;
+  left: 50%;
+  top: calc(43% + min(220px, 22vw));
+  translate: -50% 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
-  pointer-events: none;
+  gap: 12px;
+  opacity: 0;
+  animation: cv-fade 0.9s ease 4.6s both;
 }
-[data-theme="clavis"] .fm-intro .mono-label { color: var(--schem); font-size: 0.6rem; }
-[data-theme="clavis"] .fm-stage > .fm-phone { position: absolute; right: max(24px, 8vw); bottom: 10vh; width: clamp(190px, 17vw, 260px); z-index: 2; }
+.cv-open {
+  padding: 15px 26px;
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.08);
+  color: #f5f1e8;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  transition: background 0.3s ease, border-color 0.3s ease;
+}
+.cv-open:hover { background: rgba(245, 158, 11, 0.2); border-color: rgba(245, 158, 11, 0.9); }
+.cv-open span { display: inline-block; margin-left: 6px; transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+.cv-open:hover span { transform: translateX(4px); }
+.cv-wait { font-family: var(--font-jetbrains), ui-monospace, monospace; font-size: 0.56rem; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(245, 241, 232, 0.4); }
+.cv-corner { position: absolute; right: 24px; top: 22px; opacity: 0; animation: cv-fade 0.8s ease 1s both; }
+
+/* ─────────────────────────────────────────────────────────────
+   THE NIGHT DESK (_components/desk/): a sticky stage over a long
+   track, in the desk's own warm palette.
+   ───────────────────────────────────────────────────────────── */
+[data-theme="clavis"] .dk-track { position: relative; height: 920vh; --dk-gutter: max(40px, calc((100vw - 1440px) / 2 + 40px)); }
+[data-theme="clavis"] .dk-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: radial-gradient(ellipse 75% 65% at 58% 58%, #1b130c, #0a0705 72%);
+  color: #f5f1e8;
+}
+[data-theme="clavis"] .dk-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 85% 80% at 55% 52%, transparent 52%, rgba(3, 2, 1, 0.7)); }
+[data-theme="clavis"] .dk-canvas { position: absolute; inset: 0; opacity: 0; transition: opacity 1.1s ease; }
+[data-theme="clavis"] .dk-canvas.is-on { opacity: 1; }
+
+[data-theme="clavis"] .dk-hero { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 0 var(--dk-gutter); pointer-events: none; }
+[data-theme="clavis"] .dk-hero > * { pointer-events: auto; }
+[data-theme="clavis"] .dk-chip,
+[data-theme="clavis"] .dk-hint,
+[data-theme="clavis"] .dk-note,
+[data-theme="clavis"] .dk-sound,
+[data-theme="clavis"] .dk-systems li { font-family: var(--font-jetbrains), ui-monospace, monospace; letter-spacing: 0.14em; text-transform: uppercase; }
+[data-theme="clavis"] .dk-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid rgba(245, 241, 232, 0.18); font-size: 0.58rem; color: rgba(245, 241, 232, 0.7); }
+[data-theme="clavis"] .dk-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--th-accent); }
+[data-theme="clavis"] .dk-name {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  margin-top: 1.2rem;
+  font-family: var(--font-jakarta), system-ui, sans-serif;
+  font-weight: 800;
+  font-size: clamp(4rem, 10vw, 9.5rem);
+  letter-spacing: -0.04em;
+  line-height: 0.9;
+  color: #f5f1e8;
+}
+[data-theme="clavis"] .dk-name i { flex: none; width: 0.36em; height: 0.36em; border-radius: 50%; background: var(--th-accent); box-shadow: 0 0 40px rgba(245, 158, 11, 0.6); }
+[data-theme="clavis"] .dk-tagline { margin-top: 1rem; max-width: 20ch; font-family: var(--font-jakarta), system-ui, sans-serif; font-weight: 600; font-size: clamp(1.3rem, 2.3vw, 2rem); letter-spacing: -0.025em; line-height: 1.15; color: rgba(245, 241, 232, 0.72); }
+[data-theme="clavis"] .dk-psst { margin-top: 30px; font-family: var(--font-hand), cursive; font-weight: 700; font-size: 1.7rem; color: #f3c97a; rotate: -3deg; }
+[data-theme="clavis"] .dk-hint { position: absolute; left: 50%; bottom: 26px; translate: -50% 0; font-size: 0.56rem; color: rgba(245, 241, 232, 0.45); }
+[data-theme="clavis"] .dk-sound {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 241, 232, 0.22);
+  color: rgba(245, 241, 232, 0.75);
+  font-size: 0.6rem;
+  transition: color 0.25s ease, border-color 0.25s ease;
+}
+[data-theme="clavis"] .dk-sound.is-on { color: #f59e0b; border-color: rgba(245, 158, 11, 0.55); }
+.cv-intro .dk-sound {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 241, 232, 0.22);
+  color: rgba(245, 241, 232, 0.75);
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.cv-intro .dk-sound.is-on { color: #f59e0b; border-color: rgba(245, 158, 11, 0.55); }
+
+[data-theme="clavis"] .dk-captions { position: absolute; z-index: 2; left: var(--dk-gutter); top: calc(50% - 8rem); width: min(34rem, 38vw); pointer-events: none; }
+[data-theme="clavis"] .dk-old { position: absolute; left: 0; top: 0; max-width: 18ch; font-family: var(--font-hand), cursive; font-weight: 700; font-size: clamp(1.7rem, 2.5vw, 2.4rem); line-height: 1.15; color: #f3c97a; rotate: -1.5deg; }
+[data-theme="clavis"] .dk-cap { position: absolute; left: 0; top: 0; width: 100%; }
+[data-theme="clavis"] .dk-title { font-family: var(--font-jakarta), system-ui, sans-serif; font-weight: 800; font-size: clamp(2.4rem, 4.6vw, 4.5rem); letter-spacing: -0.045em; line-height: 0.98; color: #f5f1e8; }
+[data-theme="clavis"] .dk-sub { margin-top: 1rem; max-width: 30ch; font-size: clamp(1rem, 1.25vw, 1.16rem); line-height: 1.45; color: rgba(245, 241, 232, 0.72); }
+[data-theme="clavis"] .dk-close { position: absolute; z-index: 2; left: var(--dk-gutter); bottom: 14vh; max-width: min(40rem, 44vw); }
+[data-theme="clavis"] .dk-systems { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 1.5rem; }
+[data-theme="clavis"] .dk-systems li { padding: 9px 14px; border-radius: 999px; border: 1px solid rgba(245, 241, 232, 0.22); font-size: 0.64rem; color: #f5f1e8; }
+[data-theme="clavis"] .dk-note { position: absolute; z-index: 2; right: var(--dk-gutter); bottom: 26px; font-size: 0.52rem; color: rgba(245, 241, 232, 0.35); }
+[data-theme="clavis"] .dk-old-static { font-family: var(--font-hand), cursive; font-weight: 700; font-size: 1.4rem; color: var(--th-accent); }
+[data-theme="clavis"] .dk-list-title { margin-top: 6px; font-family: var(--font-jakarta), system-ui, sans-serif; font-weight: 800; font-size: 1.4rem; letter-spacing: -0.02em; color: var(--tone-fg); }
+
 @media (max-width: 767px) {
-  [data-theme="clavis"] .fm-stage > .fm-phone { right: 16px; bottom: 10vh; width: 44vw; }
+  [data-theme="clavis"] .dk-track { height: 780vh; --dk-gutter: 24px; }
+  [data-theme="clavis"] .dk-hero { justify-content: flex-start; padding-top: 14vh; }
+  [data-theme="clavis"] .dk-psst { display: none; }
+  [data-theme="clavis"] .dk-captions { top: 11vh; left: 24px; right: 24px; width: auto; }
+  [data-theme="clavis"] .dk-close { left: 24px; right: 24px; top: 12vh; bottom: auto; max-width: none; }
+  [data-theme="clavis"] .dk-note { display: none; }
 }

@@ -5,8 +5,9 @@ import { SmoothScroll } from "@/components/SmoothScroll";
 
 import { ClavisNav } from "./_components/ClavisNav";
 import { MotionPrefs } from "./_components/MotionPrefs";
-import { ClavisFilm } from "./_components/Film";
-import { HotelStage } from "./_components/hotel/HotelStage";
+import { DeskStage } from "./_components/desk/DeskStage";
+import { ClavisIntro } from "./_components/intro/ClavisIntro";
+import { GATE_SCRIPT } from "./_components/intro/gate";
 import { ClavisEarlyAccess, ClavisFewerMistakes, ClavisProductRow, ClavisWhyNow } from "./_components/Plates";
 import { ClavisTry } from "./_components/Try";
 
@@ -14,22 +15,26 @@ import { ClavisTry } from "./_components/Try";
    Clavis, the AI-native hotel operating system. PRE-LAUNCH: every
    status line on this page is deliberate.
 
-   An ad, Apple-style (the owner's brief, 2026-10-19): three set
-   pieces, then short reading plates. Clavis's theme throughout
-   (slate nights, ivory paper, amber drawing; app/globals.css,
-   "Product themes"), and Horizons where a night meets a day.
+   One world, native to the name (Clavis is Latin for "key") and to
+   the trade: THE NIGHT DESK. The owner's brief (2026-10-19) asked for
+   the wow of their portfolio (a dossier) and jyxdi (a sketchbook):
+   one tactile world, a little physical story, an intro like NIXE's.
 
-     hotel  NIGHT   the opening: "Clavis." huge, then a 3D hotel drafts
-                    itself in amber, inks in, and lives one day (Room
-                    304's) to the 01:01 night audit (_components/hotel/)
-     film   NIGHT   the product: one laptop pinned, the real app's
-                    screens playing on it, a phone for WhatsApp (Film.tsx)
+     intro  the wordmark draws itself, the amber dot lands, a hand
+            writes "the key to running it all", "Open the front desk"
+            (_components/intro/)
+     desk   NIGHT  a hotel's front desk at night in three.js; each old
+            habit on it lifts off and turns into its Clavis screen,
+            and the night audit shuts the register (_components/desk/)
      01     paper   try it: four live demos (Try.tsx)
      02     bone    why now: costs keep climbing
      03     paper   fewer mistakes, by design
      04     INK     early access
      row    INK     product row, then the site footer (sheet 06)
-   ───────────────────────────────────────────────────────────── */
+
+   Sound is synthesised (desk/sound.ts) and off until the visitor turns
+   it on. Amber is Clavis's drawing colour and accent.
+   ─────────────────────────────────────────────────────────────── */
 
 /** This page opens on Clavis's night (--th-night, app/globals.css), so the
  *  browser chrome does too. The privacy policy keeps the layout's paper. */
@@ -38,11 +43,13 @@ export const viewport: Viewport = { themeColor: "#0B1120" };
 export default function ClavisPage() {
   return (
     <MotionPrefs>
+      {/* Marks a first visit for the intro before the first paint. */}
+      <script dangerouslySetInnerHTML={{ __html: GATE_SCRIPT }} />
+      <ClavisIntro />
       <SmoothScroll />
       <ClavisNav />
       <main className="relative">
-        <HotelStage />
-        <ClavisFilm />
+        <DeskStage />
         <ClavisTry />
         <ClavisWhyNow />
         <ClavisFewerMistakes />
