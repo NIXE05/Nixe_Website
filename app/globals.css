@@ -192,15 +192,17 @@
 
 /* Clavis · the app's ivory ground and slate darks, drawn in amber. The
    drawing on light is amber-700 a step deeper (#B45309 → #A94E08):
-   #B45309 measures 4.1:1 on bone, under what its labels need. */
+   #B45309 measures 4.1:1 on bone, under what its labels need. Night is
+   the hotel at night, the corridor's warm black, so the plates that meet
+   it (the Try plate's horizon, the nav over it) start from the same colour. */
 :root:has(> body > [data-theme="clavis"]) {
   --th-paper:         #F5F3EF;
   --th-bone:          #ECE8E1;
   --th-raise:         #FFFFFF;
   --th-raise-2:       #FAF8F5;
   --th-fg:            #0C0A09;
-  --th-night:         #0B1120;
-  --th-night-raise:   #142036;
+  --th-night:         #0A0807; /* the hotel at night: the corridor's own warm black */
+  --th-night-raise:   #1A1512;
   --th-night-fg:      #F5F3EF;
   --th-ink:           #0F172A;
   --th-ink-raise:     #1A2438;

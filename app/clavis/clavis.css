@@ -1,20 +1,22 @@
 /* clavis: owned by app/clavis/**. Imported by app/clavis/layout.tsx.
 
-   Every selector is scoped under [data-theme="clavis"] (the route's theme
-   marker, a direct child of <body>), so nothing here can reach another page
-   even if the stylesheet stays loaded after a client-side navigation. Every
-   colour is mixed from the theme's --th-* primitives or the tone variables
-   (--tone-*, --schem*, --glow, --shadow-tint): on this route those are
-   Clavis's slate nights, ivory paper and amber drawing (app/globals.css,
-   "Product themes"). No palette literals. */
+   Every page selector is scoped under [data-theme="clavis"] (the route's
+   theme marker, a direct child of <body>), so nothing here can reach another
+   page even if the stylesheet stays loaded after a client-side navigation;
+   the intro (cv-*) keys off its own element and html[data-clavis-intro].
+   The plates' colours are mixed from the theme's --th-* primitives or the
+   tone variables (--tone-*, --schem*, --glow, --shadow-tint), which on this
+   route are Clavis's (app/globals.css, "Product themes"). Literals stay only
+   where a surface keeps its own palette: the intro's and the corridor's warm
+   night, and the Try demos, which draw the app's own screens. */
 
 /* ═════════════════════════════════════════════════════════════
    FOCUS · a ring that reads on every ground
    The site's ring is `1px dashed currentColor`. On a solid button that
-   is the button's own text, which is the plate's ground: on the night
-   hero, the Night Shift and the ink plates the ring was drawn in the
-   colour it sat on, and the nav's wordmark link took the body's dark
-   over the night. Inside a plate, and in the nav (which carries the
+   is the button's own text, which is the plate's ground: on the
+   corridor's night and the ink plates the ring was drawn in the colour
+   it sat on, and the nav's wordmark link took the body's dark over the
+   night. Inside a plate, and in the nav (which carries the
    tone of the plate under it), the ring takes the plate's foreground.
    X-ray keeps its own ring.
    ═════════════════════════════════════════════════════════════ */
@@ -22,201 +24,8 @@ html:not(.xray) [data-theme="clavis"] :is(.plate, nav) :focus-visible {
   outline-color: var(--tone-fg);
 }
 
-/* ═════════════════════════════════════════════════════════════
-   THE HERO (app/clavis/_components/ClavisHero.tsx)
-   Slate night. The claim on the left; the dashboard on the right
-   as a lit instrument: its construction frame drafted first in the
-   drawing colour, then the screen powered on, its light falling on
-   the ground around it. The lens looks back through it.
-   ═════════════════════════════════════════════════════════════ */
-
-/* A light source behind the screen, a floor glow, a vignette, and the
-   construction grid fading out from the instrument. Static.
-   The floor glow is sized in viewport units and the vignette darkens the
-   sides only, so the hero's foot is a known colour the horizon under it
-   (.hz-from-hero) can carry on without drawing a line. */
-[data-theme="clavis"] .ch-atmos {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 30% 42% at 74% 52%, color-mix(in srgb, var(--th-schem-lit) 13%, transparent), transparent 72%),
-    radial-gradient(ellipse 60% 26vh at 60% 100%, color-mix(in srgb, var(--th-schem-lit) 7%, transparent), transparent 75%),
-    linear-gradient(90deg, color-mix(in srgb, var(--shadow-tint) 30%, transparent), transparent 26%, transparent 76%, color-mix(in srgb, var(--shadow-tint) 22%, transparent));
-}
-[data-theme="clavis"] .ch-atmos::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(color-mix(in srgb, var(--th-schem-lit) 7%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--th-schem-lit) 7%, transparent) 1px, transparent 1px),
-    linear-gradient(color-mix(in srgb, var(--th-schem-lit) 3%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--th-schem-lit) 3%, transparent) 1px, transparent 1px);
-  background-size: 160px 160px, 160px 160px, 32px 32px, 32px 32px;
-  background-position: center center;
-  -webkit-mask-image: radial-gradient(ellipse 62% 70% at 70% 50%, #000 15%, transparent 85%);
-  mask-image: radial-gradient(ellipse 62% 70% at 70% 50%, #000 15%, transparent 85%);
-}
-@media (max-width: 1023px) {
-  [data-theme="clavis"] .ch-atmos {
-    background:
-      radial-gradient(ellipse 60% 30% at 50% 74%, color-mix(in srgb, var(--th-schem-lit) 13%, transparent), transparent 72%),
-      linear-gradient(90deg, color-mix(in srgb, var(--shadow-tint) 30%, transparent), transparent 26%, transparent 76%, color-mix(in srgb, var(--shadow-tint) 22%, transparent));
-  }
-  [data-theme="clavis"] .ch-atmos::before {
-    -webkit-mask-image: radial-gradient(ellipse 80% 50% at 50% 72%, #000 15%, transparent 85%);
-    mask-image: radial-gradient(ellipse 80% 50% at 50% 72%, #000 15%, transparent 85%);
-  }
-}
-
-/* The instrument. Its light is a layer of its own beneath the screen, so
-   the wipe can clip the screen without clipping the light. */
-[data-theme="clavis"] .ch-instrument {
-  position: relative;
-  border-radius: 12px;
-}
-[data-theme="clavis"] .ch-instrument::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 12px;
-  pointer-events: none;
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--th-schem-lit) 26%, transparent),
-    0 0 46px -6px color-mix(in srgb, var(--th-schem-lit) 30%, transparent),
-    0 0 140px 10px color-mix(in srgb, var(--th-schem-lit) 12%, transparent),
-    0 50px 90px -30px var(--shadow-tint);
-  opacity: 0;
-  transition: opacity 1.4s var(--ease-io) 2.05s;
-}
-[data-theme="clavis"] .ch-instrument.is-on::before { opacity: 1; }
-
-/* Construction frame: four lines drafted round the screen in turn, each
-   overshooting its corners, then left faint as the screen's registration. */
-[data-theme="clavis"] .ch-cons {
-  position: absolute;
-  inset: -9px;
-  pointer-events: none;
-  z-index: 2;
-}
-[data-theme="clavis"] .ch-c {
-  position: absolute;
-  background: var(--schem);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--th-schem-lit) 70%, transparent);
-  transition:
-    transform 0.55s var(--ease-out) var(--d, 0s),
-    opacity 0.9s var(--ease-io) 1.9s;
-}
-[data-theme="clavis"] .ch-c-t { left: -16px; right: -16px; top: 0; height: 1px; transform: scaleX(0); transform-origin: 0 50%; --d: 0.15s; }
-[data-theme="clavis"] .ch-c-r { top: -16px; bottom: -16px; right: 0; width: 1px; transform: scaleY(0); transform-origin: 50% 0; --d: 0.42s; }
-[data-theme="clavis"] .ch-c-b { left: -16px; right: -16px; bottom: 0; height: 1px; transform: scaleX(0); transform-origin: 100% 50%; --d: 0.69s; }
-[data-theme="clavis"] .ch-c-l { top: -16px; bottom: -16px; left: 0; width: 1px; transform: scaleY(0); transform-origin: 50% 100%; --d: 0.96s; }
-[data-theme="clavis"] .ch-instrument.is-on .ch-c { transform: none; opacity: 0.32; }
-
-/* The screen's drawing is plotted down the frame. A slider: the clipped box
-   moves one way and its content the other, so the drawing stays put while
-   its edge sweeps, and the compositor runs it. Hidden once the ink has
-   covered it. */
-[data-theme="clavis"] .ch-plan {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  border-radius: 12px;
-  transform: translateY(-101%);
-  transition:
-    transform 1s cubic-bezier(0.45, 0, 0.2, 1) 0.35s,
-    visibility 0s linear 2.5s;
-}
-/* The sheet's ground rides with the drawing, not with the clip, or the
-   empty clip box would show above the frame before it moves. */
-[data-theme="clavis"] .ch-plan-in {
-  height: 100%;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--schem-bg) 84%, transparent);
-  transform: translateY(101%);
-  transition: transform 1s cubic-bezier(0.45, 0, 0.2, 1) 0.35s;
-}
-[data-theme="clavis"] .ch-instrument.is-on .ch-plan {
-  transform: none;
-  visibility: hidden;
-}
-[data-theme="clavis"] .ch-instrument.is-on .ch-plan-in { transform: none; }
-
-/* Then the screen is inked: the same slider, left to right. */
-[data-theme="clavis"] .ch-wipe {
-  position: relative;
-  z-index: 1;
-  overflow: hidden;
-  border-radius: 12px;
-  transform: translateX(-101%);
-  transition: transform 1.05s cubic-bezier(0.6, 0, 0.2, 1) 1.25s;
-}
-[data-theme="clavis"] .ch-wipe-in {
-  transform: translateX(101%);
-  transition: transform 1.05s cubic-bezier(0.6, 0, 0.2, 1) 1.25s;
-}
-[data-theme="clavis"] .ch-instrument.is-on .ch-wipe,
-[data-theme="clavis"] .ch-instrument.is-on .ch-wipe-in {
-  transform: none;
-}
-
-/* The two moving edges: the plotter's scan line under the drawing and the
-   ink's luminous head. Each is a full-size box travelling with its wipe (same
-   duration and curve), its edge drawn by ::after outside any clip, so the
-   glow is whole. Lit only while its wipe runs. */
-[data-theme="clavis"] :is(.ch-scan, .ch-inkhead) {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-}
-[data-theme="clavis"] .ch-scan {
-  transform: translateY(-101%);
-  transition: transform 1s cubic-bezier(0.45, 0, 0.2, 1) 0.35s;
-}
-[data-theme="clavis"] .ch-inkhead {
-  transform: translateX(-101%);
-  transition: transform 1.05s cubic-bezier(0.6, 0, 0.2, 1) 1.25s;
-}
-[data-theme="clavis"] .ch-instrument.is-on :is(.ch-scan, .ch-inkhead) { transform: none; }
-[data-theme="clavis"] .ch-scan::after {
-  content: "";
-  position: absolute;
-  left: -20px;
-  right: -20px;
-  bottom: -1px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--schem) 6%, var(--th-night-fg) 50%, var(--schem) 94%, transparent);
-  box-shadow:
-    0 0 8px 1px color-mix(in srgb, var(--th-schem-lit) 80%, transparent),
-    0 0 30px 5px color-mix(in srgb, var(--th-schem-lit) 32%, transparent);
-  opacity: 0;
-}
-[data-theme="clavis"] .ch-inkhead::after {
-  content: "";
-  position: absolute;
-  top: -20px;
-  bottom: -20px;
-  right: -1px;
-  width: 2px;
-  background: linear-gradient(to bottom, transparent, var(--th-night-fg) 12%, var(--th-night-fg) 88%, transparent);
-  box-shadow:
-    0 0 8px 1px color-mix(in srgb, var(--th-schem-lit) 90%, transparent),
-    0 0 30px 6px color-mix(in srgb, var(--th-schem-lit) 45%, transparent);
-  opacity: 0;
-}
-[data-theme="clavis"] .ch-instrument.is-on .ch-scan::after { animation: clavis-edge 1s linear 0.35s both; }
-[data-theme="clavis"] .ch-instrument.is-on .ch-inkhead::after { animation: clavis-edge 1.05s linear 1.25s both; }
-@keyframes clavis-edge {
-  0% { opacity: 0; }
-  8% { opacity: 1; }
-  86% { opacity: 1; }
-  100% { opacity: 0; }
-}
-
-/* Drafted outlines and the plotter head glow on Clavis's dark plates. */
+/* Drafted headlines (SectionHead): on Clavis's dark plates (04's ink) the
+   outlines and the plotter head glow. */
 [data-theme="clavis"] :is(.plate-night, .plate-ink) .draft-outline {
   filter: drop-shadow(0 0 4px color-mix(in srgb, var(--th-schem-lit) 75%, transparent));
 }
@@ -226,25 +35,14 @@ html:not(.xray) [data-theme="clavis"] :is(.plate, nav) :focus-visible {
   box-shadow: 0 0 8px 1px color-mix(in srgb, var(--th-schem-lit) 85%, transparent);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  [data-theme="clavis"] :is(.ch-plan, .ch-scan, .ch-inkhead) { display: none; }
-  [data-theme="clavis"] .ch-wipe,
-  [data-theme="clavis"] .ch-wipe-in { transform: none; }
-  [data-theme="clavis"] .ch-c { transform: none; opacity: 0.32; }
-  [data-theme="clavis"] .ch-instrument::before { opacity: 1; }
-}
-
-/* X-ray: the sheet's own grid and measuring replace the light, and the
-   lens lays the drawing over the screen itself. */
-html.xray [data-theme="clavis"] .ch-atmos,
-html.xray [data-theme="clavis"] :is(.ch-plan, .ch-scan, .ch-inkhead) { display: none; }
-html.xray [data-theme="clavis"] .ch-instrument::before { box-shadow: none; }
-
 /* ─── 02 · Why switch (Plates.tsx ClavisVersus) ───────────────
-   Three columns: the topic, the usual PMS (muted), Clavis (inked, on
-   one raised card behind every row). The card sits behind the third
-   column: columns are 0.55fr / 1fr / 1.25fr, so it starts at 1.55/2.8
-   of the width. Phones stack each row and raise its Clavis line. */
+   Three columns: the topic, the usual setup (plain), Clavis (bold, larger,
+   on one raised card behind every row). Weight, size and the card keep
+   the columns apart, not a fainter grey: the muted text holds 4.5:1 on
+   bone at --tone-fg-2 (fg-3 measured 3.8:1). The card sits behind the
+   third column: columns are 0.55fr / 1fr / 1.25fr, so it starts at
+   1.55/2.8 of the width. Phones stack each row and raise its Clavis
+   line. */
 [data-theme="clavis"] .vs-table { position: relative; }
 [data-theme="clavis"] .vs-card {
   position: absolute;
@@ -262,9 +60,9 @@ html.xray [data-theme="clavis"] .ch-instrument::before { box-shadow: none; }
 [data-theme="clavis"] .vs-row > span { padding: 24px 28px; border-top: 1px solid var(--tone-line); }
 [data-theme="clavis"] .vs-row > .vs-clavis { border-top-color: var(--tone-line-soft); }
 [data-theme="clavis"] .vs-head > span { border-top: 0; padding-top: 30px; padding-bottom: 18px; }
-[data-theme="clavis"] .vs-topic { padding-left: 0 !important; padding-top: 30px !important; font-size: 0.62rem; color: var(--tone-fg-3); }
-[data-theme="clavis"] .vs-usual { font-size: clamp(1rem, 1.2vw, 1.1rem); line-height: 1.45; color: var(--tone-fg-3); }
-[data-theme="clavis"] .vs-head .vs-usual { font-size: 0.6rem; line-height: 1; color: var(--tone-fg-3); }
+[data-theme="clavis"] .vs-topic { padding-left: 0 !important; padding-top: 30px !important; font-size: 0.62rem; color: var(--tone-fg-2); }
+[data-theme="clavis"] .vs-usual { font-size: clamp(1rem, 1.2vw, 1.1rem); font-weight: 400; line-height: 1.45; color: var(--tone-fg-2); }
+[data-theme="clavis"] .vs-head .vs-usual { font-size: 0.6rem; line-height: 1; color: var(--tone-fg-2); }
 [data-theme="clavis"] .vs-clavis { font-family: var(--font-jakarta), system-ui, sans-serif; font-weight: 700; font-size: clamp(1.1rem, 1.5vw, 1.34rem); letter-spacing: -0.02em; line-height: 1.26; color: var(--tone-fg); }
 [data-theme="clavis"] .vs-row:last-child > span { padding-bottom: 30px; }
 /* The column labels are the header's job on wide screens; phones show them per row. */
@@ -277,199 +75,7 @@ html.xray [data-theme="clavis"] .ch-instrument::before { box-shadow: none; }
   [data-theme="clavis"] .vs-topic { padding-top: 0 !important; }
   [data-theme="clavis"] .vs-row:last-child > span { padding-bottom: 0; }
   [data-theme="clavis"] .vs-clavis { padding: 16px 18px !important; border-radius: 14px; background: var(--tone-raise); }
-  [data-theme="clavis"] .vs-tag { position: static; display: block; width: auto; height: auto; overflow: visible; clip-path: none; margin-bottom: 6px; font-size: 0.54rem; color: var(--tone-fg-3); }
-}
-
-
-/* ═════════════════════════════════════════════════════════════
-   THE NIGHT SHIFT (app/clavis/_components/nightshift/*)
-   A pinned stage on night: the 24-hour ring and the hotel on one
-   canvas pair (crisp + quarter-res glow), the chapter copy cut
-   over it, and a giant drafted title per chapter.
-   ═════════════════════════════════════════════════════════════ */
-
-/* `clip`, never `hidden`: no scroll container for sticky to trip on. */
-[data-theme="clavis"] .ns-stage {
-  overflow: clip;
-  touch-action: pan-y pinch-zoom;
-}
-
-/* Atmosphere: the light of the night arc over the hotel, a floor glow
-   under the title, a vignette, and the construction grid fading out from
-   the drawing. Static, so it is rasterised once. The vignette darkens the
-   sides only, so the stage's top and foot are colours the horizons beside
-   it (.hz-from-stage-*) can carry on. */
-[data-theme="clavis"] .ns-atmos {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 34% 44% at 60% 40%, color-mix(in srgb, var(--th-schem-lit) 11%, transparent), transparent 72%),
-    radial-gradient(ellipse 16% 20% at 60% 30%, color-mix(in srgb, var(--th-schem-lit) 7%, transparent), transparent 70%),
-    radial-gradient(ellipse 80% 22% at 50% 100%, color-mix(in srgb, var(--th-schem-lit) 7%, transparent), transparent 75%),
-    linear-gradient(90deg, color-mix(in srgb, var(--shadow-tint) 34%, transparent), transparent 28%, transparent 74%, color-mix(in srgb, var(--shadow-tint) 24%, transparent));
-}
-[data-theme="clavis"] .ns-atmos::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(color-mix(in srgb, var(--th-schem-lit) 7%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--th-schem-lit) 7%, transparent) 1px, transparent 1px),
-    linear-gradient(color-mix(in srgb, var(--th-schem-lit) 3.2%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--th-schem-lit) 3.2%, transparent) 1px, transparent 1px);
-  background-size: 200px 200px, 200px 200px, 40px 40px, 40px 40px;
-  background-position: center center;
-  -webkit-mask-image: radial-gradient(ellipse 70% 72% at 60% 44%, #000 20%, transparent 88%);
-  mask-image: radial-gradient(ellipse 70% 72% at 60% 44%, #000 20%, transparent 88%);
-}
-
-/* The morning, on the plate: a low warm light rising under the title and
-   toward the east of the dial as the bead comes up as the sun. Its opacity
-   is the scene's dawn (timeline.ts dawnAt), written by the scene host; the
-   gradient itself is painted once. It also carries the warmth down to the
-   plate's foot, where the day's bone plate follows. */
-[data-theme="clavis"] .ns-dawn {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0;
-  visibility: hidden;
-  will-change: opacity;
-  background:
-    radial-gradient(ellipse 46% 40% at 74% 64%, color-mix(in srgb, var(--th-schem-lit) 11%, transparent), transparent 72%),
-    radial-gradient(ellipse 90% 36% at 62% 100%, color-mix(in srgb, var(--th-schem-lit) 13%, transparent), transparent 74%),
-    linear-gradient(to top, color-mix(in srgb, color-mix(in srgb, var(--th-schem-lit) 55%, var(--th-night-fg)) 7%, transparent), transparent 40%);
-}
-
-/* Scene canvases: the wrapper is placed by the scene host (left, top and
-   bottom follow the copy and the rails); crisp over glow. */
-[data-theme="clavis"] .ns-scene {
-  position: absolute;
-  right: 0;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  z-index: 1;
-  pointer-events: none;
-}
-[data-theme="clavis"] .ns-scene canvas,
-[data-theme="clavis"] .ns-motif canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-[data-theme="clavis"] .ns-motif {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 1 / 1.16;
-  touch-action: pan-y pinch-zoom;
-}
-[data-theme="clavis"] .ns-motif-bleed {
-  background: radial-gradient(ellipse 60% 52% at 50% 40%, color-mix(in srgb, var(--th-schem-lit) 10%, transparent), transparent 72%);
-}
-[data-theme="clavis"] .ns-mobile {
-  overflow-x: clip;
-}
-
-/* ─── Copy ─── */
-[data-theme="clavis"] .ns-copy { max-width: min(30rem, 36vw); }
-[data-theme="clavis"] .ns-num { color: var(--schem); }
-[data-theme="clavis"] .ns-time { color: var(--tone-fg); }
-[data-theme="clavis"] .ns-lede {
-  font-size: clamp(1.2rem, 1.7vw, 1.6rem);
-  font-weight: 500;
-  line-height: 1.3;
-  letter-spacing: -0.012em;
-  color: var(--tone-fg);
-  max-width: 26ch;
-}
-[data-theme="clavis"] .ns-body {
-  font-size: 0.98rem;
-  line-height: 1.65;
-  color: var(--tone-fg-2);
-  max-width: 42ch;
-}
-[data-theme="clavis"] .ns-tag {
-  color: var(--tone-fg-2);
-  border: 1px solid var(--tone-line);
-  background: color-mix(in srgb, var(--tone-bg) 62%, transparent);
-}
-/* Still on the drawing board: drawn, not inked. */
-[data-theme="clavis"] .ns-tag-draft {
-  color: var(--schem);
-  border-style: dashed;
-  border-color: var(--schem-2);
-}
-@media (max-width: 1023px) {
-  [data-theme="clavis"] .ns-copy { max-width: 26rem; }
-}
-@media (min-width: 768px) and (max-height: 780px) {
-  [data-theme="clavis"] .ns-lede { font-size: clamp(1.05rem, 1.45vw, 1.3rem); }
-  [data-theme="clavis"] .ns-body { font-size: 0.9rem; line-height: 1.55; }
-  [data-theme="clavis"] .ns-stage .gt-dim { display: none; }
-}
-
-/* ─── Rails ─── */
-[data-theme="clavis"] .ns-tab-dash {
-  background: var(--tone-fg-4);
-  transition: width 0.5s var(--ease-out), background-color 0.4s, box-shadow 0.4s;
-}
-[data-theme="clavis"] .ns-tab[aria-selected="true"] .ns-tab-dash {
-  background: var(--schem);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--th-schem-lit) 85%, transparent);
-}
-[data-theme="clavis"] .ns-tab:hover .ns-tab-dash { background: var(--tone-fg-2); }
-[data-theme="clavis"] .ns-tab[aria-selected="true"]:hover .ns-tab-dash { background: var(--tone-fg); }
-[data-theme="clavis"] .ns-rail-fill {
-  background: var(--schem);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--th-schem-lit) 80%, transparent);
-}
-[data-theme="clavis"] .ns-next {
-  color: var(--tone-fg-3);
-  transition: color 0.3s;
-}
-[data-theme="clavis"] .ns-next:hover { color: var(--tone-fg); }
-
-/* ─── Giant drafted titles, in this page's light ───────────────
-   GiantTitle (components/services/) carries NIXE's blue in its glows;
-   on Clavis's night they burn amber toward ivory. */
-[data-theme="clavis"] .gt-ink {
-  text-shadow:
-    0 0 1px color-mix(in srgb, var(--th-night-fg) 40%, transparent),
-    0 0 0.12em color-mix(in srgb, var(--th-schem-lit) 26%, transparent);
-}
-[data-theme="clavis"] .gt-outline {
-  -webkit-text-stroke-color: color-mix(in srgb, var(--th-schem-lit) 70%, var(--th-night-fg));
-  filter:
-    drop-shadow(0 0 5px color-mix(in srgb, var(--th-schem-lit) 90%, transparent))
-    drop-shadow(0 0 18px color-mix(in srgb, var(--th-schem-lit) 50%, var(--th-schem)));
-}
-[data-theme="clavis"] .gt-head {
-  background: linear-gradient(to bottom, transparent, var(--th-night-fg) 16%, var(--th-night-fg) 84%, transparent);
-  box-shadow:
-    0 0 8px 1px color-mix(in srgb, var(--th-schem-lit) 90%, transparent),
-    0 0 30px 6px color-mix(in srgb, var(--th-schem-lit) 45%, transparent);
-}
-[data-theme="clavis"] .gt-nib {
-  background: var(--th-night-fg);
-  box-shadow:
-    0 0 10px 3px color-mix(in srgb, var(--th-schem-lit) 95%, transparent),
-    0 0 34px 10px color-mix(in srgb, var(--th-schem-lit) 50%, transparent);
-}
-[data-theme="clavis"] .gt-g {
-  box-shadow: 0 0 8px color-mix(in srgb, var(--th-schem-lit) 70%, transparent);
-}
-
-/* X-ray: the sheet's own grid replaces the atmosphere. */
-html.xray [data-theme="clavis"] .ns-atmos,
-html.xray [data-theme="clavis"] .ns-dawn,
-html.xray [data-theme="clavis"] .ns-motif-bleed {
-  display: none;
+  [data-theme="clavis"] .vs-tag { position: static; display: block; width: auto; height: auto; overflow: visible; clip-path: none; margin-bottom: 6px; font-size: 0.54rem; color: var(--tone-fg-2); }
 }
 
 /* ═════════════════════════════════════════════════════════════
@@ -477,9 +83,8 @@ html.xray [data-theme="clavis"] .ns-motif-bleed {
    Where a dark plate meets a light one, the dark carries on into
    the light plate's padding and the scroll moves its edge, so the
    plates never meet on screen. The edge is a horizon: a lit line
-   with graduations on its dark side and, at the Night Shift's two
-   seams, the light of the hour behind it (dusk from the west, dawn
-   in the east, where the film puts them).
+   with graduations on its dark side and, where the night ends above
+   01, the dawn behind it, coming up in the east.
 
    Geometry, per instance (`.hz` is a zero-height box ON the
    boundary: the plate's top, or its foot):
@@ -622,30 +227,6 @@ html.xray [data-theme="clavis"] .ns-motif-bleed {
     radial-gradient(ellipse 80% 100% at 70% 0%, color-mix(in srgb, var(--th-schem-lit) 5%, transparent), transparent 80%);
 }
 
-/* ─── Dusk: the light above, the night rising, the sun gone down in the west ─── */
-[data-theme="clavis"] .hz-dusk .hz-line {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--th-schem-lit) 60%, transparent),
-    color-mix(in srgb, var(--th-night-fg) 92%, var(--th-schem-lit)) 18%,
-    color-mix(in srgb, var(--th-schem-lit) 55%, transparent) 48%,
-    color-mix(in srgb, var(--th-schem-lit) 22%, transparent)
-  );
-  box-shadow:
-    0 0 7px color-mix(in srgb, var(--th-schem-lit) 70%, transparent),
-    0 0 22px color-mix(in srgb, var(--th-schem-lit) 26%, transparent);
-}
-[data-theme="clavis"] .hz-bottom.hz-dusk .hz-haze {
-  background:
-    radial-gradient(ellipse 30% 100% at 18% 0%, color-mix(in srgb, var(--th-schem-lit) 30%, transparent), transparent 74%),
-    radial-gradient(ellipse 70% 60% at 30% 0%, color-mix(in srgb, var(--th-schem-lit) 8%, transparent), transparent 80%);
-}
-[data-theme="clavis"] .hz-bottom.hz-dusk .hz-sun {
-  background:
-    radial-gradient(ellipse 30% 70% at 18% 100%, color-mix(in srgb, var(--th-schem-lit) 16%, transparent), transparent 75%),
-    radial-gradient(ellipse 80% 100% at 30% 100%, color-mix(in srgb, var(--th-schem-lit) 6%, transparent), transparent 80%);
-}
-
 /* ─── The ink plates' dot lattice, carried into the band ───
    `.blueprint-dot` tiles from its plate's top-left, a dot at each tile's
    centre. A band ABOVE an ink plate tiles up from the boundary, so its
@@ -659,35 +240,6 @@ html.xray [data-theme="clavis"] .ns-motif-bleed {
   opacity: var(--hz-dots, 1);
 }
 [data-theme="clavis"] .hz-bottom.hz-dots .hz-ground::after { background-position: 0 100%; }
-
-/* ─── The neighbour's edge, continued so the boundary draws no line ───
-   The hero's floor light (≥1024, .ch-atmos) and the Night Shift stage's
-   floor light and morning (≥768, .ns-atmos, .ns-dawn at its end) are
-   radial lights centred ON the boundary, sized in viewport units, so the
-   band carries the other half of each. The stage's dawn is full by the
-   time its foot reaches the boundary (the film has ended at 08:00). */
-[data-theme="clavis"] .hz-from-hero .hz-ground {
-  background-image: linear-gradient(90deg, color-mix(in srgb, var(--shadow-tint) 30%, transparent), transparent 26%, transparent 76%, color-mix(in srgb, var(--shadow-tint) 22%, transparent));
-}
-@media (min-width: 1024px) {
-  [data-theme="clavis"] .hz-from-hero .hz-ground {
-    background-image:
-      radial-gradient(ellipse 60% 26vh at 60% 0%, color-mix(in srgb, var(--th-schem-lit) 7%, transparent), transparent 75%),
-      linear-gradient(90deg, color-mix(in srgb, var(--shadow-tint) 30%, transparent), transparent 26%, transparent 76%, color-mix(in srgb, var(--shadow-tint) 22%, transparent));
-  }
-}
-@media (min-width: 768px) {
-  [data-theme="clavis"] .hz-from-stage-top .hz-ground {
-    background-image: linear-gradient(90deg, color-mix(in srgb, var(--shadow-tint) 34%, transparent), transparent 28%, transparent 74%, color-mix(in srgb, var(--shadow-tint) 24%, transparent));
-  }
-  [data-theme="clavis"] .hz-from-stage-foot .hz-ground {
-    background-image:
-      radial-gradient(ellipse 80% 22dvh at 50% 0%, color-mix(in srgb, var(--th-schem-lit) 7%, transparent), transparent 75%),
-      radial-gradient(ellipse 90% 36dvh at 62% 0%, color-mix(in srgb, var(--th-schem-lit) 13%, transparent), transparent 74%),
-      linear-gradient(to bottom, color-mix(in srgb, color-mix(in srgb, var(--th-schem-lit) 55%, var(--th-night-fg)) 7%, transparent), transparent 40dvh),
-      linear-gradient(90deg, color-mix(in srgb, var(--shadow-tint) 34%, transparent), transparent 28%, transparent 74%, color-mix(in srgb, var(--shadow-tint) 24%, transparent));
-  }
-}
 
 /* ─── The scroll moves it ─── */
 @supports (animation-timeline: view()) {
@@ -737,12 +289,12 @@ html.xray [data-theme="clavis"] .ns-motif-bleed {
 html.xray [data-theme="clavis"] .hz { display: none; }
 
 /* ─────────────────────────────────────────────────────────────
-   THE AD SPREADS (_components/Spreads.tsx)
-   02's habits are struck out the way a draughtsman strikes a
-   superseded note, and the fix is inked beside them; 05's
-   spreadsheet is wiped by a scan line; 06's passport is read under
-   one pass of the reader's beam. One-shot transitions, keyed off
-   `.is-on` (useInView), so nothing runs while the page scrolls past.
+   STRUCK, INKED, READ
+   03's habits are struck out the way a draughtsman strikes a
+   superseded note, and the fix is inked beside them (Plates.tsx
+   ClavisFewerMistakes); the passport in 01's scan demo is read under
+   one pass of the reader's beam (Try.tsx). One-shot transitions keyed
+   off `.is-on`, so nothing runs while the page scrolls past.
    ───────────────────────────────────────────────────────────── */
 [data-theme="clavis"] .cl-strike {
   background-image: linear-gradient(var(--schem), var(--schem));
@@ -784,13 +336,14 @@ html.xray [data-theme="clavis"] .hz { display: none; }
 }
 [data-theme="clavis"] .is-on .cl-ink { opacity: 1; transform: none; }
 
-/* The wipe's leading edge: the product's amber, lit. */
-[data-theme="clavis"] .cl-scanline {
-  width: 2px;
-  background: var(--th-accent);
-  box-shadow:
-    0 0 12px 2px color-mix(in srgb, var(--th-accent) 60%, transparent),
-    0 0 42px 8px color-mix(in srgb, var(--th-accent) 22%, transparent);
+/* Reduced motion: struck at once, and the arrow and the fix fade in. Nothing
+   draws or rises. */
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="clavis"] .cl-strike { transition: none; }
+  [data-theme="clavis"] .cl-arrow { transform: none; opacity: 0; transition: opacity 0.6s var(--ease-io) 0.35s; }
+  [data-theme="clavis"] .is-on .cl-arrow { opacity: 1; }
+  [data-theme="clavis"] .cl-ink { transform: none; transition: opacity 0.7s var(--ease-io) 0.55s; }
+  [data-theme="clavis"] .cl-beam.is-on { animation: none; }
 }
 
 /* The ID reader's beam: a box the card's height whose bottom edge is the
@@ -1027,15 +580,23 @@ html.xray [data-theme="clavis"] .hz { display: none; }
    amber dot drops into place and its light blooms, a hand writes the
    line, and the visitor is asked in. Pure CSS keyed off
    html[data-clavis-intro="play"], so it runs during parse; "open"
-   fades it into the desk; a failsafe clears it at 14 s regardless.
+   fades it into the hotel's opening shot.
+
+   The failsafe: 14 s into the page's load the intro is hidden, whatever
+   the script did (gate.ts's timer clears the attribute at the same
+   moment). Both keyframes hide it and the fill is forwards only, so
+   nothing changes during the delay and it stays gone after.
    ───────────────────────────────────────────────────────────── */
 .cv-intro { position: fixed; inset: 0; z-index: 3000; display: none; overflow: hidden; background: #0b0806; color: #f5f1e8; }
 html[data-clavis-intro="play"] .cv-intro,
 html[data-clavis-intro="open"] .cv-intro { display: block; }
 html[data-clavis-intro="play"] { overflow: hidden; }
-html[data-clavis-intro="play"] .cv-intro { animation: cv-gone 0.01s linear 14s both; }
+html[data-clavis-intro="play"] .cv-intro { animation: cv-gone 0.01s linear 14s forwards; }
 html[data-clavis-intro="open"] .cv-intro { pointer-events: none; animation: cv-out 0.95s cubic-bezier(0.25, 0, 0.25, 1) both; }
-@keyframes cv-gone { to { visibility: hidden; pointer-events: none; } }
+@keyframes cv-gone {
+  from { visibility: hidden; pointer-events: none; }
+  to { visibility: hidden; pointer-events: none; }
+}
 @keyframes cv-out {
   0% { opacity: 1; filter: brightness(1); }
   25% { opacity: 1; filter: brightness(1.7); }
@@ -1153,48 +714,53 @@ html[data-clavis-intro="open"] .cv-intro { pointer-events: none; animation: cv-o
 .cv-open:hover { background: rgba(245, 158, 11, 0.2); border-color: rgba(245, 158, 11, 0.9); }
 .cv-open span { display: inline-block; margin-left: 6px; transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
 .cv-open:hover span { transform: translateX(4px); }
-.cv-wait { font-family: var(--font-jetbrains), ui-monospace, monospace; font-size: 0.56rem; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(245, 241, 232, 0.4); }
+.cv-wait { font-family: var(--font-jetbrains), ui-monospace, monospace; font-size: 0.56rem; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(245, 241, 232, 0.6); }
 .cv-corner { position: absolute; right: 24px; top: 22px; opacity: 0; animation: cv-fade 0.8s ease 1s both; }
 
 /* ─────────────────────────────────────────────────────────────
-   THE NIGHT DESK (_components/desk/): a sticky stage over a long
-   track, in the desk's own warm palette.
+   BEHIND EVERY DOOR (_components/corridor/): a sticky stage over a
+   long track, the corridor's own warm night.
    ───────────────────────────────────────────────────────────── */
-[data-theme="clavis"] .dk-track { position: relative; height: 1000vh; --dk-gutter: max(40px, calc((100vw - 1440px) / 2 + 40px)); }
-[data-theme="clavis"] .dk-stage {
+[data-theme="clavis"] .cr-track { position: relative; height: 1150vh; --cr-gutter: max(40px, calc((100vw - 1440px) / 2 + 40px)); }
+[data-theme="clavis"] .cr-stage {
   position: sticky;
   top: 0;
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
-  background: radial-gradient(ellipse 75% 65% at 58% 58%, #1b130c, #0a0705 72%);
+  background: #0a0807;
   color: #f5f1e8;
 }
-[data-theme="clavis"] .dk-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 85% 80% at 55% 52%, transparent 52%, rgba(3, 2, 1, 0.7)); }
-[data-theme="clavis"] .dk-canvas { position: absolute; inset: 0; opacity: 0; transition: opacity 1.1s ease; }
-[data-theme="clavis"] .dk-canvas.is-on { opacity: 1; }
+[data-theme="clavis"] .cr-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 88% 82% at 56% 52%, transparent 56%, rgba(3, 2, 1, 0.62)); }
+/* The captions' side of the frame, kept dark enough to read on. */
+[data-theme="clavis"] .cr-stage::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: var(--scrim, 1); background: linear-gradient(90deg, rgba(10, 8, 7, 0.55) 0%, rgba(10, 8, 7, 0.3) 30%, rgba(10, 8, 7, 0) 50%); }
+/* The canvas takes the large viewport (lvh) and the stage clips it: a phone's toolbar showing or hiding
+   changes the stage's height mid-scroll, and a canvas that followed it would reallocate every buffer. */
+[data-theme="clavis"] .cr-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; height: 100lvh; opacity: 0; transition: opacity 1.1s ease; }
+[data-theme="clavis"] .cr-canvas.is-on { opacity: 1; }
 
-[data-theme="clavis"] .dk-hero { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 0 var(--dk-gutter); pointer-events: none; }
-[data-theme="clavis"] .dk-hero > * { pointer-events: auto; transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), translate 1.1s cubic-bezier(0.22, 1, 0.36, 1); }
-[data-theme="clavis"] .dk-hero > :nth-child(2) { transition-delay: 0.08s; }
-[data-theme="clavis"] .dk-hero > :nth-child(3) { transition-delay: 0.2s; }
-[data-theme="clavis"] .dk-hero > :nth-child(4) { transition-delay: 0.32s; }
-[data-theme="clavis"] .dk-hero > :nth-child(5) { transition-delay: 0.7s; }
-[data-theme="clavis"] .dk-hint > span { display: inline-block; transition: opacity 0.9s ease 0.9s; }
-/* A scrim behind the title, so the desk reads as a backdrop rather than clutter. */
-[data-theme="clavis"] .dk-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(90deg, rgba(10, 7, 5, 0.74) 0%, rgba(10, 7, 5, 0.46) 34%, rgba(10, 7, 5, 0) 60%); transition: opacity 1.4s ease; }
-[data-theme="clavis"] .dk-stage[data-hero="wait"] .dk-hero::before { opacity: 0; transition: none; }
-/* Until the opening shot settles (DeskStage data-hero). */
-[data-theme="clavis"] .dk-stage[data-hero="wait"] .dk-hero > *,
-[data-theme="clavis"] .dk-stage[data-hero="wait"] .dk-hint > span { opacity: 0; translate: 0 22px; transition: none; }
-[data-theme="clavis"] .dk-chip,
-[data-theme="clavis"] .dk-hint,
-[data-theme="clavis"] .dk-note,
-[data-theme="clavis"] .dk-sound,
-[data-theme="clavis"] .dk-systems li { font-family: var(--font-jetbrains), ui-monospace, monospace; letter-spacing: 0.14em; text-transform: uppercase; }
-[data-theme="clavis"] .dk-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid rgba(245, 241, 232, 0.18); font-size: 0.58rem; color: rgba(245, 241, 232, 0.7); }
-[data-theme="clavis"] .dk-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--th-accent); }
-[data-theme="clavis"] .dk-name {
+[data-theme="clavis"] .cr-hero { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 0 var(--cr-gutter); pointer-events: none; }
+[data-theme="clavis"] .cr-hero > * { pointer-events: auto; transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), translate 1.1s cubic-bezier(0.22, 1, 0.36, 1); }
+[data-theme="clavis"] .cr-hero > :nth-child(2) { transition-delay: 0.08s; }
+[data-theme="clavis"] .cr-hero > :nth-child(3) { transition-delay: 0.2s; }
+[data-theme="clavis"] .cr-hero > :nth-child(4) { transition-delay: 0.32s; }
+[data-theme="clavis"] .cr-hint > span { display: inline-block; transition: opacity 0.9s ease 0.9s; }
+/* A scrim behind the title, so the corridor reads as a backdrop. */
+[data-theme="clavis"] .cr-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(90deg, rgba(10, 8, 7, 0.78) 0%, rgba(10, 8, 7, 0.5) 34%, rgba(10, 8, 7, 0) 60%); transition: opacity 1.4s ease; }
+[data-theme="clavis"] .cr-stage[data-hero="wait"] .cr-hero::before { opacity: 0; transition: none; }
+/* Until the opening shot settles (CorridorStage data-hero), hidden, so its
+   buttons are out of reach as well as out of sight. */
+[data-theme="clavis"] .cr-stage[data-hero="wait"] .cr-hero > *,
+[data-theme="clavis"] .cr-stage[data-hero="wait"] .cr-hint > span { visibility: hidden; opacity: 0; translate: 0 22px; transition: none; }
+[data-theme="clavis"] .cr-chip,
+[data-theme="clavis"] .cr-hint,
+[data-theme="clavis"] .cr-note,
+[data-theme="clavis"] .cr-sound,
+[data-theme="clavis"] .cr-log,
+[data-theme="clavis"] .cr-systems li { font-family: var(--font-jetbrains), ui-monospace, monospace; letter-spacing: 0.14em; text-transform: uppercase; }
+[data-theme="clavis"] .cr-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid rgba(245, 241, 232, 0.18); font-size: 0.58rem; color: rgba(245, 241, 232, 0.7); }
+[data-theme="clavis"] .cr-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--th-accent); }
+[data-theme="clavis"] .cr-name {
   display: flex;
   align-items: center;
   gap: 0.3em;
@@ -1206,11 +772,10 @@ html[data-clavis-intro="open"] .cv-intro { pointer-events: none; animation: cv-o
   line-height: 0.9;
   color: #f5f1e8;
 }
-[data-theme="clavis"] .dk-name i { flex: none; width: 0.36em; height: 0.36em; border-radius: 50%; background: var(--th-accent); box-shadow: 0 0 40px rgba(245, 158, 11, 0.6); }
-[data-theme="clavis"] .dk-tagline { margin-top: 1rem; max-width: 20ch; font-family: var(--font-jakarta), system-ui, sans-serif; font-weight: 600; font-size: clamp(1.3rem, 2.3vw, 2rem); letter-spacing: -0.025em; line-height: 1.15; color: rgba(245, 241, 232, 0.72); }
-[data-theme="clavis"] .dk-psst { margin-top: 30px; font-family: var(--font-hand), cursive; font-weight: 700; font-size: 1.7rem; color: #f3c97a; rotate: -3deg; }
-[data-theme="clavis"] .dk-hint { position: absolute; left: 50%; bottom: 26px; translate: -50% 0; font-size: 0.56rem; color: rgba(245, 241, 232, 0.45); }
-[data-theme="clavis"] .dk-sound {
+[data-theme="clavis"] .cr-name i { flex: none; width: 0.36em; height: 0.36em; border-radius: 50%; background: var(--th-accent); box-shadow: 0 0 40px rgba(245, 158, 11, 0.6); }
+[data-theme="clavis"] .cr-tagline { margin-top: 1rem; max-width: 20ch; font-family: var(--font-jakarta), system-ui, sans-serif; font-weight: 600; font-size: clamp(1.3rem, 2.3vw, 2rem); letter-spacing: -0.025em; line-height: 1.15; color: rgba(245, 241, 232, 0.72); }
+[data-theme="clavis"] .cr-hint { position: absolute; left: 50%; bottom: 26px; translate: -50% 0; white-space: nowrap; font-size: 0.56rem; color: rgba(245, 241, 232, 0.7); text-shadow: 0 1px 10px rgba(0, 0, 0, 0.7); }
+[data-theme="clavis"] .cr-sound {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -1218,12 +783,14 @@ html[data-clavis-intro="open"] .cv-intro { pointer-events: none; animation: cv-o
   padding: 0 16px;
   border-radius: 999px;
   border: 1px solid rgba(245, 241, 232, 0.22);
+  /* A control over the scene, not a hole in it: the lobby's sign sits behind it on phones. */
+  background: rgba(10, 8, 7, 0.62);
   color: rgba(245, 241, 232, 0.75);
   font-size: 0.6rem;
   transition: color 0.25s ease, border-color 0.25s ease;
 }
-[data-theme="clavis"] .dk-sound.is-on { color: #f59e0b; border-color: rgba(245, 158, 11, 0.55); }
-.cv-intro .dk-sound {
+[data-theme="clavis"] .cr-sound.is-on { color: #f59e0b; border-color: rgba(245, 158, 11, 0.55); }
+.cv-intro .cr-sound {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -1237,27 +804,44 @@ html[data-clavis-intro="open"] .cv-intro { pointer-events: none; animation: cv-o
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
-.cv-intro .dk-sound.is-on { color: #f59e0b; border-color: rgba(245, 158, 11, 0.55); }
+.cv-intro .cr-sound.is-on { color: #f59e0b; border-color: rgba(245, 158, 11, 0.55); }
 
-[data-theme="clavis"] .dk-captions { position: absolute; z-index: 2; left: var(--dk-gutter); top: calc(50% - 8rem); width: min(34rem, 38vw); pointer-events: none; }
-[data-theme="clavis"] .dk-old { position: absolute; left: 0; top: 0; max-width: 18ch; font-family: var(--font-hand), cursive; font-weight: 700; font-size: clamp(1.7rem, 2.5vw, 2.4rem); line-height: 1.15; color: #f3c97a; rotate: -1.5deg; }
-[data-theme="clavis"] .dk-cap { position: absolute; left: 0; top: 0; width: 100%; }
-[data-theme="clavis"] .dk-title { font-family: var(--font-jakarta), system-ui, sans-serif; font-weight: 800; font-size: clamp(2.4rem, 4.6vw, 4.5rem); letter-spacing: -0.045em; line-height: 0.98; color: #f5f1e8; }
-[data-theme="clavis"] .dk-sub { margin-top: 1rem; max-width: 30ch; font-size: clamp(1rem, 1.25vw, 1.16rem); line-height: 1.45; color: rgba(245, 241, 232, 0.72); }
-[data-theme="clavis"] .dk-close { position: absolute; z-index: 2; left: var(--dk-gutter); bottom: 14vh; max-width: min(40rem, 44vw); }
-[data-theme="clavis"] .dk-systems { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 1.5rem; }
-[data-theme="clavis"] .dk-systems li { padding: 9px 14px; border-radius: 999px; border: 1px solid rgba(245, 241, 232, 0.22); font-size: 0.64rem; color: #f5f1e8; }
-[data-theme="clavis"] .dk-systems li em { font-style: normal; color: rgba(245, 241, 232, 0.5); }
-[data-theme="clavis"] .dk-note { position: absolute; z-index: 2; right: var(--dk-gutter); bottom: 26px; font-size: 0.52rem; color: rgba(245, 241, 232, 0.35); }
-[data-theme="clavis"] .dk-old-static { font-family: var(--font-hand), cursive; font-weight: 700; font-size: 1.4rem; color: var(--th-accent); }
-[data-theme="clavis"] .dk-list-title { margin-top: 6px; font-family: var(--font-jakarta), system-ui, sans-serif; font-weight: 800; font-size: 1.4rem; letter-spacing: -0.02em; color: var(--tone-fg); }
+/* Each beat's caption: a line from the night's log, then what Clavis did. */
+[data-theme="clavis"] .cr-captions { position: absolute; z-index: 2; left: var(--cr-gutter); top: calc(50% - 9rem); width: min(34rem, 38vw); pointer-events: none; }
+[data-theme="clavis"] .cr-caption { position: absolute; left: 0; top: 0; width: 100%; }
+[data-theme="clavis"] .cr-log { font-size: 0.68rem; color: #f7b955; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.6); }
+[data-theme="clavis"] .cr-log::before { content: ""; display: inline-block; width: 18px; height: 1px; margin-right: 12px; background: currentColor; vertical-align: 0.3em; }
+[data-theme="clavis"] .cr-cap { margin-top: 1.4rem; }
+[data-theme="clavis"] .cr-title { font-family: var(--font-jakarta), system-ui, sans-serif; font-weight: 800; font-size: clamp(2.4rem, 4.6vw, 4.5rem); letter-spacing: -0.045em; line-height: 0.98; color: #f5f1e8; }
+[data-theme="clavis"] .cr-sub { margin-top: 1rem; max-width: 30ch; font-size: clamp(1rem, 1.25vw, 1.16rem); line-height: 1.45; color: rgba(245, 241, 232, 0.72); }
+[data-theme="clavis"] .cr-close { position: absolute; z-index: 2; left: var(--cr-gutter); bottom: 12vh; max-width: min(40rem, 44vw); pointer-events: none; }
+[data-theme="clavis"] .cr-close .cr-title { margin-top: 1.2rem; }
+[data-theme="clavis"] .cr-systems { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 1.5rem; }
+/* Filled, so a chip still reads where it crosses the morning's light. */
+[data-theme="clavis"] .cr-systems li { padding: 9px 14px; border-radius: 999px; border: 1px solid rgba(245, 241, 232, 0.22); background: rgba(10, 8, 7, 0.62); font-size: 0.64rem; color: #f5f1e8; }
+[data-theme="clavis"] .cr-systems li em { font-style: normal; color: rgba(245, 241, 232, 0.6); }
+/* The frame's foot: the note at the left, on the captions' darkened side
+   and never over a screen; the scroll hint centred; the site's X-ray dock
+   (fixed, bottom-right) beside them. The note stops short of the hint
+   (half of it is about 126px) and wraps rather than run into it. */
+[data-theme="clavis"] .cr-note { position: absolute; z-index: 2; left: var(--cr-gutter); bottom: 26px; max-width: calc(50% - var(--cr-gutter) - 150px); text-wrap: balance; font-size: 0.52rem; line-height: 1.7; color: rgba(245, 241, 232, 0.7); text-shadow: 0 1px 10px rgba(0, 0, 0, 0.7); }
+[data-theme="clavis"] .cr-note-short { display: none; }
+@media (max-width: 1023px) {
+  [data-theme="clavis"] .cr-note-long { display: none; }
+  [data-theme="clavis"] .cr-note-short { display: inline; }
+}
+[data-theme="clavis"] .cr-log-static { color: var(--th-accent); }
+[data-theme="clavis"] .cr-list-title { margin-top: 6px; font-family: var(--font-jakarta), system-ui, sans-serif; font-weight: 800; font-size: 1.4rem; letter-spacing: -0.02em; color: var(--tone-fg); }
 
 @media (max-width: 767px) {
-  [data-theme="clavis"] .dk-track { height: 860vh; --dk-gutter: 24px; }
-  [data-theme="clavis"] .dk-hero { justify-content: flex-start; padding-top: 14vh; }
-  [data-theme="clavis"] .dk-hero::before { background: linear-gradient(180deg, rgba(10, 7, 5, 0.78) 0%, rgba(10, 7, 5, 0.42) 46%, rgba(10, 7, 5, 0) 72%); }
-  [data-theme="clavis"] .dk-psst { display: none; }
-  [data-theme="clavis"] .dk-captions { top: 11vh; left: 24px; right: 24px; width: auto; }
-  [data-theme="clavis"] .dk-close { left: 24px; right: 24px; top: 12vh; bottom: auto; max-width: none; }
-  [data-theme="clavis"] .dk-note { display: none; }
+  [data-theme="clavis"] .cr-track { height: 980vh; --cr-gutter: 24px; }
+  [data-theme="clavis"] .cr-hero { justify-content: flex-start; padding-top: 14vh; }
+  [data-theme="clavis"] .cr-hero::before { background: linear-gradient(180deg, rgba(10, 8, 7, 0.8) 0%, rgba(10, 8, 7, 0.44) 46%, rgba(10, 8, 7, 0) 72%); }
+  [data-theme="clavis"] .cr-stage::before { background: linear-gradient(180deg, rgba(10, 8, 7, 0.6) 0%, rgba(10, 8, 7, 0.3) 35%, rgba(10, 8, 7, 0) 55%); }
+  [data-theme="clavis"] .cr-captions { top: 11vh; left: 24px; right: 24px; width: auto; }
+  [data-theme="clavis"] .cr-close { left: 24px; right: 24px; top: 11vh; bottom: auto; max-width: none; }
+  /* The dock is 46px tall and about 93px wide here, 16px from the corner:
+     the note shares its row, clear of it; the hint goes above the row. */
+  [data-theme="clavis"] .cr-note { left: 24px; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 17px); max-width: calc(100% - 24px - 133px); }
+  [data-theme="clavis"] .cr-hint { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 62px); }
 }

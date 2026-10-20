@@ -14,12 +14,13 @@ import { Bubble, Caption, FORM_FIELDS, JAKARTA, SHOT_LIGHT, SpecimenPassport, Sp
    TRY IT YOURSELF: four small demos that run in the page, so a
    visitor uses Clavis instead of reading about it. All four are
    illustrative and self-contained (no network, no data leaves the
-   page): an ID scan that fills the check-in form and Form C, a
-   WhatsApp chat whose requests become tickets, an in-room QR menu
-   whose orders land with F&B and on the folio, and a slider between
-   a spreadsheet and the real dashboard. The chatbot and guest-side
-   QR ordering are not in the app yet (content.ts), so their demos
-   say "Illustrative demo"; the dashboard in the slider is the app's.
+   page): an ID scan that fills the check-in form and Form C's
+   passport details, a WhatsApp chat whose requests become tickets,
+   an in-room QR menu whose orders land with F&B and on the folio,
+   and a slider between a spreadsheet and the real dashboard. The
+   chatbot and guest-side QR ordering are not in the app yet
+   (content.ts), so their demos say "Illustrative demo"; the
+   dashboard in the slider is the app's.
    ───────────────────────────────────────────────────────────── */
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -156,7 +157,7 @@ function ScanDemo() {
           }}
         >
           <span style={{ fontSize: "0.8rem", fontWeight: 700, color: state === "done" ? "#92400E" : "rgba(15,23,42,0.45)" }}>
-            {state === "done" ? "Form C · filled from the same scan" : "Form C · waiting"}
+            {state === "done" ? "Form C · passport details from the scan" : "Form C · waiting"}
           </span>
           {state === "done" && (
             <span className="flex size-5 items-center justify-center" style={{ borderRadius: 999, background: AMBER, color: "#FFFFFF", fontSize: "0.7rem", fontWeight: 800 }}>
@@ -171,33 +172,120 @@ function ScanDemo() {
 
 /* ── 2 · Text the hotel ─────────────────────────────────────── */
 
-type Msg = { id: number; side: "in" | "out"; text: string; time: string; chip?: { text: string; done?: boolean } };
-type Ticket = { id: number; team: "Housekeeping" | "Maintenance" | "Front office"; room: string; what: string; status: "Open" | "Assigned" | "Done" };
+/* The concierge as the app is building it (packages/shared/src/whatsapp-bot.ts
+   in the Clavis repo): buttons and keywords, no AI. A housekeeping or repair
+   word gets the hotel's own list, and the pick goes on that team's board; a
+   food word gets the room-service menu; "hi" gets three buttons; a thank-you
+   gets no reply; anything else goes to the front desk, where a person reads
+   it. Every line the assistant says here is the app's own. The guest is the
+   one the scan demo checked in to 304, so their messages are the green ones. */
 
-const SUGGEST = ["What time is breakfast?", "Two extra towels in 304", "The AC isn't cooling", "Can I check out late?", "What's the Wi-Fi?"];
+type Choice = { id: string; title: string };
+type Msg = { id: number; side: "in" | "out"; text: string; time: string; choices?: Choice[]; link?: string; chip?: string };
+type Team = "Housekeeping" | "Maintenance" | "Front desk";
+type Ticket = { id: number; team: Team; room: string; what: string; step: number };
 
-function reply(text: string): { answer: string; ticket?: Omit<Ticket, "id" | "status" | "room">; auto?: boolean } {
-  const t = text.toLowerCase();
-  if (/breakfast/.test(t)) return { answer: "Breakfast is 7 to 10:30 in the restaurant, ground floor. ☕", auto: true };
-  if (/wi-?fi|password|internet/.test(t)) return { answer: "Network: GrandMarina-Guest. The password is on the card by your bed.", auto: true };
-  if (/check.?out|late/.test(t)) return { answer: "Check-out is at 11. I've asked the front desk about a late check-out; they'll confirm here.", ticket: { team: "Front office", what: "Late check-out request" } };
-  if (/towel|pillow|blanket|soap|toiletr|water|shampoo/.test(t)) return { answer: "On its way. Housekeeping has it.", ticket: { team: "Housekeeping", what: text.length < 40 ? text : "Guest request" } };
-  if (/clean|tidy|make up/.test(t)) return { answer: "I've asked housekeeping to make up the room.", ticket: { team: "Housekeeping", what: "Room cleaning" } };
-  if (/\bac\b|a\/c|cold|hot|cool|light|tv|leak|broken|not working|fan|geyser/.test(t)) return { answer: "Sorry about that. Maintenance is on it.", ticket: { team: "Maintenance", what: text.length < 40 ? text : "Fix in the room" } };
-  if (/food|menu|dinner|lunch|hungry|order|tea|coffee/.test(t)) return { answer: "Scan the QR card on your desk for the menu, or tell me what you'd like and I'll send it to the kitchen.", auto: true };
-  return { answer: "Thanks! I've passed this to the front desk; someone will reply here shortly.", ticket: { team: "Front office", what: text.length < 40 ? text : "Guest message" } };
+/** Where a request is, in each board's own words. The desk's row waits for a person. */
+const STEPS: Record<Team, string[]> = {
+  Housekeeping: ["Pending", "Accepted", "Completed"],
+  Maintenance: ["Open", "In progress", "Resolved"],
+  "Front desk": ["Waiting"],
+};
+const TONES = ["open", "assigned", "done"];
+
+const ROOM = "304";
+const WELCOME: Choice[] = [
+  { id: "food", title: "Order food" },
+  { id: "hk", title: "Housekeeping" },
+  { id: "help", title: "Help" },
+];
+/** The hotel's own request types (the app's defaults), and the last row, which reaches a person. */
+const LISTS = {
+  hk: { body: `What do you need in room ${ROOM}?`, rows: ["Extra towels", "Extra pillow", "Toiletries", "Room cleaning", "Laundry pickup"], last: { id: "other", title: "Something else" } },
+  help: { body: `What's wrong in room ${ROOM}?`, rows: ["AC not working", "Plumbing issue", "Lights not working", "Slow internet"], last: { id: "person", title: "Talk to the front desk" } },
+};
+
+const SUGGEST = ["Two extra towels, please", "The AC isn't cooling", "Breakfast in the room?", "Can I check out late?"];
+
+/** A message as words: lower-case, apostrophes dropped ("isn't" reads "isnt"), "hiiii" folded to "hii". */
+const wordsOf = (s: string) => (s.toLowerCase().replace(/['’]/g, "").match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).map((w) => w.replace(/(\p{L})\1{2,}/gu, "$1$1"));
+
+type Action = "food" | "hk" | "help" | "person";
+type Key = { words: string[]; stem: boolean[]; loose?: boolean };
+/** Four letters or more is a stem ("towel" finds "towels"); shorter, or marked "=", is the whole word ("ac" never finds "account"). */
+const keys = (list: string, loose = false): Key[] =>
+  list.split(", ").map((raw) => {
+    const whole = raw.startsWith("=");
+    const words = wordsOf(whole ? raw.slice(1) : raw);
+    return { words, stem: words.map((w) => !whole && w.length >= 4), loose };
+  });
+const word = (w: string, key: string, stem: boolean, loose?: boolean) => (stem ? w.startsWith(key) : w === key) || (!!loose && w.length >= 4 && key.startsWith(w));
+const at = (ws: string[], i: number, k: Key) => i + k.words.length <= ws.length && k.words.every((key, j) => word(ws[i + j], key, k.stem[j], k.loose));
+const first = (ws: string[], k: Key) => ws.findIndex((_, i) => at(ws, i, k));
+
+/* The concierge's word lists, in English (the app also reads Hindi and Tamil),
+   then the words of the hotel's own request types (the app's defaults), which
+   also count when a guest writes only their start ("toilet" for "Toiletries").
+   At the same word, the lists win over the request types. */
+const ACTIONS: [Action, Key[]][] = [
+  ["food", keys("food, hungr, starv, eat, eating, menu, breakfast, lunch, dinner, supper, snack, meal, tea, coffee, chai, juice, sandwich, room service, roomservice, dining, restaurant, biryani, dosa, idli, thali, paratha, parotta, roti, pizza, burger, noodle, soup, omelet")],
+  ["hk", keys("towel, pillow, clean, blanket, toiletr, laundr, soap, shampoo, conditioner, tooth, =comb, razor, shav, dental, sheet, bedsheet, linen, duvet, quilt, mattress, housekeep, hk, dirty, dust, trash, garbage, bin, smell, stink, mop, sweep, vacuum, tissue, toilet paper, toilet roll, hanger, slipper, =robe, =robes, bathrobe, iron, amenit, make up, shower cap, shower gel")],
+  ["help", keys("=help, repair, fix, fixing, broke, damage, leak, drip, flood, blocked, blockage, clog, choke, drain, flush, tap, taps, geyser, heater, shower, plumb, pipe, ac, a c, aircon, air condition, not cool, fan, fans, light, bulb, lamp, power, electric, no current, socket, plug, switch, tv, television, remote, wifi, wi fi, internet, network, signal, door, window, lock, hot water, no water, not work, stopped work, doesnt work, dont work, isnt work, wont work, not turn, not switch")],
+  ["person", keys("person, human, staff, reception, frontdesk, front desk, front office, desk, manager, talk, speak, call me, call back, callback, agent, operator, complain, urgent, emergency, doctor, medic, ambulance, police, checkout, check out, bill, billing, invoice, payment, pay, refund, taxi, cab, airport, transport, wake up, wakeup, extend, extra bed, key, keys, keycard, locked out, =park, parking, luggage, baggage, lost")],
+  ["hk", keys("towels, pillow, toiletries, cleaning, laundry", true)],
+  ["help", keys("plumbing, lights, internet", true)],
+  ["food", keys("coffee, bottled, water, dining", true)],
+  ["person", keys("wake, checkout", true)],
+];
+const GREETINGS = keys("hi, hii, hiya, hey, heyy, hello, helo, hallo, hlo, greetings, good morning, good afternoon, good evening, gud morning, morning, evening, namaste, namaskar, vanakkam, salaam, salam");
+const ACKS = keys("ok, okk, okay, okie, oky, k, kk, thank, thanx, thnx, thnks, thx, tq, ty, tnx, tks, cool, great, nice, perfect, awesome, fine, alright, allright, noted, welcome, done, good, bye, byee, goodbye, good night, gn, tc, take care, got it, sounds good, no problem, np, helpful, appreciate");
+const FILLER = keys("you, u, so, much, very, a, lot, sir, madam, maam, mam, dear, team, all, again, for, the, it, that, is, was, its, and, too, also, there, everyone");
+
+/** What a typed message asks for, read the way the concierge reads it. Null is "it can't tell". */
+function intentOf(text: string): Action | "greeting" | "ack" | null {
+  const ws = wordsOf(text);
+  if (ws.length === 0) return "ack"; // 👍, "!!"
+  // The earliest thing to do wins; at the same word, the longer phrase, then the earlier list.
+  let best: { i: number; n: number; want: Action } | null = null;
+  for (const [want, list] of ACTIONS) {
+    for (const k of list) {
+      const i = first(ws, k);
+      if (i >= 0 && (!best || i < best.i || (i === best.i && k.words.length > best.n))) best = { i, n: k.words.length, want };
+    }
+  }
+  if (best) return best.want;
+  if (GREETINGS.some((k) => first(ws, k) >= 0)) return "greeting";
+  // A thank-you only when every word is a thanks, an ok or filler: "thanks, is the pool open" is a question.
+  let thanked = false;
+  for (let i = 0; i < ws.length; ) {
+    const n = Math.max(0, ...ACKS.filter((k) => at(ws, i, k)).map((k) => k.words.length));
+    if (n > 0) {
+      thanked = true;
+      i += n;
+    } else if (FILLER.some((k) => at(ws, i, k))) i++;
+    else return null;
+  }
+  return thanked ? "ack" : null;
 }
 
 const clock = (m: number) => `${String(8 + Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
+/** The assistant's buttons, as WhatsApp draws them under its message. */
+const WA_BUTTON = { padding: "6px 12px", borderRadius: 999, background: "#FFFFFF", color: "#075E54", fontSize: "0.76rem", fontWeight: 600, boxShadow: "0 1px 1px rgba(10,10,10,0.08)" } as const;
+
 function ChatDemo() {
-  const [msgs, setMsgs] = useState<Msg[]>([{ id: 0, side: "out", text: "Welcome to Grand Marina! Ask me anything, or tell me what you need.", time: "08:00" }]);
+  const [msgs, setMsgs] = useState<Msg[]>([
+    { id: 0, side: "out", text: "Hi", time: "08:00" },
+    { id: 1, side: "in", text: `Hi Anna — room ${ROOM}. What can we do for you?`, time: "08:00", choices: WELCOME },
+  ]);
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [typing, setTyping] = useState(false);
   const [draft, setDraft] = useState("");
   const minute = useRef(1);
-  const nextId = useRef(1);
-  const ticketNo = useRef(418);
+  const nextId = useRef(2);
+  const ticketNo = useRef(1);
+  const open = useRef(new Set<string>());
+  const desk = useRef<number | null>(null);
   const later = useTimers();
   const list = useRef<HTMLDivElement>(null);
 
@@ -205,38 +293,67 @@ function ChatDemo() {
     list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" });
   }, [msgs, typing]);
 
-  const send = (text: string) => {
+  /** The assistant answers after a moment; `then` runs as the answer lands. */
+  const say = (m: Pick<Msg, "text" | "choices" | "link" | "chip">, time: string, then?: () => void) => {
+    setTyping(true);
+    later(() => {
+      setTyping(false);
+      setMsgs((ms) => [...ms, { id: nextId.current++, side: "in", time, ...m }]);
+      then?.();
+    }, 900);
+  };
+  const move = (id: number, step: number) => setTickets((t) => t.map((x) => (x.id === id ? { ...x, step } : x)));
+
+  /** A pick from a list goes on that team's board, once while it is still open. */
+  const raise = (label: string, time: string) => {
+    if (open.current.has(label)) return say({ text: "We've already asked — someone is on the way." }, time);
+    const team: Team = LISTS.hk.rows.includes(label) ? "Housekeeping" : "Maintenance";
+    const id = ticketNo.current++;
+    open.current.add(label);
+    const text =
+      team === "Housekeeping"
+        ? `We've asked housekeeping for ${label.charAt(0).toLowerCase() + label.slice(1)} in room ${ROOM}.`
+        : `We've told maintenance about "${label}" in room ${ROOM} — someone will come and look.`;
+    say({ text, chip: `${team} · on the board` }, time, () => {
+      setTickets((t) => [{ id, team, room: ROOM, what: label, step: 0 }, ...t].slice(0, 4));
+      later(() => move(id, 1), 1800);
+      later(() => {
+        move(id, 2);
+        open.current.delete(label);
+      }, 4600);
+    });
+  };
+
+  /** What it can't sort, a person reads. It says so once; after that the desk's row just takes the newest words. */
+  const toDesk = (words: string, time: string) => {
+    const what = `“${words.length > 38 ? `${words.slice(0, 37)}…` : words}”`;
+    const waiting = desk.current;
+    if (waiting !== null) return setTickets((t) => t.map((x) => (x.id === waiting ? { ...x, what } : x)));
+    const id = ticketNo.current++;
+    desk.current = id;
+    const row: Ticket = { id, team: "Front desk", room: ROOM, what, step: 0 };
+    say({ text: "I've passed this to the front desk — they'll reply here shortly.", choices: WELCOME, chip: "Front desk · a person replies" }, time, () =>
+      setTickets((t) => [row, ...t].slice(0, 4)),
+    );
+  };
+
+  /** A typed message, or a tap on one of the assistant's buttons (sent as its title, the way WhatsApp shows a tap). */
+  const send = (text: string, tap?: string) => {
     const body = text.trim();
     if (!body || typing) return;
     const time = clock(minute.current++);
-    setMsgs((m) => [...m, { id: nextId.current++, side: "in", text: body, time }]);
+    setMsgs((m) => [...m, { id: nextId.current++, side: "out", text: body, time }]);
     setDraft("");
-    setTyping(true);
-    const r = reply(body);
-    const room = (/\b([1-9]\d{2,3})\b/.exec(body) ?? [])[1] ?? "304";
-    later(() => {
-      setTyping(false);
-      const tno = r.ticket ? ticketNo.current++ : 0;
-      setMsgs((m) => [
-        ...m,
-        {
-          id: nextId.current++,
-          side: "out",
-          text: r.ticket ? `${r.answer} Ticket #${tno}.` : r.answer,
-          time,
-          chip: r.auto ? { text: "Answered automatically", done: true } : r.ticket ? { text: `Ticket #${tno} · ${r.ticket.team}` } : undefined,
-        },
-      ]);
-      if (r.ticket) {
-        const tk: Ticket = { id: tno, team: r.ticket.team, room, what: r.ticket.what, status: "Open" };
-        setTickets((t) => [tk, ...t].slice(0, 4));
-        later(() => setTickets((t) => t.map((x) => (x.id === tno ? { ...x, status: "Assigned" } : x))), 1800);
-        later(() => {
-          setTickets((t) => t.map((x) => (x.id === tno ? { ...x, status: "Done" } : x)));
-          setMsgs((m) => [...m, { id: nextId.current++, side: "out", text: `Done ✓ ${r.ticket!.team} has closed ticket #${tno}.`, time: clock(minute.current++), chip: { text: `#${tno} closed`, done: true } }]);
-        }, 4600);
-      }
-    }, 900);
+    const want = tap ?? intentOf(body);
+    if (want === "ack") return; // a thank-you gets no reply at all
+    if (want === "greeting") return say({ text: `Hi Anna — room ${ROOM}. What can we do for you?`, choices: WELCOME }, time);
+    if (want === "food") return say({ text: `Here's the room service menu for room ${ROOM}. Your order goes on the room bill.`, link: "Open menu" }, time);
+    if (want === "hk" || want === "help") {
+      const l = LISTS[want];
+      return say({ text: l.body, choices: [...l.rows.map((r) => ({ id: `req:${r}`, title: r })), l.last] }, time);
+    }
+    if (want?.startsWith("req:")) return raise(want.slice(4), time);
+    toDesk(body, time);
   };
 
   const onSubmit = (e: FormEvent) => {
@@ -249,12 +366,27 @@ function ChatDemo() {
       <div className="try-phone">
         <WaHeader />
         <div ref={list} className="try-chat" aria-live="polite">
-          {msgs.map((m) => (
+          {msgs.map((m, i) => (
             <motion.div key={m.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: EASE }} className="flex flex-col gap-2">
               <Bubble side={m.side} time={m.time}>
                 {m.text}
+                {m.link && (
+                  <span className="mt-2 block pt-1.5 text-center" style={{ borderTop: "1px solid rgba(15,23,42,0.1)", color: "#075E54", fontWeight: 600 }}>
+                    ↗ {m.link}
+                  </span>
+                )}
               </Bubble>
-              {m.chip && <TicketChip done={m.chip.done}>{m.chip.text}</TicketChip>}
+              {/* Only the newest message's buttons, so an old list can't be picked twice by accident. */}
+              {m.choices && i === msgs.length - 1 && !typing && (
+                <div className="flex flex-wrap gap-1.5" style={{ maxWidth: "84%" }}>
+                  {m.choices.map((c) => (
+                    <button key={c.id} type="button" onClick={() => send(c.title, c.id)} style={WA_BUTTON}>
+                      {c.title}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {m.chip && <TicketChip>{m.chip}</TicketChip>}
             </motion.div>
           ))}
           {typing && (
@@ -286,12 +418,12 @@ function ChatDemo() {
       <div>
         <div className="try-board">
           <div className="try-board-head">
-            <span>Tickets</span>
+            <span>Requests</span>
             <span className="mono-label" style={{ fontSize: "0.5rem", color: "rgba(15,23,42,0.45)" }}>
               Routed by type
             </span>
           </div>
-          {tickets.length === 0 && <p className="try-board-empty">Ask for something: towels, a fix, a late check-out. It lands here as a ticket.</p>}
+          {tickets.length === 0 && <p className="try-board-empty">Ask for towels or a repair and it lands here, with the right team. Food gets the menu. Anything else goes to a person at the front desk.</p>}
           <AnimatePresence initial={false}>
             {tickets.map((t) => (
               <motion.div
@@ -305,9 +437,9 @@ function ChatDemo() {
               >
                 <div className="flex items-center justify-between gap-3">
                   <span className="mono-label" style={{ fontSize: "0.52rem", color: "#92400E" }}>
-                    #{t.id} · {t.team}
+                    {t.team}
                   </span>
-                  <span className={`try-status is-${t.status.toLowerCase()}`}>{t.status}</span>
+                  <span className={`try-status is-${TONES[t.step]}`}>{STEPS[t.team][t.step]}</span>
                 </div>
                 <div className="mt-1.5 flex items-baseline justify-between gap-3">
                   <span style={{ fontSize: "0.92rem", fontWeight: 600, color: "#0F172A" }}>{t.what}</span>
@@ -558,7 +690,7 @@ export function ClavisTry() {
   };
   return (
     <Plate id="try" tone="paper" index="01" style={{ paddingTop: HZ_PAD }}>
-      {/* Dawn after the film's night. */}
+      {/* Dawn after the corridor's night. */}
       <Horizon edge="top" light="dawn" />
       <PlateInner>
         <SectionHead index="01" label="Try it yourself" headline={["Try it.", "Right here."]} kicker="Four small demos. No sign-up, nothing sent anywhere." className="mb-12 md:mb-16" />

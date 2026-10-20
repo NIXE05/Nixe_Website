@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import "./clavis.css";
 
-/** The receptionist's hand on the night desk: the register, the chits, the notes. */
+/** A hand, for the intro's line under the mark. */
 const hand = Caveat({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-hand", display: "swap" });
 
 export const metadata: Metadata = {

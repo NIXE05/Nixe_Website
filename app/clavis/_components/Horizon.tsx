@@ -3,17 +3,14 @@ import type { CSSProperties } from "react";
 /**
  * HORIZON: how Clavis's light plates meet its dark ones.
  *
- * The page keeps the hotel's hours. Its rhythm of plates is a day and a night:
- * the hero is lit at night, 01 is the working day, The Night Shift runs from
- * the evening to the 08:00 briefing, and the morning follows. So where a dark
- * plate meets a light one there is no hard edge: there is a horizon. The dark
- * carries on into the light plate's band at that edge and the scroll moves it,
- * so the two plates never meet on screen; what you see instead is a lit line
- * drafted with graduations, the light behind it coming from where the film
- * says it comes from. Dusk falls from the WEST, as the Night Shift opens with
- * the last of the evening low on its dial's west; dawn comes up in the EAST,
- * where the film's bead rises as the sun. Seams onto the calm ink plates are
- * the same horizon with no sun.
+ * The page keeps the hotel's hours: one night at the Grand Marina, then the
+ * working day in the light plates. So where a dark plate meets a light one
+ * there is no hard edge: there is a horizon. The dark carries on into the
+ * light plate's band at that edge and the scroll moves it, so the two plates
+ * never meet on screen; what you see instead is a lit line drafted with
+ * graduations. Where the night ends above 01, the dawn comes up behind it in
+ * the EAST, as the corridor's night ends in morning. The seam onto the calm
+ * ink plate (04) is the same horizon with no sun.
  *
  * It lives INSIDE the light plate (before its content, z-index -1, so it
  * paints over the plate's ground and watermark and under its copy) and paints
@@ -24,22 +21,17 @@ import type { CSSProperties } from "react";
  *       back up into the boundary as the plate rises. It is gone exactly when
  *       the boundary reaches the top of the screen.
  *
- *   <Horizon edge="bottom" light="dusk" />
+ *   <Horizon edge="bottom" dark="ink" />
  *       The dark plate below rises into this plate's foot as it comes up the
  *       screen, faster than the page, as the night does.
  *
- *   edge    "top" | "bottom"           which boundary of this plate is dark
- *   dark    "night" | "ink"            the neighbour's ground
- *   light   "dawn" | "dusk" | "none"   where the light comes from
- *   from    "hero" | "stage-top" | "stage-foot" | undefined
- *           the neighbour's edge, when it is not its plain ground: the band
- *           continues the hero's floor light, or the Night Shift stage's
- *           vignette and its morning (clavis.css, `.hz-from-*`), so the
- *           boundary itself draws no line.
+ *   edge    "top" | "bottom"    which boundary of this plate is dark
+ *   dark    "night" | "ink"     the neighbour's ground
+ *   light   "dawn" | "none"     the dawn behind the line, or no sun
  *
  * The band never reaches the plate's content: its depth (`--hz-d`) stays
  * inside the plate's padding, which the plates beside a horizon open up a
- * little (Plates.tsx).
+ * little (HZ_PAD: 01 in Try.tsx, 03 in Plates.tsx).
  *
  * MECHANICS. CSS scroll-driven animations (clavis.css, "HORIZON"). A SENSOR,
  * an empty box one viewport tall whose top is the boundary, declares a view
@@ -67,8 +59,7 @@ export const HZ_PAD = `calc(${HZ_DEPTH} + clamp(44px, 6vh, 76px))`;
 export type HorizonProps = {
   edge: "top" | "bottom";
   dark?: "night" | "ink";
-  light?: "dawn" | "dusk" | "none";
-  from?: "hero" | "stage-top" | "stage-foot";
+  light?: "dawn" | "none";
   /** The band at its deepest, as a CSS length. Keep it inside the padding. */
   depth?: string;
   /** The ink plate's dot lattice, carried into the band at this opacity
@@ -76,8 +67,8 @@ export type HorizonProps = {
   dots?: number;
 };
 
-export function Horizon({ edge, dark = "night", light = "none", from, depth, dots }: HorizonProps) {
-  const cls = ["hz", `hz-${edge}`, `hz-${dark}`, `hz-${light}`, from ? `hz-from-${from}` : "", dots ? "hz-dots" : ""].join(" ");
+export function Horizon({ edge, dark = "night", light = "none", depth, dots }: HorizonProps) {
+  const cls = ["hz", `hz-${edge}`, `hz-${dark}`, `hz-${light}`, dots ? "hz-dots" : ""].join(" ");
   const vars: Record<string, string> = {};
   if (depth) vars["--hz-d"] = depth;
   if (dots) vars["--hz-dots"] = String(dots);

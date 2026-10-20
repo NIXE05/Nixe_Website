@@ -45,8 +45,8 @@ function Rise({
 }
 
 /* ─── 02 · Why switch (bone) ──────────────────────────────────────────────
-   The rational case, after the desk has told the story: the usual PMS
-   against Clavis, row by row. No competitor is named (the owner's call), and
+   The rational case, after the corridor has shown it: the usual modern
+   setup (a PMS with tools round it) against Clavis, row by row. No competitor is named (the owner's call), and
    every line in the Clavis column is something the app does today or a
    promise the owner stands behind (content.ts). The Clavis column is one
    raised card (.vs-card) behind the rows; on phones each row stacks. */
@@ -66,7 +66,7 @@ export function ClavisVersus() {
           <div aria-hidden className="vs-card" />
           <div aria-hidden className="vs-row vs-head">
             <span className="vs-topic" />
-            <span className="vs-usual mono-label">The usual PMS</span>
+            <span className="vs-usual mono-label">The usual setup</span>
             <span className="vs-clavis">
               <ClavisWordmark size={1.05} />
             </span>
@@ -76,7 +76,7 @@ export function ClavisVersus() {
               <li key={r.topic} className="vs-row">
                 <span className="vs-topic mono-label">{r.topic}</span>
                 <span className="vs-usual">
-                  <span className="vs-tag mono-label">The usual PMS</span>
+                  <span className="vs-tag mono-label">The usual setup</span>
                   {r.usual}
                 </span>
                 <span className="vs-clavis">
