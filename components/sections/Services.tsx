@@ -7,11 +7,13 @@ import {
   useTransform,
   type MotionValue,
 } from "framer-motion";
-import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Plate } from "@/components/Plate";
 import { Motif, MotifStage } from "@/components/ServiceMotif";
 import { GiantTitle } from "@/components/services/GiantTitle";
+import { requestIntent, type IntentValue } from "@/lib/intent";
 import { scrollToY } from "@/lib/scroll";
 
 /**
@@ -25,15 +27,54 @@ import { scrollToY } from "@/lib/scroll";
  * `em` is each title's advance width in ems at -0.04em tracking (Plus
  * Jakarta Sans 800, measured in the browser), which is what lets GiantTitle
  * fit it to the plate's width in CSS alone. Re-measure if a title changes.
+ * WEBSITES is too short to run edge to edge on a landscape screen: the
+ * height cap every pinned title shares (23vh) stops it at 55-75% of the
+ * width, where the longer names run the whole way. The Websites assembly
+ * comes down into the corner it leaves (`wordR` in the scene's frame). On a
+ * portrait tablet the cap does not bind and it fills the width like the rest.
+ *
+ * Every panel ends on an ask: a line to the form with the practice already
+ * chosen (`intent`, from lib/intents.ts). Cybersecurity's ask belongs to the
+ * case study it teases. That write-up is still being written, so the teaser
+ * says only what is public: the malware's name and kind, and "a hotel in
+ * Tamil Nadu". Never the hotel, the city, dates, how it got in, what it did,
+ * indicators or attribution, and nothing that reads as if it were published.
  */
-const SERVICES = [
+
+/** The product pages, the proof the Websites panel points at. */
+const proof = (href: string, name: string) => (
+  <Link href={href} prefetch={false} className="svc-proof">
+    {name}
+  </Link>
+);
+
+type Service = {
+  num: string;
+  title: string;
+  em: number;
+  lede: string;
+  body: ReactNode;
+  tags: readonly string[];
+  ask: string;
+  intent: IntentValue;
+  teaser?: { label: string; title: string; note: string };
+};
+
+const SERVICES: readonly Service[] = [
   {
     num: "01",
     title: "Cybersecurity",
     em: 7.77,
     lede: "Security designed from the ground up, not bolted on after.",
-    body: "We architect, audit, and harden systems for teams who ship without compromise. Threat models that reflect how your product actually works, and reviews that end in fixes rather than findings.",
+    body: "Security consulting for teams who ship without compromise: architecture reviews, threat models, and cloud audits that end in fixes rather than findings.",
     tags: ["Architecture Review", "Threat Modeling", "Cloud Audits"],
+    teaser: {
+      label: "Case study in progress",
+      title: "ValleyRAT at a hotel in Tamil Nadu",
+      note: "ValleyRAT is a remote-access trojan.",
+    },
+    ask: "Talk to us about a security review",
+    intent: "cybersecurity",
   },
   {
     num: "02",
@@ -42,6 +83,8 @@ const SERVICES = [
     lede: "Intelligent systems built with intent.",
     body: "From strategy to hands-on LLM engineering: evaluation harnesses, retrieval that holds up, and guardrails that survive contact with real users. AI that works in production, responsibly.",
     tags: ["AI Strategy", "LLM Integration", "Responsible Deployment"],
+    ask: "Talk to us about AI consulting",
+    intent: "ai",
   },
   {
     num: "03",
@@ -50,8 +93,27 @@ const SERVICES = [
     lede: "Native iOS apps built with precision.",
     body: "SwiftUI-first, performance-conscious, designed to feel inevitable. We take products from concept through App Store review, and stay for the version that matters.",
     tags: ["iOS / Swift", "SwiftUI", "Product Engineering"],
+    ask: "Talk to us about an iOS app",
+    intent: "applications",
   },
-] as const;
+  {
+    num: "04",
+    title: "Websites",
+    em: 4.713,
+    lede: "Websites built to win the visitor.",
+    body: (
+      <>
+        Marketing sites and web apps that load fast, read clearly, and are crafted down to the
+        scroll. You are scrolling the proof: this site and the pages for {proof("/clavis", "Clavis")},{" "}
+        {proof("/pico", "Pico")}, {proof("/regia", "Regia")}, and {proof("/courtsy", "Courtsy")} are
+        our own work.
+      </>
+    ),
+    tags: ["Marketing Sites", "Web Apps", "Motion & 3D"],
+    ask: "Talk to us about a website",
+    intent: "websites",
+  },
+];
 
 const COUNT = SERVICES.length;
 /**
@@ -77,10 +139,57 @@ const MOTIF_FADE_END = 0.75;
  *  three short paragraphs; 0.8 keeps the hold readable and trims the dead run. */
 const PANEL_VH = 80;
 
-type Service = (typeof SERVICES)[number];
-
 /** Annotation on the dimension line above each giant title. */
 const titleLabel = (s: Service) => `${s.num} · ${s.title.toUpperCase()} · JAKARTA 800 · −40`;
+
+/** The stacked titles go no larger than the shortest name that still runs
+ *  edge to edge (APPLICATIONS, 6.944em). It binds only on WEBSITES, which
+ *  would otherwise set half as large again as the rest of the stack. */
+const STACK_CAP = "calc(100cqw / 6.944)";
+
+/**
+ * What every panel ends on: its tags, then its ask, which jumps to the form
+ * with the practice already chosen. Where a case study is being written up,
+ * the teaser goes between them and the ask is its call to action. Pinned,
+ * the teaser takes the tags' place: the copy and the giant title share one
+ * viewport, and that body already names the same services.
+ */
+function Closer({ service, pinned = false }: { service: Service; pinned?: boolean }) {
+  const ask = (
+    <a href="#contact" className="svc-ask" onClick={() => requestIntent(service.intent)}>
+      {service.ask}
+      <span aria-hidden className="svc-ask-arrow">
+        →
+      </span>
+    </a>
+  );
+  return (
+    <>
+      {!(pinned && service.teaser) && (
+        <ul className="flex flex-wrap gap-2 list-none p-0 m-0">
+          {service.tags.map((tag) => (
+            <li key={tag} className="mono-label svc-tag px-3 py-2">
+              {tag}
+            </li>
+          ))}
+        </ul>
+      )}
+      {service.teaser ? (
+        <div className="svc-case">
+          <p className="mono-label svc-case-label">
+            <span className="svc-case-dot" aria-hidden />
+            {service.teaser.label}
+          </p>
+          <p className="svc-case-title">{service.teaser.title}</p>
+          <p className="svc-case-note">{service.teaser.note}</p>
+          {ask}
+        </div>
+      ) : (
+        <div className="svc-ask-row">{ask}</div>
+      )}
+    </>
+  );
+}
 
 /**
  * One pinned panel. Each computes its own scroll-driven opacity/offset from the
@@ -129,6 +238,9 @@ function Panel({
       className="absolute inset-0"
       style={{ pointerEvents: isActive ? "auto" : "none" }}
       aria-hidden={!isActive}
+      // The panels hold links now (the asks, the proof), and a hidden panel
+      // must not keep them in the tab order.
+      inert={!isActive}
     >
       {/* The title first in the DOM (it is the heading); it sits at the foot
           of the stage, in front of the assembly. */}
@@ -158,13 +270,7 @@ function Panel({
             <div className="mono-label svc-num mb-6">{service.num} / Practice</div>
             <p className="svc-lede mb-5">{service.lede}</p>
             <p className="svc-body mb-8">{service.body}</p>
-            <ul className="flex flex-wrap gap-2 list-none p-0 m-0">
-              {service.tags.map((tag) => (
-                <li key={tag} className="mono-label svc-tag px-3 py-2">
-                  {tag}
-                </li>
-              ))}
-            </ul>
+            <Closer service={service} pinned />
           </motion.div>
         </div>
       </div>
@@ -242,11 +348,12 @@ export function Services() {
         }}
       />
 
-      {/* ── Desktop: the plate pins and the panels advance ── */}
+      {/* ── md and up, on a screen tall enough to hold a panel (`.svc-pin`,
+          services.css): the plate pins and the panels advance ── */}
       <div
         ref={trackRef}
         data-svc-track
-        className="hidden md:block relative"
+        className="svc-pin relative"
         style={{ height: `${COUNT * PANEL_VH}vh` }}
       >
         <div className="svc-stage sticky top-0 h-dvh flex flex-col">
@@ -261,7 +368,7 @@ export function Services() {
           />
 
           {/* Header rail — persists across every panel */}
-          <div className="relative z-[4] px-6 md:px-10 pt-28 shrink-0">
+          <div className="svc-head-rail relative z-[4] px-6 md:px-10 pt-28 shrink-0">
             <div data-svc-head className="max-w-[1440px] mx-auto">
               <div
                 className="flex items-baseline justify-between gap-6 pb-4"
@@ -351,8 +458,9 @@ export function Services() {
         </div>
       </div>
 
-      {/* ── Mobile: no pinning; the panels simply stack ── */}
-      <div className="md:hidden svc-mobile px-6 py-24">
+      {/* ── Phones, and screens too short to pin (a phone held sideways): no
+          pinning; the panels simply stack ── */}
+      <div className="svc-stack svc-mobile px-6 py-24">
         <div
           className="flex items-baseline justify-between gap-6 pb-4"
           style={{ borderBottom: "1px solid var(--tone-line)" }}
@@ -376,7 +484,7 @@ export function Services() {
           {SERVICES.map((s, i) => (
             <div key={s.num} style={{ borderTop: "1px solid var(--tone-line)" }} className="pt-8">
               <div className="mono-label svc-num mb-6">{s.num} / Practice</div>
-              <GiantTitle text={s.title} em={s.em} label={`${s.num} · ${s.title.toUpperCase()}`} />
+              <GiantTitle text={s.title} em={s.em} label={`${s.num} · ${s.title.toUpperCase()}`} cap={STACK_CAP} />
               <div className="svc-motif-bleed -mx-6 my-6">
                 <Motif index={i} />
               </div>
@@ -388,13 +496,7 @@ export function Services() {
               >
                 <p className="svc-lede mb-4">{s.lede}</p>
                 <p className="svc-body mb-7">{s.body}</p>
-                <ul className="flex flex-wrap gap-2 list-none p-0 m-0">
-                  {s.tags.map((tag) => (
-                    <li key={tag} className="mono-label svc-tag px-3 py-2">
-                      {tag}
-                    </li>
-                  ))}
-                </ul>
+                <Closer service={s} />
               </motion.div>
             </div>
           ))}

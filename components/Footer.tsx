@@ -135,8 +135,9 @@ export function Footer({ sheet = "06 / 06" }: { sheet?: string }) {
         </div>
 
         {/* The mark, drafted by the scroll */}
-        <div className="relative pt-14 pb-8 md:pt-24 md:pb-10" aria-label="NIXE" role="img">
-          <div className="relative">
+        <div className="relative pt-14 pb-8 md:pt-24 md:pb-10">
+          {/* Only the mark is the image: the sign-off below it is text a screen reader should read. */}
+          <div className="relative" aria-label="NIXE" role="img">
             {/* Construction: cap line and baseline, and the stem centres */}
             {[0, 100].map((top) => (
               <motion.span

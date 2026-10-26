@@ -9,6 +9,7 @@ export const INTENTS = [
   { value: "cybersecurity", label: "Cybersecurity" },
   { value: "ai", label: "AI Consulting" },
   { value: "applications", label: "Applications" },
+  { value: "websites", label: "Websites" },
   { value: "regia", label: "Regia Demo" },
   { value: "pico", label: "Pico Beta" },
   { value: "other", label: "Other" },

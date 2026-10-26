@@ -12,14 +12,14 @@ import { Services } from "@/components/sections/Services";
 import { Shipped } from "@/components/sections/Shipped";
 
 /**
- * The page is a stack of opaque PLATES that alternate tone — paper, bone, ink —
- * with hard edges between them. Each one owns its background and its layout;
- * nothing bleeds across a boundary.
+ * The page is a stack of opaque PLATES that alternate tone — paper, bone, ink,
+ * night — with hard edges between them. Each one owns its background and its
+ * layout; nothing bleeds across a boundary.
  *
- *   hero      paper   line-field + headline
+ *   hero      NIGHT   pinned 3D system + headline, lede, CTAs
  *   01 work   bone    project cards
- *   02 svcs   INK     pinned panels (240vh track)
- *   03 shipd  paper   Courtsy split + datasheet
+ *   02 svcs   NIGHT   pinned panels (80vh of scroll each)
+ *   03 shipd  paper   carousel (Pico, Regia, Courtsy) + datasheet
  *   04 about  bone    statement + capability index
  *   05 cntct  INK     form + direct lines
  *   footer    INK     continues the contact plate

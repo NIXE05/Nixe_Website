@@ -54,6 +54,9 @@ export function Cursor() {
     let mode: "free" | "boxed" | "labelled" | "hidden" = "free";
     let raf = 0;
     let lastDims = "";
+    // Over a Work card's image the label chip is pushed out past the loupe (data-lens-r on the well), or it
+    // sits inside the lens and covers the drawing it is showing. 0.72r puts its corner on the rim at 45°.
+    let labelOff = 0;
 
     const setMode = (m: typeof mode) => {
       if (m === mode) return;
@@ -84,13 +87,14 @@ export function Cursor() {
       rx += (px - rx) * k;
       ry += (py - ry) * k;
       ring.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
-      label.style.transform = `translate3d(${rx + 16}px, ${ry + 14}px, 0)`;
+      label.style.transform = `translate3d(${rx + 16 + labelOff}px, ${ry + 14 + labelOff}px, 0)`;
 
       let moving = Math.abs(px - rx) + Math.abs(py - ry) > 0.2;
 
       if (mode === "boxed") {
-        // Targets inside moving things (the Work track) move under a still
-        // pointer, so re-measure every frame while boxed.
+        // Targets inside moving things (a lifted Work card, the Shipped
+        // carousel) move under a still pointer, so re-measure every frame
+        // while boxed.
         measure();
         for (let i = 0; i < 4; i++) {
           const d = boxT[i] - box[i];
@@ -135,8 +139,10 @@ export function Cursor() {
         return;
       }
       const text = hit.getAttribute("data-cursor");
+      labelOff = 0;
       if (text) {
         target = null;
+        labelOff = Number(el.closest("[data-lens-r]")?.getAttribute("data-lens-r") ?? 0) * 0.72;
         label.textContent = text;
         setMode("labelled");
         return;

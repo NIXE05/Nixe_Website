@@ -1,5 +1,5 @@
 /**
- * The Services set piece draws its three assemblies as projected 3D line art,
+ * The Services set piece draws its four assemblies as projected 3D line art,
  * in the luminous-blueprint language: pale blue lines that glow, near-white
  * highlights, plotter heads at the tip of every line still being drawn, and
  * JetBrains Mono labels.
@@ -324,10 +324,12 @@ export class Painter {
   alpha = 1;
   /** Extra multiplier for labels, so two scenes' callouts never overlap. */
   labelK = 1;
-  /** Rows where labels are not drawn: the giant title's band. Line art runs
-   *  on behind the word (dimmed); lettering behind it would only be noise. */
+  /** Rows where labels are not drawn: the giant title's band, as far as the
+   *  word runs (`noLabelR`). Line art runs on behind the word (dimmed);
+   *  lettering behind it would only be noise. */
   noLabel0 = NaN;
   noLabel1 = NaN;
+  noLabelR = Infinity;
   /** Where the canvas's top-left sits in drawing space, in CSS px. The
    *  desktop canvas covers only the part of the stage the assemblies use,
    *  but scenes keep drawing in stage coordinates. */
@@ -448,22 +450,32 @@ export class Painter {
    * Knock the linework back to `keep` of its strength across a horizontal
    * band, feathered at both edges. The giant title sits in front of the
    * assemblies; dimming what runs behind its cap height keeps the word crisp
-   * while the machine still reads as passing behind it.
+   * while the machine still reads as passing behind it. A short word dims
+   * only as far as it runs (`xEnd`), tailing off over 48px past it, so an
+   * assembly standing beside it keeps its full strength.
    */
-  dimBand(y0: number, y1: number, keep: number, feather = 22): void {
+  dimBand(y0: number, y1: number, keep: number, feather = 22, xEnd = Infinity): void {
     if (!(y1 > y0) || keep >= 1) return;
     const H = y1 - y0 + feather * 2;
     const f = feather / H;
+    const l = this.ox - 4;
+    const r = this.ox + this.w + 4;
+    const solid = Math.min(r, xEnd);
+    if (solid <= l) return;
     for (const ctx of [this.c, this.g]) {
       ctx.globalCompositeOperation = "destination-out";
-      ctx.globalAlpha = 1 - keep;
       const gr = ctx.createLinearGradient(0, y0 - feather, 0, y1 + feather);
       gr.addColorStop(0, "rgba(0,0,0,0)");
       gr.addColorStop(f, "rgba(0,0,0,1)");
       gr.addColorStop(1 - f, "rgba(0,0,0,1)");
       gr.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = gr;
-      ctx.fillRect(this.ox - 4, y0 - feather, this.w + 8, H);
+      ctx.globalAlpha = 1 - keep;
+      ctx.fillRect(l, y0 - feather, solid - l, H);
+      for (let i = 0; i < 4 && solid + i * 12 < r; i++) {
+        ctx.globalAlpha = (1 - keep) * (0.8 - i * 0.2);
+        ctx.fillRect(solid + i * 12, y0 - feather, 12, H);
+      }
       ctx.globalCompositeOperation = "lighter";
       ctx.globalAlpha = 1;
     }
@@ -714,7 +726,7 @@ export class Painter {
     const dx = opts.align === "r" ? -s.w : opts.align === "c" ? -s.w / 2 : 0;
     const lx = Math.round(x + dx);
     const ly = Math.round(y - s.h / 2);
-    if (ly + s.h > this.noLabel0 && ly < this.noLabel1) return s.w;
+    if (ly + s.h > this.noLabel0 && ly < this.noLabel1 && lx < this.noLabelR) return s.w;
     const c = this.c;
     // A drafting label interrupts whatever runs under it: knock a gap out of
     // the lines and their glow first, so a node or a ring never sits inside
@@ -817,6 +829,10 @@ export interface Frame {
   bottom: number;
   /** Right edge labels may reach, in CSS px. */
   edge: number;
+  /** Where this panel's giant title ends, in drawing px (Infinity where the
+   *  word is not on the canvas). A short name leaves the corner beside it
+   *  free, and an assembly may come down into it. */
+  wordR: number;
   /** Smoothed pointer, -1..1 each axis (0 without a fine pointer). */
   px: number;
   py: number;
@@ -844,7 +860,7 @@ export interface Frame {
 export function newFrame(p: Painter, view: View): Frame {
   return {
     p, view, t: 0, b: 1, leave: 0, hold: 0.4,
-    x0: 0, x1: 1, y0: 0, y1: 1, top: 0, bottom: 1, edge: 1,
+    x0: 0, x1: 1, y0: 0, y1: 1, top: 0, bottom: 1, edge: 1, wordR: Infinity,
     px: 0, py: 0, mx: NaN, my: NaN, poke: Infinity, pokeX: NaN, pokeY: NaN,
     xray: false, compact: false, side: false,
   };
@@ -859,7 +875,7 @@ const XP = new Float32Array(3);
 const XQ = new Float32Array(3);
 
 /**
- * Corner title block, shared by the three scenes, with the plot readout under
+ * Corner title block, shared by the scenes, with the plot readout under
  * it: the visitor's scroll is what draws the figure, so the figure says how
  * far along the drawing is, and a plotter head rides the end of the rule.
  */

@@ -8,6 +8,16 @@
 
 /* ─── Stage ─────────────────────────────────────────────────── */
 
+/* Pinned or stacked. The pinned stage holds a panel's copy, its ask and its
+   giant title in one viewport, which needs width (md) and height: below
+   650px tall the copy runs into the title. A phone held sideways, or a
+   short laptop window, gets the stacked panels instead, which scroll. */
+.svc-pin { display: none; }
+@media (min-width: 768px) and (min-height: 650px) {
+  .svc-pin { display: block; }
+  .svc-stack { display: none; }
+}
+
 /* `clip`, not `hidden`: no scroll container, nothing for sticky to trip on.
    A sideways touch drag sways the scene's camera; vertical drags (and
    pinch) stay the page's. */
@@ -72,6 +82,12 @@
   background: radial-gradient(ellipse 60% 55% at 50% 50%, rgba(72, 100, 255, 0.16), transparent 72%);
 }
 .svc-mobile { overflow-x: clip; }
+/* Stacked on a landscape screen, an assembly at the stack's full width
+   would stand taller than the screen; it keeps to the screen instead and
+   fits itself to the wider box. */
+@media (orientation: landscape) {
+  .svc-motif { max-height: 86svh; }
+}
 
 /* ─── Scan-line sweep between panels ─────────────────────────
    Positioned by the scene loop from the scroll; a bright line with
@@ -154,15 +170,142 @@
   border: 1px solid var(--tone-line);
   background: color-mix(in srgb, var(--tone-bg) 62%, transparent);
 }
+/* The Websites panel's proof: the product pages, linked in the body. Lit a
+   step above the body copy, with a hairline that takes the drawing colour
+   on hover. */
+.svc-proof {
+  color: var(--tone-fg);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--tone-line);
+  text-underline-offset: 0.22em;
+  transition: text-decoration-color 0.3s var(--ease-io);
+}
+.svc-proof:hover { text-decoration-color: var(--schem); }
+
+/* The ask every panel ends on: to the form, with the practice chosen. Its
+   rule is drafted across in the drawing colour on hover, by transform. */
+.svc-ask-row { margin-top: 1.6rem; }
+.svc-ask {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.55em;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--tone-line);
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  color: var(--tone-fg);
+  text-decoration: none;
+}
+.svc-ask::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--schem);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--schem) 70%, transparent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.6s var(--ease-out-x);
+}
+.svc-ask:hover::after,
+.svc-ask:focus-visible::after { transform: scaleX(1); }
+.svc-ask-arrow {
+  display: inline-block;
+  color: var(--schem);
+  transition: transform 0.35s var(--ease-out);
+}
+.svc-ask:hover .svc-ask-arrow { transform: translateX(4px); }
+
+/* A case study being written up: a note ruled into the margin of the
+   drawing, its status lit like a plotter still running. The ask inside it
+   is its call to action. Its glow is radial and colourless underneath on
+   purpose: X-ray's classifier reads that as a wash and drops it, where a
+   linear one made the note a measured component with its label printed
+   over the status line. */
+.svc-case {
+  margin-top: 1.6rem;
+  max-width: 27rem;
+  padding: 0.85rem 1.1rem 1rem;
+  border-left: 1px solid var(--schem);
+  background: radial-gradient(ellipse 85% 150% at 0% 50%, color-mix(in srgb, var(--schem) 12%, transparent), transparent 72%);
+}
+.svc-case-label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 0.45rem;
+  color: var(--schem);
+}
+.svc-case-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--schem);
+  box-shadow: 0 0 8px var(--schem);
+  animation: svcCaseDot 1.8s var(--ease-io) infinite;
+}
+@keyframes svcCaseDot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+/* Only the panel on screen keeps it running. */
+[inert] .svc-case-dot { animation: none; }
+/* In the pinned copy it stands where the tags would. */
+.svc-body + .svc-case { margin-top: 0; }
+.svc-case-title {
+  margin: 0;
+  font-size: 1.08rem;
+  /* Jakarta is loaded at 400/500/700/800 only; 600 rendered as 700. */
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--tone-fg);
+}
+.svc-case-note {
+  margin: 0.2rem 0 0.85rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--tone-fg-2);
+}
+
 @media (max-width: 1023px) {
   .svc-copy { max-width: 26rem; }
 }
-/* Short screens: the pinned stage has to hold the copy and the giant title
-   in one viewport, so the type tightens and the title's annotation goes. */
+/* Shorter screens: the pinned stage holds the copy, its ask and the giant
+   title in one viewport, so the copy's rhythm tightens first. */
+@media (min-width: 768px) and (max-height: 880px) {
+  .svc-stage .svc-num { margin-bottom: 0.9rem; }
+  .svc-stage .svc-lede { margin-bottom: 0.75rem; }
+  .svc-stage .svc-body { margin-bottom: 1.25rem; }
+  .svc-stage .svc-ask-row { margin-top: 1rem; }
+  .svc-stage .svc-case { padding-top: 0.65rem; padding-bottom: 0.75rem; }
+  .svc-stage .svc-case-note { margin-bottom: 0.6rem; }
+}
+/* Below that, the teaser keeps its status, title and ask, and lets its
+   gloss on what ValleyRAT is go. */
+@media (min-width: 768px) and (max-height: 820px) {
+  .svc-stage .svc-case-note { display: none; }
+  .svc-stage .svc-case-title { margin-bottom: 0.7rem; }
+}
+/* Short screens: the type tightens too and the title's annotation goes. */
 @media (min-width: 768px) and (max-height: 780px) {
   .svc-lede { font-size: clamp(1.1rem, 1.5vw, 1.4rem); }
   .svc-body { font-size: 0.9rem; line-height: 1.55; }
   .svc-stage .gt-dim { display: none; }
+}
+/* Laptop heights (a 768px display under a browser's chrome): the header
+   rail tucks up under the nav's pill and the copy starts closer under it.
+   Without this the Cybersecurity panel's teaser ran into its title at
+   1366 × 650, where the copy without the asks and the teaser had fitted. */
+@media (min-width: 768px) and (max-height: 720px) {
+  .svc-head-rail { padding-top: 84px; }
+  .svc-stage [data-svc-copywrap] { padding-top: 2vh; }
 }
 
 /* ─── Rails ─── */
@@ -185,6 +328,15 @@
   transition: color 0.3s;
 }
 .svc-next:hover { color: var(--tone-fg); }
+/* The bottom-left corner belongs to the ScrollHUD and the bottom-right to
+   the X-ray dock (fixed, 24px in, about 92px wide). Wherever the footer
+   rail's controls would run under the dock, they stop short of it; its rule
+   still runs the full width. Without this the dock covered the end of
+   "Next: …" on every screen narrower than about 1700px, and took its
+   clicks. */
+@media (min-width: 768px) and (max-width: 1695px) {
+  [data-svc-foot] > div { padding-right: 104px; }
+}
 
 /* ═════════════════════════════════════════════════════════════
    GIANT DRAFTED TITLES (components/services/GiantTitle.tsx)
@@ -459,6 +611,7 @@ html.xray .gt.is-drafted .gt-outline {
 html.xray .gt.is-drafted .gt-g { opacity: 0.85; }
 
 @media (prefers-reduced-motion: reduce) {
+  .svc-case-dot { animation: none; }
   .gt-wipe,
   .gt-wipe-in,
   .gt-g,

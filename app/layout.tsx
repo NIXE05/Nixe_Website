@@ -26,13 +26,14 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: "NIXE · Engineering trust into intelligent systems",
+  // The hero's lede (HERO_LEDE, components/sections/HeroSchematic.tsx).
   description:
-    "Boutique cybersecurity, AI, and applied software consulting for teams who'd rather build it right the first time.",
+    "Security consulting and applied AI, plus memorable apps and websites, for teams who'd rather build it right the first time.",
   metadataBase: new URL("https://nixe.in"),
   openGraph: {
     title: "NIXE · Engineering trust into intelligent systems",
     description:
-      "Boutique cybersecurity, AI, and applied software consulting based in Bangalore and Markham, Ontario.",
+      "Security consulting and applied AI, plus memorable apps and websites, from a small team in Bangalore and Markham, Ontario.",
     url: "https://nixe.in",
     siteName: "NIXE",
     locale: "en_CA",
@@ -41,7 +42,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "NIXE",
-    description: "Boutique cybersecurity, AI, and applied software consulting.",
+    description: "Security consulting and applied AI, plus memorable apps and websites.",
   },
   robots: { index: true, follow: true },
 };

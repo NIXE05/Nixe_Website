@@ -510,7 +510,7 @@ export function Hero() {
                 <motion.div className="hero-copy-out" style={pinned ? { opacity: copyOpacity, y: copyY } : AT_REST}>
                   <motion.p
                     className="hero-lede mt-7 md:mt-9 max-w-[40ch] leading-relaxed"
-                    style={{ color: "var(--tone-fg-2)" }}
+                    style={{ color: "var(--tone-fg-2)", textWrap: "pretty" }}
                     initial={{ opacity: 0, y: 12 }}
                     animate={ready ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
                     transition={{ duration: 0.8, delay: 0.9, ease: EASE }}
@@ -574,10 +574,13 @@ export function Hero() {
 
                   {/* md:pr clears the X-ray dock, which is fixed in this
                       corner on every page. Its "Hold X" invitation lives on
-                      the dock; a second copy here collided with it. */}
+                      the dock; a second copy here collided with it.
+                      "Security", not "Cybersecurity": at 768px the longer
+                      word left 15px between this and the clock, and the two
+                      read as one run. */}
                   <div className="flex items-center gap-6 md:pr-[104px]">
                     <span className="mono-label hidden sm:inline" style={{ color: "var(--tone-fg-3)" }}>
-                      Cybersecurity · AI · Applications
+                      Security · AI · Apps · Websites
                     </span>
                   </div>
                 </div>

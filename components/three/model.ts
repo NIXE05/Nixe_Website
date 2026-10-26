@@ -309,9 +309,9 @@ export const LAYER_NAMES = ["Security", "Intelligence", "Product"] as const;
  * exported; keep the two in step.
  */
 export const LAYER_ITEMS: readonly (readonly string[])[] = [
-  ["Master's, Cybersecurity", "Threat Modeling", "AWS / Cloud Security"],
+  ["Security Consulting", "Master's, Cybersecurity", "AWS / Cloud Security"],
   ["AI Strategy", "LLM Integration", "Apache Iceberg / Trino"],
-  ["iOS / Swift / SwiftUI", "Product Engineering", "Concept to App Store"],
+  ["Websites & Web Apps", "iOS / Swift / SwiftUI", "Concept to App Store"],
 ];
 
 /** Product tiles: a 3 × 3 board of modules of different heights. */

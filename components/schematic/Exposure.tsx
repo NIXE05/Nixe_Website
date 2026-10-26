@@ -33,14 +33,26 @@ import { useId, type CSSProperties, type ReactNode } from "react";
  *   <Exposure edge="top" foot="shore" label="…">{drawing}</Exposure>
  *       BATH. The plate arrives in the dark as its own drawing, continuous
  *       with the dark plate above it, and the scroll develops it:
- *         1. Until its top edge reaches the top of the screen, the whole
- *            plate is the drawing on the dark. Nothing light is on screen
- *            while the plate above is, so the two never meet at an edge.
- *         2. Then the bath drains: a lit waterline comes in at the top of
- *            the screen and descends the plate at a steady pace, about
- *            twice the scroll's, so whatever it passes develops from the
- *            top down: above the line the finished plate, below it the
+ *         1. Until its top edge reaches `start` (the top of the screen by
+ *            default), the whole plate is the drawing on the dark. With the
+ *            default start nothing light is on screen while the plate above
+ *            is, so the two never meet at an edge. A later start brings the
+ *            light on while the plate above is still on screen, and the
+ *            lip in 2. keeps the two apart.
+ *         2. Then the bath drains: a lit waterline descends the plate
+ *            faster than the scroll, so whatever it passes develops from
+ *            the top down: above the line the finished plate, below it the
  *            drawing. Over its last stretch it eases out and comes to rest.
+ *            With the default start it comes in at the top of the screen.
+ *            With a later one (start > 0, the plate's top still on screen)
+ *            the dark above keeps a LIP at the boundary that drains up into
+ *            it as the plate rises, and the line surfaces from the lip's
+ *            edge: both ignite from the centre out and part, so the light
+ *            opens between two drawn edges and never under a bare one.
+ *            An early line runs the first 30% of its descent at twice the
+ *            scroll's pace (down the screen at the scroll's own), set in
+ *            viewport heights so it reads the same however tall the plate
+ *            is, and is below the screen by the end of it.
  *         3. It rests `land` viewports of scroll after it set off. With
  *            foot="shore" (a dark plate follows) it comes to rest `shore`
  *            above the foot as the next plate's shore, which deepens to
@@ -67,14 +79,31 @@ import { useId, type CSSProperties, type ReactNode } from "react";
  *   foot     "drain" | "shore"  BATH: see above (default "drain")
  *   shore    CSS length         BATH: the band left at the foot when the line
  *                               comes to rest (default 36px)
+ *   start    number             BATH: where the plate's top is when the line
+ *                               sets off, as a fraction of the screen's height
+ *                               from its top (default 0, the top of the
+ *                               screen; clamped to 0–0.9). Above 0 the bath
+ *                               keeps a lip at the boundary (see 2.), whose
+ *                               full depth is `depth`.
  *   land     number             BATH: the descent's length, in viewport
- *                               heights of scroll after the plate's top
- *                               reaches the top of the screen (default 0.5,
- *                               clamped to 0.3–1.2). Pick it so the line
- *                               passes the plate's content before that
- *                               content starts leaving the screen.
- *   label    string             BATH: a tag riding the line through the middle
- *                               of its run (on Work, while it crosses the cards)
+ *                               heights of scroll after it sets off (default
+ *                               0.5, clamped to 0.3–2). From the default start
+ *                               the line's pace through the plate is about
+ *                               1.25 × the plate's height / land: pick land so
+ *                               the line passes the plate's content before
+ *                               that content starts leaving the screen. An
+ *                               early line's on-screen pace is fixed (see 2.),
+ *                               and 0.3 × land should be at least 1 - start,
+ *                               or the line is still on screen when it starts
+ *                               to ease out. Either way, with a shore, make it
+ *                               rest before the foot comes up.
+ *   label    string             BATH: a tag riding the line while it crosses
+ *                               the plate's content. A default run carries it
+ *                               on the right, through its middle. An early
+ *                               line is on screen only low on it, early in
+ *                               its run, so it carries the tag on the left
+ *                               (clear of the X-ray dock in the bottom-right
+ *                               corner) for a short stretch after it ignites
  *   seed     number             varies the meniscus between instances
  *   children ReactNode          BATH: the plate's contents as a drawing.
  *                               LAYOUT CONTRACT: it is laid out over the
@@ -92,9 +121,11 @@ import { useId, type CSSProperties, type ReactNode } from "react";
  * page and stand still. Shipped's lip sat fully drained for that reason.
  *
  * Anchors: in its first moments a bath shows the plate as a drawing. A plate
- * that is an anchor target should land jumps on its developed state with a
- * negative scroll-margin-top, applied only while the bath animates (lenis
- * honours it). FeaturedProjects does, for #work.
+ * that is an anchor target should land jumps on its developed state: with
+ * the default start, by a negative scroll-margin-top applied only while the
+ * bath animates (lenis honours it). An early start can be tuned so the line
+ * has passed the screen by the time the plate's top reaches the top of it,
+ * and then a jump lands on the plate itself (FeaturedProjects, for #work).
  *
  * ─── Mechanics ─────────────────────────────────────────────────────────
  *
@@ -113,7 +144,8 @@ import { useId, type CSSProperties, type ReactNode } from "react";
  * CSS filter or a large animated opacity, and every frame is a compositor
  * transform: no script, no layout read, no repaint. The bath's shore deepens
  * on the `translate` property while it descends on `transform`, so the two
- * phases compose without sharing a keyframe list.
+ * phases compose without sharing a keyframe list, and an early bath's edges
+ * ignite on `scale` the same way.
  *
  * Each dark slider carries `data-tone`, so the nav, which samples the
  * `[data-tone]` box under its bar, inverts over the dark wherever the dark
@@ -137,6 +169,7 @@ export interface ExposureProps {
   light?: string;
   foot?: "drain" | "shore";
   shore?: string;
+  start?: number;
   land?: number;
   label?: string;
   seed?: number;
@@ -284,6 +317,7 @@ export function Exposure({
   light,
   foot = "drain",
   shore = "36px",
+  start = 0,
   land = 0.5,
   label,
   seed = 1,
@@ -293,30 +327,36 @@ export function Exposure({
   const bath = edge === "top" && children !== undefined && children !== null;
   const kind = bath ? "bath" : edge === "top" ? "lip" : "flood";
 
-  const L = Math.min(1.2, Math.max(0.3, land));
+  const S = bath ? Math.min(0.9, Math.max(0, start)) : 0;
+  const L = Math.min(2, Math.max(0.3, land));
+  const early = S > 0;
   const vars = {
     "--exp-depth": depth,
     "--exp-fall": fall,
     "--exp-shore": shore,
-    // The bath's descent, in px of scroll (its keyframes are written in
-    // plate px, so they need it to keep a steady pace on screen).
-    "--exp-run": `${Math.round(L * 1000) / 10}vh`,
     // Ranges on the sensors' timelines (see `at`).
     "--exp-lip0": at(1),
     "--exp-lip1": at(0),
-    "--exp-b0": at(0),
-    "--exp-b1": at(-L),
+    "--exp-b0": at(S),
+    "--exp-b1": at(S - L),
     "--exp-f0": at(1),
     // A flood, and a shore's deepening, run while the foot climbs from the
     // bottom of the screen to 38% of the way up it.
     "--exp-f1": at(0.38),
+    // An early line sets off from the lip's edge, which a lip leaves at
+    // depth × (the boundary's place on screen): there, at the start. Its
+    // first 30% runs at twice the scroll's pace, set in viewport heights
+    // so it reads the same however tall the plate (see exp-bath-eo).
+    ...(early
+      ? { "--exp-pre": `calc(${depth} * ${S})`, "--exp-run": `${Math.round(2 * 0.3 * L * 1000) / 10}vh` }
+      : {}),
     ...(from ? { "--exp-from": from } : {}),
     ...(light ? { "--exp-light": light } : {}),
   } as CSSProperties;
 
   return (
     <div
-      className={`exp exp--${kind} exp--${tone} exp--edge-${edge}${bath ? ` exp--foot-${foot}` : ""}`}
+      className={`exp exp--${kind} exp--${tone} exp--edge-${edge}${bath ? ` exp--foot-${foot}` : ""}${early ? " exp--early" : ""}`}
       style={vars}
       data-xray-skip
       aria-hidden

@@ -6,13 +6,15 @@ import { drawAI } from "@/components/services/scene/ai";
 import { drawApps } from "@/components/services/scene/apps";
 import { clamp01, lerp, newFrame, seg, smooth, type Frame, type Scene } from "@/components/services/scene/engine";
 import { drawSecurity } from "@/components/services/scene/security";
+import { drawWebsites } from "@/components/services/scene/websites";
 import { useSceneCanvas, type HostFrame } from "@/components/services/useSceneCanvas";
 import { scrollToY } from "@/lib/scroll";
 
 /**
- * The Services motifs: three luminous assemblies (a lock cylinder in its
- * gimbals, a network behind a guardrail, an exploded iPhone) drawn as
- * projected line art on canvas, at the scale of the giant titles.
+ * The Services motifs: four luminous assemblies (a lock cylinder in its
+ * gimbals, a network behind a guardrail, an exploded iPhone, a web page
+ * raised out of its DOM) drawn as projected line art on canvas, at the scale
+ * of the giant titles.
  *
  * Each one is BUILT by the scroll, not by a timer: its build progress is a
  * function of the visitor's position, so scrolling back un-builds it, and
@@ -22,12 +24,12 @@ import { scrollToY } from "@/lib/scroll";
  * to. Held still, each keeps a small idle life and answers the pointer.
  *
  * The drawing code lives in components/services/scene/. This file hosts it:
- * `MotifStage` for the pinned desktop plate (one canvas behind all three
+ * `MotifStage` for the pinned desktop plate (one canvas behind all the
  * panels, plus the scan line that hands it from one to the next) and `Motif`
- * for the stacked panels below md.
+ * for the stacked panels (below md, or on a screen too short to pin).
  */
 
-export const SCENES: Scene[] = [drawSecurity, drawAI, drawApps];
+export const SCENES: Scene[] = [drawSecurity, drawAI, drawApps, drawWebsites];
 
 /** The scan line's run across the plate. */
 const SWEEP_MS = 560;
@@ -62,6 +64,8 @@ type Region = {
   /** The giant title's cap-to-baseline band, dimmed behind the word. */
   band0: number;
   band1: number;
+  /** Where each panel's title ends. */
+  wordR: number[];
   compact: boolean;
   /** Assembly beside the copy (lg and up), not in a band of its own. */
   side: boolean;
@@ -91,7 +95,7 @@ function fill(F: Frame, h: HostFrame, R: Region): void {
 }
 
 /**
- * Desktop: one canvas pair behind the three pinned panels.
+ * Desktop: one canvas pair behind the pinned panels.
  *
  * The panel coordinate `u` is computed here from the scroll position and the
  * track's cached geometry, unclamped, so the first assembly can build while
@@ -125,7 +129,8 @@ export function MotifStage({
   const geo = useRef({ top: 0, run: 1, at: 0 });
   const region = useRef<Region>({
     ox: 0, oy: 0, ob: 0, sh: 1, x0: 0, x1: 1, y0: 0, y1: 1, top: 0, bottom: 1, edge: 0,
-    band0: NaN, band1: NaN, compact: false, side: false, alpha: 1, fadeL: 0, fadeTop: 0,
+    band0: NaN, band1: NaN, wordR: Array.from({ length: count }, () => Infinity),
+    compact: false, side: false, alpha: 1, fadeL: 0, fadeTop: 0,
   });
   const st = useRef({
     F: null as Frame | null,
@@ -188,6 +193,18 @@ export function MotifStage({
     R.sh = h;
     R.band0 = capY - 0.03 * fs;
     R.band1 = baseY + 0.03 * fs;
+    // Where each panel's title ends: a short name leaves the corner beside
+    // it free. From layout widths, not rects, because the titles truck
+    // sideways with the scroll and a rect read mid-truck is off by up to
+    // 56px.
+    const titles = stage.querySelectorAll<HTMLElement>("[data-svc-titlewrap]");
+    for (let i = 0; i < count; i++) {
+      const tw = titles[i];
+      const g = tw?.querySelector<HTMLElement>(".gt");
+      R.wordR[i] = tw && g
+        ? tw.getBoundingClientRect().left - s.left + (parseFloat(getComputedStyle(tw).paddingLeft) || 0) + g.offsetWidth
+        : Infinity;
+    }
     if (w >= 1024 && h <= w * 1.02) {
       // Beside the copy, at the scale of the title: the box runs from the
       // header rule down to the title's baseline, so the machine stands
@@ -287,8 +304,19 @@ export function MotifStage({
         h.p.oy = R.oy;
         h.p.begin();
       }
+      // The rows behind the giant word take no labels, and are dimmed while
+      // the word is up. A short word claims them only as far as it runs.
+      let word = 0;
+      let wordEnd = 0;
+      const uc = Math.min(span, Math.max(0, u));
+      for (let i = 0; i < count; i++) {
+        const ad = Math.abs(uc - i);
+        word = Math.max(word, ad <= titleHold ? 1 : ad >= titleFadeEnd ? 0 : 1 - (ad - titleHold) / (titleFadeEnd - titleHold));
+        if (ad < 0.75) wordEnd = Math.max(wordEnd, R.wordR[i] + 12);
+      }
       h.p.noLabel0 = R.band0 - 6;
       h.p.noLabel1 = R.band1;
+      h.p.noLabelR = wordEnd;
 
       /* ── The handovers. Each cut's line fires once the scroll is CUT_AT
             into it, in the direction of travel, and runs the plate on its
@@ -387,6 +415,7 @@ export function MotifStage({
         F.poke = S.pokePanel === i ? (now - S.pokeAt) / 1000 : Infinity;
         F.pokeX = S.pokeX;
         F.pokeY = S.pokeY;
+        F.wordR = R.wordR[i] ?? Infinity;
         // The same window either way, eased differently: an arriving assembly
         // owns its rows outright (the line handed them over), so it comes up
         // on a perceptual ramp; a leaving one dissolves on the smooth curve.
@@ -405,14 +434,7 @@ export function MotifStage({
       h.p.labelK = 1;
       // The word stands in front of the machine; while no word is up (the
       // instant of a cut), what runs behind its band is at full strength.
-      if (R.band1 > R.band0) {
-        let word = 0;
-        for (let i = 0; i < count; i++) {
-          const ad = Math.abs(Math.min(span, Math.max(0, u)) - i);
-          word = Math.max(word, ad <= titleHold ? 1 : ad >= titleFadeEnd ? 0 : 1 - (ad - titleHold) / (titleFadeEnd - titleHold));
-        }
-        h.p.dimBand(R.band0, R.band1, lerp(1, 0.36, word));
-      }
+      if (R.band1 > R.band0) h.p.dimBand(R.band0, R.band1, lerp(1, 0.36, word), 22, wordEnd);
       if (R.ox > 0) h.p.fadeLeft(R.ox, R.fadeL);
       if (R.fadeTop > 0) h.p.fadeTop(R.oy, R.fadeTop);
       if (R.ob > 0) h.p.fadeBottom(R.oy + h.h, 40);
@@ -469,7 +491,8 @@ export function MotifStage({
 }
 
 /**
- * Below md: one motif per stacked panel, full-bleed. It builds as the panel
+ * Stacked (below md, or too short to pin): one motif per panel, full-bleed,
+ * kept to the screen's height on a landscape screen. It builds as the panel
  * scrolls up the screen (from entering the bottom to about a third of the
  * way down), finishes itself if the visitor stops, orbits as it passes, and
  * answers a tap (its beat) and a sideways drag (the camera sways).
@@ -543,6 +566,8 @@ export function Motif({ index }: { index: number }) {
       F.top = 4;
       F.bottom = h.h - 4;
       F.edge = h.w - 18;
+      // The stacked title sits above the canvas, not on it.
+      F.wordR = Infinity;
       F.px = h.px;
       F.py = h.py;
       F.mx = NaN;

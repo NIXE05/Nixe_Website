@@ -39,8 +39,9 @@ export function Contact() {
   const sent = status === "sent";
 
   // A CTA can preselect why the visitor came, so the enquiry isn't unlabelled:
-  // an event from elsewhere on this page (the hero), or `?intent=` when they
-  // arrived from another page (the /regia demo button).
+  // an event from elsewhere on this page (the hero, each Services panel's
+  // ask), or `?intent=` when they arrived from another page (the /regia demo
+  // button).
   useEffect(() => {
     const fromUrl = readIntentFromUrl();
     if (fromUrl) setForm((prev) => ({ ...prev, intent: fromUrl }));

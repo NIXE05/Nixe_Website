@@ -140,7 +140,7 @@ export const LANDSCAPE: SysLayout = {
     gap: 60,
     title: "01 · SECURITY",
     tags: [
-      { to: [0, 66], l: "THREAT MODELING", align: 1 },
+      { to: [0, 66], l: "SECURITY CONSULTING", align: 1 },
       { to: [0, 80], l: "AWS / CLOUD SECURITY", align: 1 },
     ],
   },
@@ -174,7 +174,7 @@ export const LANDSCAPE: SysLayout = {
     ],
     tags: [
       { to: [-416, 70], l: "iOS / SWIFT / SWIFTUI", align: 1 },
-      { to: [416, -122], l: "PRODUCT ENGINEERING", align: 1 },
+      { to: [416, -122], l: "WEBSITES & WEB APPS", align: 1 },
       { to: [416, 142], l: "CONCEPT TO APP STORE", align: 1 },
     ],
   },
@@ -235,7 +235,7 @@ export const PORTRAIT: SysLayout = {
     gap: 44,
     title: "01 · SECURITY",
     tags: [
-      { to: [0, 42], l: "THREAT MODELING", align: 1 },
+      { to: [0, 42], l: "SECURITY CONSULTING", align: 1 },
       { to: [0, 53], l: "AWS / CLOUD SECURITY", align: 1 },
     ],
   },
@@ -265,7 +265,7 @@ export const PORTRAIT: SysLayout = {
     ],
     tags: [
       { to: [0, -190], l: "iOS / SWIFT / SWIFTUI", align: 1 },
-      { to: [0, 322], l: "PRODUCT ENGINEERING", align: 1 },
+      { to: [0, 322], l: "WEBSITES & WEB APPS", align: 1 },
     ],
   },
   links: [

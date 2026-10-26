@@ -5,9 +5,10 @@
  * lands already labelled instead of blank.
  *
  * Two routes in, because there are two kinds of caller:
- *  - Same page (the hero CTA): a custom event. Hero and Contact are siblings
- *    under a server component, so a one-line event is cheaper than threading a
- *    context provider through the page for one string.
+ *  - Same page (the hero CTA, each Services panel's ask): a custom event.
+ *    Hero, Services and Contact are siblings under a server component, so a
+ *    one-line event is cheaper than threading a context provider through the
+ *    page for one string.
  *  - Another page (the /regia demo and /pico beta CTAs): a `?intent=` query
  *    param, since an event cannot survive a navigation. Link to
  *    `/?intent=<value>#contact`.

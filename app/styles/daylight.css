@@ -358,10 +358,18 @@
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--exp-lit) 45%, transparent);
   text-shadow: 0 0 10px color-mix(in srgb, var(--exp-lit) 85%, transparent);
 }
+/* An early line (`start`) is only ever on screen low on it, and the
+   X-ray dock holds the bottom-right corner, so its tag reads from the
+   left gutter instead. */
+.exp--early .exp-label {
+  right: auto;
+  left: calc(1.5rem + 14px);
+}
 @media (min-width: 768px) {
   .exp-tick--l { left: max(2.5rem, calc((100% - 1440px) / 2 + 2.5rem)); }
   .exp-tick--r { right: max(2.5rem, calc((100% - 1440px) / 2 + 2.5rem)); }
   .exp-label { right: calc(max(2.5rem, calc((100% - 1440px) / 2 + 2.5rem)) + 14px); }
+  .exp--early .exp-label { left: calc(max(2.5rem, calc((100% - 1440px) / 2 + 2.5rem)) + 14px); }
 }
 
 /* ─── Animated (scroll-driven) ─────────────────────────────── */
@@ -410,6 +418,54 @@
     }
     .exp--bath .exp-under { animation-name: exp-under; }
     .exp--bath .exp-label { animation-name: exp-tag; }
+
+    /* EARLY BATH (`start`). The line sets off while the plate above is
+       still on screen, so light would open straight under its edge.
+       Instead the dark above keeps a lip there, which drains up into
+       the boundary exactly as a LIP does, and the waterline surfaces
+       from the lip's edge: both edges wait at --exp-pre (the lip's
+       depth at the start) drawn to nothing, ignite from the centre out
+       as the line sets off, and part, one up into the boundary, one
+       down through the plate. Until then the lip and the bath are the
+       same dark, so nothing shows. */
+    .exp--early .exp-lip,
+    .exp--early .exp-lip-edge { display: block; }
+    .exp--early .exp-lip,
+    .exp--early .exp-lip-in,
+    .exp--early .exp-lip-edge {
+      animation-duration: auto;
+      animation-fill-mode: both;
+      animation-timeline: --exp-top;
+      animation-range: cover var(--exp-lip0) cover var(--exp-lip1);
+      animation-timing-function: linear;
+    }
+    .exp--early .exp-lip { animation-name: exp-lip-o; }
+    .exp--early .exp-lip-in { animation-name: exp-lip-i; }
+    .exp--early .exp-lip-edge {
+      animation-name: exp-lip-o, exp-ignite;
+      animation-timeline: --exp-top, --exp-top;
+      animation-range: cover var(--exp-lip0) cover var(--exp-lip1), cover var(--exp-b0) cover var(--exp-b1);
+    }
+    .exp--early .exp-bath { animation-name: exp-bath-eo; }
+    .exp--early .exp-bath-in { animation-name: exp-bath-ei; }
+    .exp--early.exp--foot-shore .exp-bath { animation-name: exp-bath-eo, exp-shore-o; }
+    .exp--early.exp--foot-shore .exp-bath-in { animation-name: exp-bath-ei, exp-shore-i; }
+    .exp--early .exp-bath-edge {
+      animation-name: exp-bath-eo, exp-ignite;
+      animation-timeline: --exp-top, --exp-top;
+      animation-range: cover var(--exp-b0) cover var(--exp-b1), cover var(--exp-b0) cover var(--exp-b1);
+    }
+    .exp--early.exp--foot-shore .exp-bath-edge {
+      animation-name: exp-bath-eo, exp-shore-o, exp-ignite;
+      animation-timeline: --exp-top, --exp-foot, --exp-top;
+      animation-range:
+        cover var(--exp-b0) cover var(--exp-b1),
+        cover var(--exp-f0) cover var(--exp-f1),
+        cover var(--exp-b0) cover var(--exp-b1);
+    }
+    /* The line is on screen for the first part of an early run only,
+       so its tag rides that part. */
+    .exp--early .exp-label { animation-name: exp-tag-early; }
 
     /* LIP: drains up into the boundary as the plate rises, and is gone
        exactly as the boundary reaches the top of the screen. */
@@ -479,6 +535,34 @@
   }
   100% { transform: translate3d(0, calc(-1 * var(--exp-end)), 0); }
 }
+/* An early descent. Its first 30% is on screen, so it runs at a pace
+   set in viewport heights (--exp-run, twice the scroll's: on screen the
+   line moves down at the scroll's own pace) and reads the same on every
+   device, however tall the plate. By 30% the line is below the screen,
+   and it eases out from there to its rest at whatever pace the plate's
+   height asks for, out of sight. */
+@keyframes exp-bath-eo {
+  0% {
+    transform: translate3d(0, var(--exp-pre), 0);
+    animation-timing-function: linear;
+  }
+  30% {
+    transform: translate3d(0, min(calc(var(--exp-pre) + var(--exp-run)), var(--exp-end)), 0);
+    animation-timing-function: cubic-bezier(0.3333, 0.6667, 0.6667, 1);
+  }
+  100% { transform: translate3d(0, var(--exp-end), 0); }
+}
+@keyframes exp-bath-ei {
+  0% {
+    transform: translate3d(0, calc(-1 * var(--exp-pre)), 0);
+    animation-timing-function: linear;
+  }
+  30% {
+    transform: translate3d(0, calc(-1 * min(calc(var(--exp-pre) + var(--exp-run)), var(--exp-end))), 0);
+    animation-timing-function: cubic-bezier(0.3333, 0.6667, 0.6667, 1);
+  }
+  100% { transform: translate3d(0, calc(-1 * var(--exp-end)), 0); }
+}
 @keyframes exp-shore-o {
   from { translate: 0 0; }
   to { translate: 0 calc(var(--exp-shore) - var(--exp-depth)); }
@@ -500,6 +584,21 @@
   0%, 28% { opacity: 0; }
   36%, 60% { opacity: 1; }
   72%, 100% { opacity: 0; }
+}
+/* An early line is on screen for about the first fifth of its run,
+   moving down the lower third of the screen. Its tag shows from just
+   after the line ignites until the line nears the bottom (at Work's
+   values, between about 78% and 87% of the way down the screen). */
+@keyframes exp-tag-early {
+  0%, 3% { opacity: 0; }
+  6%, 12% { opacity: 1; }
+  16%, 100% { opacity: 0; }
+}
+/* An edge drawn out from its centre: a transform, so it costs nothing
+   while the edge moves. */
+@keyframes exp-ignite {
+  0% { scale: 0 1; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  5%, 100% { scale: 1 1; }
 }
 @keyframes exp-lip-o {
   from { transform: translate3d(0, 0, 0); }
@@ -546,12 +645,6 @@ html.xray .exp * {
   position: relative;
   color: var(--tone-fg);
 }
-/* The drawing's card row is cut square at the screen's edges: a mask on
-   it would be a compositing pass on every frame the bath moves. */
-.exp-drawing .work-stage {
-  -webkit-mask-image: none;
-  mask-image: none;
-}
 .sh-drawn {
   filter: drop-shadow(0 0 5px color-mix(in srgb, var(--th-schem-lit) 45%, transparent));
 }
@@ -563,6 +656,16 @@ html.xray .exp * {
 
 /* ═════════════════════════════════════════════════════════════
    01 · WORK (components/sections/FeaturedProjects.tsx)
+
+   Two featured cards with the real product in their wells (Clavis's
+   front desk in its window, Pico on three iPhones), then two more in
+   the plate's own idiom (Regia's browser window, Courtsy's icon).
+   Every card exists twice, finished and as its drawing
+   (CardSchematic), and the lens, X-ray and the bath show the drawing
+   in the card's place. The GEOMETRY below is what both are laid out
+   from, so a drawing cannot slide off its card. Hover lifts are keyed
+   off the card, which the finished visual and the lens's drawing both
+   sit inside, so they lift together.
    ═════════════════════════════════════════════════════════════ */
 
 /* The colour the hero's last frame leaves at its foot: the lit floor
@@ -585,14 +688,244 @@ html.xray .exp * {
   #work { --work-from: var(--th-night); }
 }
 
-/* At its top the plate is still the drawing, so anchor jumps (the nav's
-   Work, the hero's "See our work") land on the developed row instead
-   (FeaturedProjects' WORK_ANCHOR). Only while the bath animates: without
-   it the plate is finished at its top, and that is where a jump belongs. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    #work { scroll-margin-top: var(--work-anchor, 0px); }
+/* ─── Geometry ─────────────────────────────────────────────── */
+.wk-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 20px;
+}
+.wk-well {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+}
+.wk-well--feat { aspect-ratio: 4 / 3; }
+.wk-well--more { aspect-ratio: 2 / 1; }
+/* "View project" (.wk-go-row) rides the copy's foot, its padding the
+   least gap above it, so side-by-side cards line it up. */
+.wk-copy {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.wk-go-row { margin-top: auto; }
+@media (min-width: 640px) {
+  .wk-well--feat { aspect-ratio: 16 / 10; }
+}
+/* The two smaller cards lie on their side, the well a thumbnail beside
+   the copy, wherever a card has the width for it: a row each from sm to
+   md and at lg, two to a row from xl (the grid is FeaturedProjects'
+   Tiers). The copy takes the card's full height, so "View project" lines
+   up across a row. A thumbnail is never under 281px wide (xl at 1280):
+   the drawings in it are laid out for that. */
+@media (min-width: 640px) and (max-width: 767.98px), (min-width: 1024px) {
+  .wk-card--more {
+    flex-direction: row;
+    align-items: stretch;
   }
+  .wk-card--more > .wk-well {
+    align-self: center;
+    width: 48%;
+    margin: 16px 0 16px 16px;
+    border-radius: 12px;
+  }
+  /* Notes a drawing keeps clear of a thumbnail (CardSchematic). */
+  .wk-card--more .wk-thumb-hide { display: none; }
+}
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  .wk-card--more > .wk-well { width: 32%; }
+}
+
+/* Clavis: the front desk in an app window standing on the well's foot.
+   Flush, never cropped: X-ray dimensions every box it finds, and a
+   window cut off by the well was measured on past it into the copy.
+   The bar is 4.5% of the window's width and the screen under it is the
+   capture's own 16:10, so the capture is shown whole. */
+.wk-win {
+  position: absolute;
+  left: 5%;
+  bottom: 0;
+  width: 90%;
+  aspect-ratio: 100 / 67;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-bottom-width: 0;
+  border-radius: 10px 10px 0 0;
+  transition: transform 0.6s var(--ease-out);
+}
+@media (min-width: 640px) {
+  .wk-win { left: 9%; width: 82%; }
+}
+.wk-win-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 6.7164%; /* 4.5 / 67 */
+  display: flex;
+  align-items: center;
+  gap: 1.2%;
+  padding-left: 2.4%;
+}
+.wk-win-dot {
+  height: 30%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.wk-win-title {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 0.5rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.wk-win-view {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 6.7164%;
+  bottom: 0;
+}
+
+/* Pico: three iPhones, the home screen in front, the trips globe and
+   the wallet behind it, sized by the well's height and overlapping by a
+   sliver. The lefts are worked out for each well shape (4:3 on phones,
+   16:10 from sm), so the three always sit centred. */
+.wk-phone {
+  position: absolute;
+  aspect-ratio: 1206 / 2622;
+  border-radius: 13% / 6%;
+  transition: transform 0.6s var(--ease-out);
+}
+.wk-phone--c { left: 35.17%; top: 7%; height: 86%; z-index: 2; }
+.wk-phone--l { left: 9.47%; top: 12%; height: 78%; z-index: 1; }
+.wk-phone--r { left: 63.63%; top: 12%; height: 78%; z-index: 1; }
+@media (min-width: 640px) {
+  .wk-phone--c { left: 37.35%; top: 6%; height: 88%; }
+  .wk-phone--l { left: 15.55%; top: 12%; height: 80%; }
+  .wk-phone--r { left: 61.45%; top: 12%; height: 80%; }
+}
+
+/* Regia and Courtsy: a browser window, an app icon, centred. */
+.wk-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.wk-mock {
+  position: relative;
+  width: 60%;
+  max-width: 420px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  transition: transform 0.5s var(--ease-out);
+}
+.wk-mock-bar {
+  display: flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-bottom: 1px solid transparent;
+}
+/* Dots and their balancing spacer, then the address between them: sized
+   to fit a well as small as a thumbnail (281px at 1280). */
+.wk-mock-dots {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  width: 30px;
+}
+.wk-mock-dots > span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.wk-mock-url {
+  display: inline-flex;
+  align-items: center;
+  height: 15px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 0.5rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.wk-mock-view {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 16 / 9;
+}
+.wk-icon {
+  position: relative;
+  width: clamp(96px, 30%, 176px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 26%;
+  transition: transform 0.5s var(--ease-out);
+}
+
+/* ─── The finished card ──────────────────────────────────────
+   No border: three stacked shadows tinted by the theme, so the depth
+   is the paper's own blue air (CLAUDE.md, "Work cards have no
+   borders"). A pointer or keyboard focus sets --wk-lift on the card,
+   and everything that moves reads it: the card, the product in its
+   well, and the same product in the lens's drawing, which sits inside
+   the card too, so the two can never part. */
+@media (hover: hover) {
+  .wk-card:hover { --wk-lift: 1; }
+}
+.wk-card:focus-visible { --wk-lift: 1; }
+.work-card {
+  color: inherit;
+  text-decoration: none;
+  background: var(--tone-raise);
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--shadow-tint) 6%, transparent),
+    0 6px 14px color-mix(in srgb, var(--shadow-tint) 6.5%, transparent),
+    0 18px 40px color-mix(in srgb, var(--shadow-tint) 7.5%, transparent);
+  transform: translateY(calc(var(--wk-lift, 0) * -6px));
+  transition: transform 0.5s var(--ease-out), box-shadow 0.5s var(--ease-out);
+}
+@media (hover: hover) {
+  .work-card:hover {
+    box-shadow:
+      0 2px 4px color-mix(in srgb, var(--shadow-tint) 7%, transparent),
+      0 12px 28px color-mix(in srgb, var(--shadow-tint) 10%, transparent),
+      0 36px 80px color-mix(in srgb, var(--shadow-tint) 13%, transparent);
+  }
+}
+.work-card:focus-visible {
+  box-shadow:
+    0 2px 4px color-mix(in srgb, var(--shadow-tint) 7%, transparent),
+    0 12px 28px color-mix(in srgb, var(--shadow-tint) 10%, transparent),
+    0 36px 80px color-mix(in srgb, var(--shadow-tint) 13%, transparent);
+}
+.wk-win { transform: translateY(calc(var(--wk-lift, 0) * -6px)); }
+.wk-phone--c { transform: translateY(calc(var(--wk-lift, 0) * -8px)); }
+.wk-phone--l { transform: translateX(calc(var(--wk-lift, 0) * -8px)); }
+.wk-phone--r { transform: translateX(calc(var(--wk-lift, 0) * 8px)); }
+.wk-mock { transform: translateY(calc(var(--wk-lift, 0) * -5px)) scale(calc(1 + var(--wk-lift, 0) * 0.03)); }
+.wk-icon { transform: translateY(calc(var(--wk-lift, 0) * -6px)) scale(calc(1 + var(--wk-lift, 0) * 0.05)); }
+.wk-go {
+  transform: translateX(calc(var(--wk-lift, 0) * 6px));
+  transition: transform 0.3s var(--ease-out);
 }
 
 /* The image well: the plate's own family, cool, with the drafting grid
@@ -606,13 +939,6 @@ html.xray .exp * {
   background-size: 100% 100%, 24px 24px, 24px 24px;
   background-position: 0 0, center center, center center;
 }
-.card-well.is-muted {
-  background-color: color-mix(in srgb, var(--tone-bg) 82%, var(--schem-bg));
-  background-image:
-    radial-gradient(120% 110% at 24% 6%, color-mix(in srgb, var(--tone-raise) 55%, transparent), color-mix(in srgb, var(--tone-raise) 0%, transparent) 64%),
-    linear-gradient(var(--tone-fill) 1px, transparent 1px),
-    linear-gradient(90deg, var(--tone-fill) 1px, transparent 1px);
-}
 /* The drawing under every finished card, at a whisper. */
 .card-hint {
   position: absolute;
@@ -620,23 +946,38 @@ html.xray .exp * {
   opacity: 0.13;
   pointer-events: none;
 }
-.card-well.is-muted .card-hint { opacity: 0.1; }
 
-/* The product's own surfaces in the well (the browser window, the app
-   icon's tile) are white in the product, so they read the raise
+/* The product's own surfaces in the well (the windows, the phones, the
+   app icon's tile) are white in the product, so they read the raise
    primitive rather than the plate's. Shadows take the theme's tint. */
+.card-win,
 .card-mock {
   background: var(--th-raise);
-  border: 1px solid var(--tone-line);
+  border-color: var(--tone-line);
   box-shadow:
-    0 20px 44px color-mix(in srgb, var(--shadow-tint) 15%, transparent),
-    0 4px 12px color-mix(in srgb, var(--shadow-tint) 8%, transparent);
+    0 24px 54px color-mix(in srgb, var(--shadow-tint) 16%, transparent),
+    0 5px 14px color-mix(in srgb, var(--shadow-tint) 9%, transparent);
 }
+.card-win-bar,
 .card-mock-bar {
-  border-bottom: 1px solid var(--tone-line-soft);
+  border-bottom-color: var(--tone-line-soft);
   background: linear-gradient(180deg, var(--th-raise) 0%, color-mix(in srgb, var(--tone-bg) 62%, var(--th-raise)) 100%);
 }
+.card-win-bar { border-bottom: 1px solid var(--tone-line-soft); }
+.card-win-dot { background: var(--tone-line); }
+.card-win-title { color: var(--tone-fg-3); }
 .card-mock-view { background: var(--th-raise); }
+/* An iPhone: the capture inside a near-black bezel with a lit edge,
+   both drawn outside the box so the screen keeps its size. */
+.card-phone {
+  overflow: hidden;
+  background: var(--th-raise);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--th-night-fg) 6%, var(--th-night)),
+    0 0 0 5px color-mix(in srgb, var(--th-night-fg) 24%, var(--th-night)),
+    0 26px 52px color-mix(in srgb, var(--shadow-tint) 22%, transparent),
+    0 6px 14px color-mix(in srgb, var(--shadow-tint) 12%, transparent);
+}
 .card-tile {
   background: var(--th-raise);
   box-shadow:
@@ -646,9 +987,11 @@ html.xray .exp * {
 }
 .card-sheen {
   background: linear-gradient(135deg, color-mix(in srgb, var(--th-raise) 42%, transparent) 0%, color-mix(in srgb, var(--th-raise) 0%, transparent) 60%);
+  opacity: var(--wk-lift, 0);
+  transition: opacity 0.4s var(--ease-io);
 }
 /* The status chip: a hairline box on a near-solid raise. No backdrop
-   blur: twelve of them in the track were twelve compositing passes. */
+   blur: a blurred chip is a compositing pass of its own. */
 .card-chip {
   border: 1px solid var(--tone-line);
   color: var(--tone-fg-3);
@@ -658,18 +1001,25 @@ html.xray .exp * {
 .card-blip {
   background: var(--tone-fg-3);
 }
-.work-plate.is-onscreen .card-blip {
+.wk-cards.is-onscreen .card-blip {
   animation: blipPulse 2.6s ease-in-out infinite;
 }
 
+/* The closing ask, on its own rule under the cards. */
+.wk-ask {
+  border-top: 1px solid var(--tone-line);
+}
+
 /* The card as its blueprint (in the bath): lit outline, the well as the
-   lens's own ground, the chip and the name in outline. No border boxes,
-   so nothing shifts by a pixel against the card above it. */
+   lens's own ground, the chip and the name in outline. Its own lines are
+   inset shadows, so nothing shifts by a pixel against the card above it.
+   The chip is the exception: the finished chip's line is a border, and
+   the chip sits in the flow of the copy, so the drawn one takes the same
+   1px border or everything under it rides up 2px. */
 .card-bp {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--th-schem-lit) 34%, transparent);
   background: color-mix(in srgb, var(--th-schem-lit) 3%, transparent);
 }
-.card-bp.is-muted { opacity: 0.8; }
 .card-bp-well {
   background-color: color-mix(in srgb, var(--th-schem-bg-dark) 72%, transparent);
   background-image:
@@ -690,11 +1040,14 @@ html.xray .exp * {
 }
 .card-bp-chip {
   color: var(--schem);
-  box-shadow: inset 0 0 0 1px var(--schem-2);
+  border: 1px solid var(--schem-2);
 }
 .card-bp-name {
   color: transparent;
   -webkit-text-stroke: 1px color-mix(in srgb, var(--th-schem-lit) 75%, var(--th-night-fg));
+}
+.wk-ask-bp {
+  border-top: 1px solid var(--tone-line);
 }
 
 /* ═════════════════════════════════════════════════════════════

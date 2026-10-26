@@ -36,8 +36,14 @@ import { MARK_H, MARK_W, SKELETON, X_NODE } from "@/lib/mark";
  */
 
 export const HERO_HEADLINE = ["Engineering trust", "into intelligent", "systems."];
+/** What NIXE sells, in the order the site argues it: security first. The
+ *  description in app/layout.tsx is this sentence; keep the two in step.
+ *  "plus" keeps two "and"s from stacking. It runs two lines on desktop and
+ *  three on phones; re-check the breaks if it grows, because on a phone the
+ *  copy sits at the foot of the frame and every extra line lifts the
+ *  headline. */
 export const HERO_LEDE =
-  "Boutique cybersecurity, AI, and applied software consulting for teams who'd rather build it right the first time.";
+  "Security consulting and applied AI, plus memorable apps and websites, for teams who'd rather build it right the first time.";
 export const HERO_H1_STYLE: CSSProperties = {
   fontFamily: "var(--font-jakarta), system-ui, sans-serif",
   fontSize: "clamp(2.5rem, 5.6vw, 6.4rem)",

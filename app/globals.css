@@ -540,39 +540,6 @@
   transform: translateY(-100%);
 }
 
-/* ─── Work carousel: full-bleed stage ───────────────────────────
-   The stage is the viewport's width. The track starts at the same
-   inner gutter PlateInner uses (24px, or 40px + the centring slack
-   past 1440px), so card N sits under the headline at counter N and
-   the previous card peeks in from the screen's left edge. Both
-   edges fade into the plate; the fade never exceeds the gutter, so
-   the current card's left edge stays crisp.
-   ───────────────────────────────────────────────────────────── */
-.work-stage {
-  --work-gutter: 1.5rem;
-  --work-fade: 1.5rem;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--work-fade), #000 calc(100% - var(--work-fade)), transparent);
-  mask-image: linear-gradient(to right, transparent, #000 var(--work-fade), #000 calc(100% - var(--work-fade)), transparent);
-}
-@media (min-width: 768px) {
-  .work-stage {
-    --work-gutter: max(2.5rem, calc((100% - 1440px) / 2 + 2.5rem));
-    --work-fade: clamp(2.5rem, calc((100vw - 1440px) / 2 + 2.5rem), 7.5rem);
-  }
-}
-.work-track { margin-left: var(--work-gutter); }
-
-/* ─── Carousel track: the hand says it can be dragged ─── */
-.track-grab {
-  cursor: grab;
-  /* Vertical stays the page's; horizontal is ours to handle. */
-  touch-action: pan-y;
-  /* A drag across cards would otherwise select their copy. */
-  user-select: none;
-  -webkit-user-select: none;
-}
-.track-grab:active { cursor: grabbing; }
-
 /* ─── Mobile menu: links rise in on their own beats ─── */
 @keyframes menuLink {
   from { opacity: 0; transform: translateY(14px); }
@@ -807,10 +774,11 @@ body::after {
   overflow: hidden;
 }
 /* An idle lens is visibility:hidden and holds no layers. Each Work card
-   carries one (three copies of four cards), and twelve idle lenses with
-   will-change cost dropped frames while the carousel scrolled into view.
-   Layers are promoted only while a lens is on; visibility waits for the
-   fade-out before it hides. */
+   carries one, mounted on its first hover (twelve when the old carousel
+   rendered its list three times, and twelve idle lenses with will-change
+   cost dropped frames as the row scrolled into view). Layers are promoted
+   only while a lens is on; visibility waits for the fade-out before it
+   hides. */
 .lens {
   position: absolute;
   left: 0;

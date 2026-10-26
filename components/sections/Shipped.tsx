@@ -282,7 +282,7 @@ function PicoSlide({ onOpenLightbox }: { onOpenLightbox: (i: number) => void }) 
 
       <SlideCopy
         name="Pico"
-        meta="Personal Finance · iOS · 2026"
+        meta="Personal Finance · iPhone · 2026"
         blurb="Every account in one wallet, entries in seconds, budgets that show their pace, trips drawn on a globe, and a net worth that never invents a past it does not have. No account to create, no analytics, and no servers of ours. Your books stay on your device."
         specs={PICO_SPECS}
       >
@@ -402,13 +402,18 @@ function Lightbox({
 
 /* ─── Section ─── */
 
-const SLIDES = ["Courtsy", "Regia", "Pico"] as const;
+/** Pico leads: the site's highlights are Clavis and Pico, and Clavis is not
+ *  shipped yet. The first slide is the one the plate opens on, and autoplay
+ *  runs in this order. Everything below is keyed by name, not position, so
+ *  reordering this list is the whole change. */
+const SLIDES = ["Pico", "Regia", "Courtsy"] as const;
+type SlideName = (typeof SLIDES)[number];
 
 /** Which slides have a screenshot lightbox, and what it shows. Regia is absent
  *  on purpose: its interface is drawn in code, not screenshotted. */
-const LIGHTBOX_SETS: Record<number, { product: string; images: string[] }> = {
-  0: { product: "Courtsy", images: COURTSY_SHOTS },
-  2: { product: "Pico", images: PICO_SHOTS },
+const LIGHTBOX_SETS: Partial<Record<SlideName, string[]>> = {
+  Pico: PICO_SHOTS,
+  Courtsy: COURTSY_SHOTS,
 };
 
 export function Shipped() {
@@ -421,14 +426,15 @@ export function Shipped() {
   const reduced = useReducedMotion();
 
   const lightboxOpen = lightbox !== null;
+  const slide = SLIDES[active];
 
   /** Opens the active slide's set, rotated so the tapped phone comes first. */
   const openLightbox = (from: number) => {
-    const set = LIGHTBOX_SETS[active];
-    if (!set) return;
+    const images = LIGHTBOX_SETS[slide];
+    if (!images) return;
     setLightbox({
-      product: set.product,
-      images: [...set.images.slice(from), ...set.images.slice(0, from)],
+      product: slide,
+      images: [...images.slice(from), ...images.slice(0, from)],
     });
   };
 
@@ -448,11 +454,13 @@ export function Shipped() {
     // plate instead of the page and stand still (the lip sat fully drained).
     <Plate id="shipped" tone="paper" index="03" frame className="overflow-clip ground-grid">
       <PlateInner>
+        {/* "App Store" never splits: at 320px a plain space left "Store."
+            alone on a third line. */}
         <SectionHead
           index="03"
           label="Shipped"
           headline={["Out in", "the world."]}
-          kicker="Two apps heading for the App Store, and one system already running a real business."
+          kicker={"Pico in TestFlight beta, Regia running a real business, Courtsy bound for the App\u00A0Store."}
           className="mb-12 md:mb-16"
         />
 
@@ -528,7 +536,7 @@ export function Shipped() {
               key={active}
               id={`shipped-panel-${active}`}
               role="tabpanel"
-              aria-label={SLIDES[active]}
+              aria-label={slide}
               initial={{ opacity: 0, x: 24 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -24 }}
@@ -541,12 +549,12 @@ export function Shipped() {
                 else if (info.offset.x > 70) go(active - 1);
               }}
             >
-              {active === 0 ? (
-                <CourtsySlide onOpenLightbox={openLightbox} />
-              ) : active === 1 ? (
+              {slide === "Pico" ? (
+                <PicoSlide onOpenLightbox={openLightbox} />
+              ) : slide === "Regia" ? (
                 <RegiaSlide />
               ) : (
-                <PicoSlide onOpenLightbox={openLightbox} />
+                <CourtsySlide onOpenLightbox={openLightbox} />
               )}
             </motion.div>
           </AnimatePresence>
@@ -560,11 +568,25 @@ export function Shipped() {
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
         >
+          {/* Clavis is one of the two highlights but is not shipped, so it
+              has no slide; it gets its mention here. The two nowrap runs
+              make a phone break between the sentences, never inside "Have
+              an idea? →". */}
           <p style={{ fontSize: "0.95rem", color: "var(--tone-fg-3)" }}>
-            More in development.{" "}
+            More in development,{" "}
+            <span className="whitespace-nowrap">
+              <a
+                href="/clavis"
+                className="transition-opacity duration-200 hover:opacity-60"
+                style={{ color: "var(--tone-fg)" }}
+              >
+                Clavis
+              </a>{" "}
+              among them.
+            </span>{" "}
             <a
               href="#contact"
-              className="transition-opacity duration-200 hover:opacity-60"
+              className="whitespace-nowrap transition-opacity duration-200 hover:opacity-60"
               style={{ color: "var(--tone-fg)" }}
             >
               Have an idea? →

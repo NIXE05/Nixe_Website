@@ -8,10 +8,22 @@ import { Exposure } from "@/components/schematic/Exposure";
 import { ExplodedStack } from "@/components/sections/ExplodedStack";
 import { FOUNDERS_LIVE, TEAM_PAGE_LIVE } from "@/lib/flags";
 
+/**
+ * What NIXE sells, by layer. Three items a group: ExplodedStack spaces its
+ * labels for three, and the 3D hero's bill of materials staggers three.
+ * The first item of each is also the tag the hero shows on phones, so it is
+ * the one to sell (security consulting, websites).
+ *
+ * Mirrored, word for word and in order, by LAYER_ITEMS in
+ * components/three/model.ts. The cold open labels its layers with a subset
+ * of it in capitals (components/intro/system.ts: no credential, and its
+ * portrait layout runs two intelligence tags on one line), so a word changed
+ * here is changed there too.
+ */
 const CAPABILITIES = [
   [
     "Security",
-    ["Master's, Cybersecurity", "Threat Modeling", "AWS / Cloud Security"],
+    ["Security Consulting", "Master's, Cybersecurity", "AWS / Cloud Security"],
   ],
   [
     "Intelligence",
@@ -19,7 +31,7 @@ const CAPABILITIES = [
   ],
   [
     "Product",
-    ["iOS / Swift / SwiftUI", "Product Engineering", "Concept to App Store"],
+    ["Websites & Web Apps", "iOS / Swift / SwiftUI", "Concept to App Store"],
   ],
 ] as const;
 
@@ -49,11 +61,14 @@ export function About() {
         <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-14 lg:gap-24 items-start">
           {/* Statement */}
           <div className="flex flex-col gap-7">
+            {/* pretty: without it, "scale." sits alone on a sixth line at
+                360px. */}
             <motion.p
               className="leading-relaxed"
               style={{
                 fontSize: "clamp(1.15rem, 1.7vw, 1.5rem)",
                 color: "var(--tone-fg)",
+                textWrap: "pretty",
               }}
               initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -61,8 +76,8 @@ export function About() {
               transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
             >
               We engineer trust into intelligent systems. From security
-              architecture to AI deployment, we help teams build software that
-              works responsibly, reliably and at scale.
+              consulting and AI to apps and websites, we help teams build
+              software that works responsibly, reliably and at scale.
             </motion.p>
 
             <motion.p
