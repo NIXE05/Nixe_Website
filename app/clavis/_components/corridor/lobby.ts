@@ -75,7 +75,7 @@ export function buildLift(scene: THREE.Object3D, at: { x: number; z: number; y: 
     m.bronze,
   );
   g.add(frame);
-  const doorMat = new THREE.MeshPhysicalMaterial({ color: 0x8f7c62, metalness: 1, roughness: 0.32, clearcoat: 0.2 });
+  const doorMat = new THREE.MeshStandardMaterial({ color: 0x8f7c62, metalness: 1, roughness: 0.32 });
   const left = new THREE.Mesh(box(0.03, H - 0.01, W / 2 - 0.006), doorMat);
   const right = new THREE.Mesh(box(0.03, H - 0.01, W / 2 - 0.006), doorMat);
   left.position.set(-0.03, H / 2, -W / 4);
@@ -178,7 +178,7 @@ export type Lobby = {
 /** Textures the third floor already drew: the city at night and at dawn, and a wash of light. */
 export type Shared = { night: THREE.Texture; dawn: THREE.Texture; wash: THREE.Texture };
 
-export async function buildLobby(scene: THREE.Object3D, m: Mats, shared: Shared, brand: string, lite: boolean): Promise<Lobby> {
+export async function buildLobby(scene: THREE.Object3D, m: Mats, shared: Shared, brand: string): Promise<Lobby> {
   const disposables: { dispose: () => void }[] = [];
   const keep = <D extends { dispose: () => void }>(d: D) => (disposables.push(d), d);
   const fittings: Fitting[] = [];
@@ -256,7 +256,7 @@ export async function buildLobby(scene: THREE.Object3D, m: Mats, shared: Shared,
   const doorL = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 2.62), m.glass);
   doorL.layers.set(L_SEE);
   const doorR = doorL.clone();
-  const doorFrame = keep(new THREE.MeshPhysicalMaterial({ color: 0x8a6a45, metalness: 1, roughness: 0.3 }));
+  const doorFrame = keep(new THREE.MeshStandardMaterial({ color: 0x8a6a45, metalness: 1, roughness: 0.3 }));
   const edgeL = new THREE.Mesh(box(0.04, 2.66, 0.05), doorFrame);
   const edgeR = edgeL.clone();
   scene.add(doorL, doorR, edgeL, edgeR);
@@ -316,7 +316,7 @@ export async function buildLobby(scene: THREE.Object3D, m: Mats, shared: Shared,
   fittings.push({ z: DESK_Z + 0.5, mat: onyxMat, base: new THREE.Color(1, 1, 1).multiplyScalar(0.3), area: "lobby" });
   const body = new THREE.Mesh(box(DW, DESK_H, DD, 1), m.walnut);
   body.position.set(0, YL + DESK_H / 2, DESK_Z);
-  const stone = keep(new THREE.MeshPhysicalMaterial({ color: 0x24211e, roughness: 0.22, clearcoat: 0.9, clearcoatRoughness: 0.1 }));
+  const stone = keep(new THREE.MeshStandardMaterial({ color: 0x24211e, roughness: 0.18 }));
   const top = new THREE.Mesh(new RoundedBoxGeometry(DW + 0.24, 0.05, DD + 0.16, 2, 0.012), stone);
   top.position.set(0, YL + DESK_H + 0.025, DESK_Z);
   const plinth = new THREE.Mesh(box(DW - 0.1, 0.06, DD - 0.1), m.bronze);
@@ -330,7 +330,7 @@ export async function buildLobby(scene: THREE.Object3D, m: Mats, shared: Shared,
   mon.position.set(-1.35, TOP, DESK_Z - 0.12);
   mon.rotation.y = 0.32;
   scene.add(mon);
-  const black = keep(new THREE.MeshPhysicalMaterial({ color: 0x0b0b0c, roughness: 0.3, metalness: 0.4, clearcoat: 0.6 }));
+  const black = keep(new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.3, metalness: 0.4 }));
   const standBase = new THREE.Mesh(new RoundedBoxGeometry(0.24, 0.012, 0.17, 2, 0.004), black);
   standBase.position.y = 0.006;
   const neck = new THREE.Mesh(box(0.035, 0.25, 0.02), black);
@@ -384,7 +384,7 @@ export async function buildLobby(scene: THREE.Object3D, m: Mats, shared: Shared,
 
   // An orchid in a white vase.
   const vasePts = [0.0001, 0.05, 0.06, 0.055, 0.04, 0.045].map((r, i) => new THREE.Vector2(r, i * 0.04));
-  const vase = new THREE.Mesh(new THREE.LatheGeometry(vasePts, 28), keep(new THREE.MeshPhysicalMaterial({ color: 0xf1ede6, roughness: 0.3, clearcoat: 0.6 })));
+  const vase = new THREE.Mesh(new THREE.LatheGeometry(vasePts, 28), keep(new THREE.MeshStandardMaterial({ color: 0xf1ede6, roughness: 0.3 })));
   vase.position.set(2.45, TOP, DESK_Z - 0.05);
   scene.add(vase);
   const petal = keep(new THREE.MeshStandardMaterial({ color: 0xf6f1f4, roughness: 0.6 }));
@@ -458,7 +458,7 @@ export async function buildLobby(scene: THREE.Object3D, m: Mats, shared: Shared,
   scene.add(pictureLight, artWash);
   fittings.push({ z: -1.2, mat: pictureMat, base: WARM.clone().multiplyScalar(1.6), air: washMat, airBase: 0.5, area: "lobby" });
   const tall = [0.0001, 0.18, 0.24, 0.2, 0.12, 0.13].map((r, i) => new THREE.Vector2(r, i * 0.16));
-  const urn = new THREE.Mesh(new THREE.LatheGeometry(tall, 32), keep(new THREE.MeshPhysicalMaterial({ color: 0x2c2a27, roughness: 0.4, clearcoat: 0.5 })));
+  const urn = new THREE.Mesh(new THREE.LatheGeometry(tall, 32), keep(new THREE.MeshStandardMaterial({ color: 0x2c2a27, roughness: 0.4 })));
   urn.position.set(5.9, YL, -4.6);
   scene.add(urn);
   const branch = keep(new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: 0.8 }));
@@ -512,23 +512,13 @@ export async function buildLobby(scene: THREE.Object3D, m: Mats, shared: Shared,
   const other = buildLift(scene, { x: -LX, z: liftZ[1], y: YL, wall: LIFT_WALL }, m);
   other.setFloor("5");
 
-  // Where the lobby's share of the lights goes.
-  const lights = (lite
-    ? [
-        [0, YL + 3.6, DESK_Z + 2.4],
-        [2.5, YL + 3.8, 1.5],
-        [-4.5, YL + 3.6, -1.2],
-        [0, YL + 3.8, 4.0],
-      ]
-    : [
-        [-2.2, YL + 3.6, DESK_Z + 2.4],
-        [2.2, YL + 3.6, DESK_Z + 2.4],
-        [3.8, YL + 3.6, 2.0],
-        [-4.8, YL + 3.6, -1.0],
-        [0, YL + 3.9, 4.2],
-        [0, YL + 3.9, -2.5],
-      ]
-  ).map(([x, y, z]) => new THREE.Vector3(x, y, z));
+  // Where the lobby's share of the lights goes. Four, on every device: each one more is paid by every lit pixel.
+  const lights = [
+    [0, YL + 3.6, DESK_Z + 2.4],
+    [2.5, YL + 3.8, 1.5],
+    [-4.5, YL + 3.6, -1.2],
+    [0, YL + 3.8, 4.0],
+  ].map(([x, y, z]) => new THREE.Vector3(x, y, z));
 
   return {
     fittings,

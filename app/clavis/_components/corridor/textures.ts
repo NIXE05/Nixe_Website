@@ -315,6 +315,26 @@ export function pool(): THREE.CanvasTexture {
   return tex(c);
 }
 
+/** 304's far wall, lit by its lamps: brightest round the bedside lamp and falling off to the corners and
+    the floor, so the open door shows a lit room rather than a slab of colour. A tint (the material's colour sets it). */
+export function roomLight(): THREE.CanvasTexture {
+  const [c, g] = canvas(256, 256);
+  g.fillStyle = "rgb(92,84,76)";
+  g.fillRect(0, 0, 256, 256);
+  const r = g.createRadialGradient(128, 150, 0, 128, 150, 170);
+  r.addColorStop(0, "rgba(255,250,240,1)");
+  r.addColorStop(0.3, "rgba(255,240,218,0.78)");
+  r.addColorStop(1, "rgba(255,240,218,0)");
+  g.fillStyle = r;
+  g.fillRect(0, 0, 256, 256);
+  const f = g.createLinearGradient(0, 196, 0, 256);
+  f.addColorStop(0, "rgba(40,28,18,0)");
+  f.addColorStop(1, "rgba(30,20,12,0.7)");
+  g.fillStyle = f;
+  g.fillRect(0, 196, 256, 60);
+  return tex(c);
+}
+
 /** The light from an open door, thrown across the corridor floor: a wedge, widest far from the door. */
 export function wedge(): THREE.CanvasTexture {
   const [c, g] = canvas(256, 512);

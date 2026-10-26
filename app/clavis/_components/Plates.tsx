@@ -1,16 +1,16 @@
 "use client";
 
 import { motion, useInView } from "framer-motion";
+import Image from "next/image";
 import Link from "next/link";
 import { useRef, type CSSProperties, type ReactNode } from "react";
 
-import { Button } from "@/components/Button";
 import { ClavisWaitlistButton } from "@/components/ClavisWaitlistButton";
 import { Plate, PlateInner, SectionHead } from "@/components/Plate";
 
 import { ClavisWordmark } from "./brand";
 import { Horizon, HZ_PAD } from "./Horizon";
-import { CONTACT_EMAIL, EARLY_ACCESS_BODY, MISTAKES, MISTAKES_KICKER, VERSUS, VERSUS_KICKER } from "./content";
+import { CONTACT_EMAIL, EARLY_ACCESS_BODY, MISTAKES, MISTAKES_KICKER, MODULES, MODULES_KICKER, VERSUS, VERSUS_KICKER, type Module } from "./content";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const JAKARTA = "var(--font-jakarta), system-ui, sans-serif";
@@ -44,7 +44,67 @@ function Rise({
   );
 }
 
-/* ─── 02 · Why switch (bone) ──────────────────────────────────────────────
+/* ─── 01 · What it runs (paper) ───────────────────────────────────────────
+   The sell, straight after the night has shown it: one row per desk, in the
+   owner's words, with the app's own screen beside it, then the ask. Rows
+   alternate sides on wide screens and stack on phones. What isn't shipped is
+   shown in a "next" note, never in the claim (content.ts). */
+
+function ModuleRow({ m, i }: { m: Module; i: number }) {
+  return (
+    <li className={`md-row ${i % 2 ? "is-flip" : ""}`}>
+      <Rise className="md-copy">
+        <span className="md-area mono-label">
+          {String(i + 1).padStart(2, "0")} · {m.area}
+        </span>
+        <h3 className="md-title">{m.title}</h3>
+        <p className="md-body">{m.body}</p>
+        <ul className="md-points m-0 list-none p-0">
+          {m.points.map((pt) => (
+            <li key={pt}>{pt}</li>
+          ))}
+        </ul>
+        {m.next && (
+          <p className="md-next">
+            <span className="mono-label">Next</span>
+            {m.next}
+          </p>
+        )}
+      </Rise>
+      <Rise className="md-shot" delay={0.08}>
+        <Image src={m.shot.src} alt={m.shot.alt} width={2400} height={1500} sizes="(min-width: 1024px) 760px, 94vw" className="block h-auto w-full" />
+      </Rise>
+    </li>
+  );
+}
+
+export function ClavisModules() {
+  return (
+    <Plate id="modules" tone="paper" index="01" style={{ paddingTop: HZ_PAD }}>
+      {/* Dawn after the hotel's night. */}
+      <Horizon edge="top" light="dawn" />
+      <PlateInner>
+        <SectionHead index="01" label="What it runs" headline={["Four desks.", "One record."]} kicker={MODULES_KICKER} className="mb-14 md:mb-20" />
+        <ol className="m-0 list-none p-0">
+          {MODULES.map((m, i) => (
+            <ModuleRow key={m.key} m={m} i={i} />
+          ))}
+        </ol>
+        <Rise className="md-cta">
+          <p className="md-cta-line">See it run a hotel like yours.</p>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <ClavisWaitlistButton />
+            <a href="#try" className="md-cta-link mono-label">
+              Or try it here first <span aria-hidden>↓</span>
+            </a>
+          </div>
+        </Rise>
+      </PlateInner>
+    </Plate>
+  );
+}
+
+/* ─── 03 · Why switch (paper) ─────────────────────────────────────────────
    The rational case, after the corridor has shown it: the usual modern
    setup (a PMS with tools round it) against Clavis, row by row. No competitor is named (the owner's call), and
    every line in the Clavis column is something the app does today or a
@@ -53,10 +113,10 @@ function Rise({
 
 export function ClavisVersus() {
   return (
-    <Plate id="why-switch" tone="bone" index="02">
+    <Plate id="why-switch" tone="paper" index="03">
       <PlateInner>
         <SectionHead
-          index="02"
+          index="03"
           label="Why switch"
           headline={["Your PMS keeps records.", "Clavis does the work."]}
           kicker={VERSUS_KICKER}
@@ -92,7 +152,7 @@ export function ClavisVersus() {
   );
 }
 
-/* ─── 03 · Fewer mistakes (paper) ──────────────────────────────────────────
+/* ─── 04 · Fewer mistakes (bone) ───────────────────────────────────────────
    Each habit is struck out the way a draughtsman strikes a superseded note:
    a construction line drawn through it (cl-strike, clavis.css), and the
    fix inked beside it. */
@@ -142,12 +202,12 @@ function MistakeRow({ before, after, i }: { before: string; after: string; i: nu
 
 export function ClavisFewerMistakes() {
   return (
-    <Plate id="fewer-mistakes" tone="paper" index="03" style={{ paddingBottom: HZ_PAD }}>
+    <Plate id="fewer-mistakes" tone="bone" index="04" style={{ paddingBottom: HZ_PAD }}>
       {/* The early-access plate below is ink. */}
       <Horizon edge="bottom" dark="ink" dots={0.7} />
       <PlateInner>
         <SectionHead
-          index="03"
+          index="04"
           label="Fewer mistakes"
           headline={["Fewer mistakes.", "By design."]}
           kicker={MISTAKES_KICKER}
@@ -164,15 +224,17 @@ export function ClavisFewerMistakes() {
   );
 }
 
-/* ─── 04 · Early access (ink) ─────────────────────────────────────────── */
+/* ─── 05 · The pilot (ink) ────────────────────────────────────────────────
+   The closing offer. The page's ask everywhere else is a demo; here, for the
+   visitor who has seen enough, it is the pilot, with the demo beside it. */
 
 export function ClavisEarlyAccess() {
   return (
-    <Plate id="early-access" tone="ink" index="04" className="overflow-hidden">
+    <Plate id="early-access" tone="ink" index="05" className="overflow-hidden">
       <div aria-hidden className="blueprint-dot pointer-events-none absolute inset-0" />
       <PlateInner className="relative">
         <SectionHead
-          index="04"
+          index="05"
           label="Early access"
           headline={["Run your first", "pilot with us."]}
           className="mb-10 md:mb-14"
@@ -183,11 +245,14 @@ export function ClavisEarlyAccess() {
               {EARLY_ACCESS_BODY}
             </p>
           </Rise>
-          <Rise delay={0.1} className="flex flex-wrap items-center gap-3">
-            <ClavisWaitlistButton>Request Early Access</ClavisWaitlistButton>
-            <Button href={`mailto:${CONTACT_EMAIL}`} variant="outline">
-              {CONTACT_EMAIL}
-            </Button>
+          <Rise delay={0.1} className="flex flex-col gap-4 lg:items-end">
+            <div className="flex flex-wrap items-center gap-3">
+              <ClavisWaitlistButton intent="pilot" />
+              <ClavisWaitlistButton variant="outline" />
+            </div>
+            <a href={`mailto:${CONTACT_EMAIL}`} className="mono-label no-underline transition-opacity duration-200 hover:opacity-60" style={{ color: "var(--tone-fg-3)" }}>
+              Or write to {CONTACT_EMAIL}
+            </a>
           </Rise>
         </div>
       </PlateInner>

@@ -63,6 +63,8 @@ export type CorridorSceneOptions = {
   /** Hold the lobby dark, seen from the street, until lightsOn(…, true) plays the opening. */
   opening: boolean;
   onFirstFrame: () => void;
+  /** The progress the scene is showing this frame (it follows the scroll with a little weight), for the captions. */
+  onShown: (p: number) => void;
   /** The opening has nearly settled on the hero framing: time for the title. */
   onOpened: () => void;
   onLost: () => void;
@@ -296,17 +298,27 @@ export async function createCorridorScene(o: CorridorSceneOptions): Promise<Corr
     hotel's canvases are a 300 ms task that stalls the intro's handwriting. */
 async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Promise<CorridorScene> {
   const { host, theme, lite, brand } = o;
-  const N = lite ? 18000 : 42000;
+  // Fewer than before (42k): past ~20k the landing screen reads as static rather than light, and every point is
+  // drawn twice (the hotel's pass and the glow pass), additively, so their overdraw is a large share of the frame.
+  const N = lite ? 11000 : 22000;
 
   /* ── Renderer ─────────────────────────────────────────────── */
-  // 1.5 on a laptop, not 2: at 2 with 4x MSAA an M1 runs the corridor at 16–22 ms a frame and misses
-  // 60 fps; at 1.5 it holds 60 with room to spare, and through the bloom and the fog the difference is hard to see.
-  const pr = Math.min(window.devicePixelRatio || 1, lite ? 1.6 : 1.5);
+  // A laptop at most 1.25 (at 1.5 an M1 spends ~12 ms of its 16.7 on the frame; at 1.25 a third less, and
+  // through the bloom and the fog the difference is hard to see), a phone 1.5. A GPU that still can't keep
+  // up is stepped down (adapt(), below); one we know to be weak starts at 1.
+  const gpuName = (() => {
+    const gl = renderer.getContext();
+    const ext = gl.getExtension("WEBGL_debug_renderer_info");
+    return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : "";
+  })();
+  const weak = /intel|mali|adreno \d{1,3}\b|powervr|swiftshader|llvmpipe/i.test(gpuName);
+  let pr = Math.min(window.devicePixelRatio || 1, weak ? 1 : lite ? 1.5 : 1.25);
+  const PR_FLOOR = Math.min(pr, 0.75);
   renderer.setPixelRatio(pr);
   renderer.setClearColor(NIGHT, 1);
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.shadowMap.autoUpdate = false; // only while 304's light is on, and only in the hotel's own pass
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false; // only while 304's light is on (draw())
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.92;
   const canvas = renderer.domElement;
@@ -362,16 +374,16 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
   const tCarpet = T.carpet();
   await pause();
   tCarpet.repeat.set(1, (ZN - ZF) / 4.2);
-  const mDoor = new THREE.MeshPhysicalMaterial({ map: tDoor, roughness: 0.38, clearcoat: 0.55, clearcoatRoughness: 0.28 });
-  const mWain = new THREE.MeshPhysicalMaterial({ map: tWain, roughness: 0.45, clearcoat: 0.35, clearcoatRoughness: 0.4 });
+  const mDoor = new THREE.MeshStandardMaterial({ map: tDoor, roughness: 0.34 });
+  const mWain = new THREE.MeshStandardMaterial({ map: tWain, roughness: 0.42 });
   const mFabric = new THREE.MeshStandardMaterial({ map: tFabric, roughness: 0.92 });
   const mCarpet = new THREE.MeshStandardMaterial({ map: tCarpet, roughness: 0.97 });
-  const mStone = new THREE.MeshPhysicalMaterial({ color: 0x17130f, roughness: 0.3, clearcoat: 0.7, clearcoatRoughness: 0.18 });
+  const mStone = new THREE.MeshStandardMaterial({ color: 0x17130f, roughness: 0.25 });
   const mCeiling = new THREE.MeshStandardMaterial({ color: 0x0b0908, roughness: 0.95 });
-  const mBronze = new THREE.MeshPhysicalMaterial({ color: 0x8a6a45, metalness: 1, roughness: 0.32, clearcoat: 0.3 });
-  const mBrass = new THREE.MeshPhysicalMaterial({ color: 0xc9a258, metalness: 1, roughness: 0.24 });
-  const mGlass = new THREE.MeshPhysicalMaterial({ color: 0x060607, roughness: 0.07, metalness: 0.3, clearcoat: 1 });
-  const mPane = new THREE.MeshPhysicalMaterial({ color: 0xa8bccc, transparent: true, opacity: 0.12, roughness: 0.05, metalness: 0.2, depthWrite: false, side: THREE.DoubleSide });
+  const mBronze = new THREE.MeshStandardMaterial({ color: 0x8a6a45, metalness: 1, roughness: 0.32 });
+  const mBrass = new THREE.MeshStandardMaterial({ color: 0xc9a258, metalness: 1, roughness: 0.24 });
+  const mGlass = new THREE.MeshStandardMaterial({ color: 0x060607, roughness: 0.07, metalness: 0.3 });
+  const mPane = new THREE.MeshStandardMaterial({ color: 0xa8bccc, transparent: true, opacity: 0.12, roughness: 0.05, metalness: 0.2, depthWrite: false, side: THREE.DoubleSide });
   const mMetal = new THREE.MeshStandardMaterial({ color: 0x3a3c40, metalness: 0.8, roughness: 0.4 });
   const mLinen = new THREE.MeshStandardMaterial({ color: 0xeeeae2, roughness: 0.9 });
   const mSlab = new THREE.MeshStandardMaterial({ color: 0x1a1918, roughness: 0.95 });
@@ -626,6 +638,7 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
   const room304 = new THREE.Group();
   floor3.add(room304);
   const insideMat = glowMat(DOOR_LIGHT);
+  insideMat.map = T.roomLight();
   const inside = new THREE.Mesh(new THREE.PlaneGeometry(3.0, CH), insideMat);
   inside.position.set(HW + 1.1, CH / 2, d304.z);
   inside.rotation.y = -Math.PI / 2;
@@ -702,7 +715,7 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
     const t = i / 20;
     domePts.push(new THREE.Vector2(Math.max(0.0001, Math.cos(t * Math.PI * 0.5) * 0.15), Math.sin(t * Math.PI * 0.5) * 0.11));
   }
-  const cloche = new THREE.Mesh(new THREE.LatheGeometry(domePts, 40), new THREE.MeshPhysicalMaterial({ color: 0xe8e6e1, metalness: 1, roughness: 0.12, clearcoat: 0.6 }));
+  const cloche = new THREE.Mesh(new THREE.LatheGeometry(domePts, 40), new THREE.MeshStandardMaterial({ color: 0xe8e6e1, metalness: 1, roughness: 0.12 }));
   cloche.position.set(0, 0.64, -0.06);
   const knob = new THREE.Mesh(new THREE.SphereGeometry(0.014, 12, 10), mBrass);
   knob.position.set(0, 0.758, -0.06);
@@ -714,7 +727,7 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
   });
 
   // The guest's key card, the hotel's own.
-  const cardMat = new THREE.MeshPhysicalMaterial({ map: T.keyCard(brand), roughness: 0.42, clearcoat: 0.6 });
+  const cardMat = new THREE.MeshStandardMaterial({ map: T.keyCard(brand), roughness: 0.42 });
   const card = new THREE.Mesh(new RoundedBoxGeometry(0.0856, 0.054, 0.0012, 2, 0.0006), [mGlass, mGlass, mGlass, mGlass, cardMat, mGlass]);
   card.visible = false;
   card.scale.setScalar(1.5); // a touch larger than life, so it reads from across the corridor
@@ -723,7 +736,7 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
   /* ── THE LOBBY, on the ground floor ───────────────────────── */
   const lobbySet = new THREE.Group();
   scene.add(lobbySet);
-  const lobby = await buildLobby(lobbySet, mats, { night: nightCity, dawn: dawnCity, wash: tWash }, brand, lite);
+  const lobby = await buildLobby(lobbySet, mats, { night: nightCity, dawn: dawnCity, wash: tWash }, brand);
   lobby.lift.setFloor("L");
   await pause();
   fittings.push(...lobby.fittings);
@@ -768,7 +781,8 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
   scene.add(dustPts);
 
   /* ── Lights: one pool that follows the camera between the sets ─ */
-  const corridorSpots = (lite ? [3.6, -2.4, -8.0, -12.8] : [3.8, 0.6, -2.6, -6.0, -9.6, -13.2]).map((z) => new THREE.Vector3(0, CH - 0.35, z));
+  // Four lights, on every device: each one more is paid by every lit pixel of every material.
+  const corridorSpots = [3.6, -2.4, -8.0, -12.8].map((z) => new THREE.Vector3(0, CH - 0.35, z));
   const pool = corridorSpots.map(() => {
     const l = new THREE.PointLight(0xffd2a1, 0, 7.5, 1.6);
     scene.add(l);
@@ -1093,7 +1107,9 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
   }
 
   /* ── State ────────────────────────────────────────────────── */
-  let progress = 0;
+  let progress = 0; // what is shown: it follows `target` (the scroll) with a little weight
+  let target = 0;
+  let lastFrame = 0; // when the last frame was drawn while the loop ran (0: it was asleep)
   let xray = false;
   let raf = 0;
   let first = true;
@@ -1318,7 +1334,7 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
     pool.forEach((l, i) => {
       l.position.copy(spots[i % spots.length]);
       const z = spots[i % spots.length].z;
-      const base = inLobby ? (lite ? 3.4 : 2.6) : lite ? 3.8 : 2.6;
+      const base = inLobby ? 3.4 : 3.8;
       l.intensity = base * lit(now, z, area) * (inLobby ? lerp(1, 0.6, dawn) : lerp(1, 0.55, night) * lerp(1, 0.45, dawn));
     });
     dawnLight.intensity = 6 * dawn;
@@ -1513,7 +1529,7 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
         tmpP.set(ws.x, ws.y, -ws.d).applyMatrix4(camera.matrixWorld);
         mB.compose(tmpP, camera.quaternion, one);
         // A wordmark is a fortieth of a screen's area: a third of the points, dimmer, or they pile up into a white blob.
-        Object.assign(look, LOOK, { start: 0.6, mid: 0.3, land: 0.42, rest: 1.2, landGlow: 0.35, lift: 0.08, spread: 0.18, frac: lite ? 0.55 : 0.3 });
+        Object.assign(look, LOOK, { start: 0.6, mid: 0.3, land: 0.42, rest: 1.2, landGlow: 0.35, lift: 0.08, spread: 0.18, frac: lite ? 0.9 : 0.55 });
         drive(spec, mB, [ws.ww, ws.wh], wordTex, wprog, linger, look);
         if (wprog < 1) busy = true;
       }
@@ -1540,23 +1556,22 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
   let spillLive = false;
   let warming = false; // the first frame's warm-up: the shadow map is drawn once, so its shaders exist before the door opens
   function draw() {
-    // 1. The hotel, as it is. Shadows only while 304's light is on.
-    renderer.setRenderTarget(null);
-    renderer.autoClear = true;
+    // Shadows only while 304's light is on: drawn by whichever pass comes first.
     renderer.shadowMap.needsUpdate = warming || spill.intensity > 0.01 || spillLive;
     spillLive = spill.intensity > 0.01;
-    camera.layers.enableAll();
-    renderer.render(scene, camera);
     renderer.autoClear = false;
-    // 2. The lights alone, everything else black in front of them; bloomed, and added on top.
+    // 1. The lights alone, everything else black in front of them, into the glow buffer, and bloomed. First,
+    //    so the frame itself is drawn in one go: leaving a multisampled frame half drawn and coming back to it
+    //    makes a tiled GPU store and reload every sample (4.3 ms a frame on an M1, measured).
     if (!xray) {
       // Points are sized in buffer pixels: shrink them to the glow buffer, or they carry 4x the light.
       const gs = glowRT.width / Math.max(1, renderer.domElement.width);
+      const iu = ink.uniforms;
       dustMat.uniforms.scale.value *= gs;
-      ink.uniforms.uScale.value *= gs;
-      ink.uniforms.uMinPx.value *= gs;
-      ink.uniforms.uGain.value = 0.55;
-      ink.uniforms.uGlowPass.value = 1;
+      iu.uScale.value *= gs;
+      iu.uMinPx.value *= gs;
+      iu.uGain.value = 0.55;
+      iu.uGlowPass.value = 1;
       renderer.setRenderTarget(glowRT);
       renderer.setClearColor(0x000000, 1);
       renderer.clear();
@@ -1572,13 +1587,23 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
       renderer.render(scene, camera);
       insideMat.color.multiplyScalar(1 / ROOM_GLOW);
       useTwins(false);
-      camera.layers.enableAll();
-      renderer.setClearColor(NIGHT, 1);
       bloom.render(renderer, null as unknown as THREE.WebGLRenderTarget, glowRT, 0, false);
-      renderer.setRenderTarget(null);
+      dustMat.uniforms.scale.value /= gs;
+      iu.uScale.value /= gs;
+      iu.uMinPx.value /= gs;
+      iu.uGain.value = 1;
+      iu.uGlowPass.value = 0;
+    }
+    // 2. The hotel, as it is, and its glow added on top.
+    renderer.setRenderTarget(null);
+    renderer.setClearColor(NIGHT, 1);
+    renderer.clear();
+    camera.layers.enableAll();
+    renderer.render(scene, camera);
+    if (!xray) {
       addMat.uniforms.tBloom.value = bloom.renderTargetsHorizontal[0].texture;
       addQuad.render(renderer);
-      // The opening itself stays the flat amber it was tuned to: drawn again over its own halo, against the hotel's depth.
+      // The opening itself stays the amber it was tuned to: drawn again over its own halo, against the hotel's depth.
       if (room304.visible && spill.intensity > 0.01) renderer.render(inside, camera);
     }
     // 3. The Clavis screens, true to the app.
@@ -1631,21 +1656,82 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
     shown.forEach((g) => (g.ob.visible = false));
   }
 
+  /** The camera follows the scroll with a little weight, as a camera on a dolly does: uneven scroll input
+      (a wheel's notches, a trackpad's momentum, an event that lands a frame late) still makes an even move. */
+  const FOLLOW = 0.12; // s, the time constant
+  function follow(now: number): boolean {
+    const dt = lastFrame ? Math.min(0.05, (now - lastFrame) / 1000) : 1 / 60;
+    const d = target - progress;
+    if (Math.abs(d) < 2e-5) progress = target;
+    else progress += d * (1 - Math.exp(-dt / FOLLOW));
+    return progress !== target;
+  }
+
+  /** A GPU that can't keep up is given fewer pixels. Watched only over runs of back-to-back frames (an
+      ambient frame is drawn at half rate on purpose), after the first seconds' uploads; only ever down. */
+  const paces: number[] = [];
+  let adaptFrom = 0;
+  function adapt(now: number) {
+    if (!lastFrame || now < adaptFrom || pr <= PR_FLOOR) return;
+    paces.push(now - lastFrame);
+    if (paces.length < 45) return;
+    const med = [...paces].sort((a, b) => a - b)[paces.length >> 1];
+    paces.length = 0;
+    if (med < 21) return;
+    pr = Math.max(PR_FLOOR, pr - 0.25);
+    renderer.setPixelRatio(pr);
+    sizeBuffers();
+    adaptFrom = now + 1000;
+  }
+
+  /* Before the first frame, the shaders are compiled the way the GPU driver allows off the main thread
+     (KHR_parallel_shader_compile): the hotel's own pass with 304's spot light in and out of the scene,
+     the glow pass's twins into the glow buffer, and the screens. warmShaders() then finds them all ready,
+     instead of compiling them in one long frame that freezes the intro or the first scroll. */
+  async function precompile() {
+    const showing = [floor3, lobbySet, dawnWin, lobby.outsideDawnMesh, wedge, ink.points, screen, word, card, pulse];
+    showing.forEach((ob) => (ob.visible = true));
+    spill.visible = false;
+    await renderer.compileAsync(scene, camera);
+    spill.visible = true;
+    await renderer.compileAsync(scene, camera);
+    await renderer.compileAsync(ui, camera);
+    useTwins(true);
+    const hidden = (glowSet ?? []).filter((g) => !g.ob.visible);
+    hidden.forEach((g) => (g.ob.visible = true));
+    renderer.setRenderTarget(glowRT);
+    await renderer.compileAsync(scene, camera);
+    renderer.setRenderTarget(null);
+    hidden.forEach((g) => (g.ob.visible = false));
+    useTwins(false);
+  }
+
   function render() {
     raf = 0;
     if (disposed || lost) return;
     const now = performance.now();
-    const level = apply(now);
+    const moving = follow(now);
+    adapt(now);
+    let level = apply(now);
+    if (moving) level = 2;
+    o.onShown(progress);
     draw();
     if (first) {
       first = false;
       warmShaders();
+      adaptFrom = now + 2500; // the first seconds upload textures and particles: not the GPU's pace
       o.onFirstFrame();
       warm();
     }
-    if (document.visibilityState !== "visible") return;
-    if (level === 2) raf = requestAnimationFrame(render);
-    else if (level === 1 && now - lastInput < AMBIENT_FOR) {
+    if (document.visibilityState !== "visible") return void (lastFrame = 0);
+    if (level === 2) {
+      lastFrame = now;
+      raf = requestAnimationFrame(render);
+      return;
+    }
+    lastFrame = 0;
+    paces.length = 0;
+    if (level === 1 && now - lastInput < AMBIENT_FOR) {
       // Only ambient motion: half the frame rate, which the eye doesn't miss in slow drift, and the GPU does.
       window.clearTimeout(ambientTimer);
       ambientTimer = window.setTimeout(request, AMBIENT_MS);
@@ -1658,14 +1744,27 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
   /* Each beat's particles take a few milliseconds to work out: do them while
      the page is idle, one at a time, rather than when the scroll gets there. */
   let cancelWarm = () => {};
+  let calmAt = 0; // idle work waits for the opening shot: a 20 ms task in the middle of it is a dropped frame
   const idle = (fn: () => void): (() => void) => {
     const win = window as Window & { requestIdleCallback?: Window["requestIdleCallback"] };
-    if (typeof win.requestIdleCallback === "function") {
-      const id = win.requestIdleCallback(fn, { timeout: 250 }); // a scroll starves idle time: don't wait for it
-      return () => window.cancelIdleCallback(id);
-    }
-    const id = window.setTimeout(fn, 120);
-    return () => window.clearTimeout(id);
+    let cancel = () => {};
+    // Asked again when it is about to run: the opening may have started since it was queued.
+    const go = () => (calmAt > performance.now() ? queue() : fn());
+    const queue = () => {
+      const wait = calmAt - performance.now();
+      if (wait > 0) {
+        const id = window.setTimeout(queue, wait);
+        cancel = () => window.clearTimeout(id);
+      } else if (typeof win.requestIdleCallback === "function") {
+        const id = win.requestIdleCallback(go, { timeout: 250 }); // a scroll starves idle time: don't wait for it
+        cancel = () => window.cancelIdleCallback(id);
+      } else {
+        const id = window.setTimeout(go, 120);
+        cancel = () => window.clearTimeout(id);
+      }
+    };
+    queue();
+    return () => cancel();
   };
   function warm() {
     if (disposed) return;
@@ -1681,6 +1780,16 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
     cancelWarm = idle(warm);
   }
 
+  /** The canvas and the glow buffers, at this pixel ratio. The glow is blurred anyway: a third to two fifths of the frame. */
+  function sizeBuffers() {
+    renderer.setSize(w, h, false);
+    const g = lite ? 0.33 : 0.4;
+    const gw = Math.max(2, Math.round(w * pr * g));
+    const gh = Math.max(2, Math.round(h * pr * g));
+    glowRT.setSize(gw, gh);
+    bloom.setSize(gw, gh);
+  }
+
   const resize = () => {
     const nw = Math.max(1, host.clientWidth);
     const nh = Math.max(1, host.clientHeight);
@@ -1688,12 +1797,7 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
     if (!first && nw === w && nh === h) return;
     w = nw;
     h = nh;
-    renderer.setSize(w, h, false);
-    const g = lite ? 0.4 : 0.5;
-    const gw = Math.max(2, Math.round(w * pr * g));
-    const gh = Math.max(2, Math.round(h * pr * g));
-    glowRT.setSize(gw, gh);
-    bloom.setSize(gw, gh);
+    sizeBuffers();
     // Resizing clears the canvas: draw the new size now, not a blank frame first.
     if (first) request();
     else {
@@ -1752,14 +1856,21 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
       request();
     });
   }
+  try {
+    await precompile();
+  } catch {
+    // Not supported, or lost: the first frame compiles them, as it always could.
+  }
   const ro = new ResizeObserver(resize);
   ro.observe(host);
   resize();
 
   return {
     setProgress(p) {
-      if (p === progress) return;
-      progress = p;
+      if (p === target) return;
+      target = p;
+      // A jump (a link, a key to the end) is a cut, not a fast-forward through the night.
+      if (Math.abs(p - progress) > 0.08) progress = p;
       wake();
     },
     lightsOn(instant = false, cinematic = false) {
@@ -1768,6 +1879,7 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
       if (cinematic && opening) {
         openAt = now;
         lightsAt = now + OPEN_HOLD + 300;
+        calmAt = now + OPEN_HOLD + OPEN_MOVE + 300;
       } else {
         if (opening && !openedSent) {
           openedSent = true;

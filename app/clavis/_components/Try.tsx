@@ -7,7 +7,6 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type P
 import { Plate, PlateInner, SectionHead } from "@/components/Plate";
 
 import { AMBER } from "./brand";
-import { Horizon, HZ_PAD } from "./Horizon";
 import { Bubble, Caption, FORM_FIELDS, JAKARTA, SHOT_LIGHT, SpecimenPassport, Spreadsheet, TicketChip, WaHeader } from "./parts";
 
 /* ─────────────────────────────────────────────────────────────
@@ -689,11 +688,9 @@ export function ClavisTry() {
     if (e.key === "ArrowLeft") setTab(TABS[(i - 1 + TABS.length) % TABS.length].key);
   };
   return (
-    <Plate id="try" tone="paper" index="01" style={{ paddingTop: HZ_PAD }}>
-      {/* Dawn after the corridor's night. */}
-      <Horizon edge="top" light="dawn" />
+    <Plate id="try" tone="bone" index="02">
       <PlateInner>
-        <SectionHead index="01" label="Try it yourself" headline={["Try it.", "Right here."]} kicker="Four small demos. No sign-up, nothing sent anywhere." className="mb-12 md:mb-16" />
+        <SectionHead index="02" label="Try it yourself" headline={["Try it.", "Right here."]} kicker="Four small demos. No sign-up, nothing sent anywhere." className="mb-12 md:mb-16" />
 
         <div role="tablist" aria-label="Demos" className="try-tabs" onKeyDown={onTabKey}>
           {TABS.map((t) => (

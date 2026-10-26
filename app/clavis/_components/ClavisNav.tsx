@@ -179,7 +179,7 @@ export function ClavisNav() {
             </span>
             <NixeMark style={{ height: 10, width: "auto" }} />
           </Link>
-          <ClavisWaitlistButton size="sm">Request Access</ClavisWaitlistButton>
+          <ClavisWaitlistButton size="sm" />
         </div>
       </div>
     </nav>

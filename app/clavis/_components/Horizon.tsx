@@ -10,7 +10,7 @@ import type { CSSProperties } from "react";
  * never meet on screen; what you see instead is a lit line drafted with
  * graduations. Where the night ends above 01, the dawn comes up behind it in
  * the EAST, as the corridor's night ends in morning. The seam onto the calm
- * ink plate (04) is the same horizon with no sun.
+ * ink plate (05) is the same horizon with no sun.
  *
  * It lives INSIDE the light plate (before its content, z-index -1, so it
  * paints over the plate's ground and watermark and under its copy) and paints
@@ -31,7 +31,7 @@ import type { CSSProperties } from "react";
  *
  * The band never reaches the plate's content: its depth (`--hz-d`) stays
  * inside the plate's padding, which the plates beside a horizon open up a
- * little (HZ_PAD: 01 in Try.tsx, 03 in Plates.tsx).
+ * little (HZ_PAD: 01 and 04, both in Plates.tsx).
  *
  * MECHANICS. CSS scroll-driven animations (clavis.css, "HORIZON"). A SENSOR,
  * an empty box one viewport tall whose top is the boundary, declares a view

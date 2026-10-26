@@ -78,6 +78,35 @@ html:not(.xray) [data-theme="clavis"] :is(.plate, nav) :focus-visible {
   [data-theme="clavis"] .vs-tag { position: static; display: block; width: auto; height: auto; overflow: visible; clip-path: none; margin-bottom: 6px; font-size: 0.54rem; color: var(--tone-fg-2); }
 }
 
+/* ─── 01 · What it runs (Plates.tsx ClavisModules) ────────────────
+   One row per desk: the pitch beside the app's own screen, sides
+   alternating on wide screens, stacked on phones. The screen is a raised
+   card with the plate's shadow, like 03's Clavis column. The ticks and the
+   area label are the drawing colour (amber-700 deepened, 4.5:1 on paper). */
+[data-theme="clavis"] .md-row { display: grid; grid-template-columns: 1fr; gap: 28px; padding: 48px 0; border-top: 1px solid var(--tone-line); }
+[data-theme="clavis"] .md-row:first-child { border-top: 0; padding-top: 0; }
+@media (min-width: 1024px) {
+  [data-theme="clavis"] .md-row { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.25fr); gap: 64px; align-items: center; padding: 72px 0; }
+  [data-theme="clavis"] .md-row.is-flip { grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr); }
+  [data-theme="clavis"] .md-row.is-flip .md-copy { order: 2; }
+}
+[data-theme="clavis"] .md-area { display: block; margin-bottom: 18px; color: var(--schem); }
+[data-theme="clavis"] .md-title { margin: 0; font-family: var(--font-jakarta), system-ui, sans-serif; font-weight: 800; font-size: clamp(1.6rem, 2.6vw, 2.45rem); line-height: 1.06; letter-spacing: -0.03em; color: var(--tone-fg); text-wrap: balance; }
+[data-theme="clavis"] .md-body { margin: 18px 0 0; max-width: 46ch; font-size: 1.05rem; line-height: 1.6; color: var(--tone-fg-2); }
+[data-theme="clavis"] .md-points { margin-top: 22px; display: grid; gap: 10px; }
+[data-theme="clavis"] .md-points li { position: relative; padding-left: 26px; font-size: 0.98rem; line-height: 1.4; color: var(--tone-fg); }
+[data-theme="clavis"] .md-points li::before { content: ""; position: absolute; left: 2px; top: 0.32em; width: 11px; height: 6px; border-left: 2px solid var(--schem); border-bottom: 2px solid var(--schem); rotate: -45deg; }
+[data-theme="clavis"] .md-next { margin: 24px 0 0; max-width: 46ch; padding: 14px 16px; border: 1px dashed var(--tone-line); border-radius: 12px; font-size: 0.95rem; line-height: 1.5; color: var(--tone-fg-2); }
+[data-theme="clavis"] .md-next .mono-label { display: inline-block; margin-right: 10px; padding: 3px 7px; border-radius: 999px; background: var(--tone-fill); color: var(--tone-fg); font-size: 0.54rem; vertical-align: 0.12em; }
+[data-theme="clavis"] .md-shot { overflow: hidden; border-radius: 14px; background: var(--tone-raise); box-shadow: 0 1px 2px color-mix(in srgb, var(--shadow-tint) 6%, transparent), 0 30px 60px -28px color-mix(in srgb, var(--shadow-tint) 30%, transparent); }
+[data-theme="clavis"] .md-cta { display: flex; flex-direction: column; gap: 22px; margin-top: 8px; padding-top: 48px; border-top: 1px solid var(--tone-line); }
+@media (min-width: 768px) {
+  [data-theme="clavis"] .md-cta { flex-direction: row; align-items: center; justify-content: space-between; }
+}
+[data-theme="clavis"] .md-cta-line { margin: 0; font-family: var(--font-jakarta), system-ui, sans-serif; font-weight: 800; font-size: clamp(1.5rem, 2.4vw, 2.1rem); letter-spacing: -0.03em; line-height: 1.1; color: var(--tone-fg); }
+[data-theme="clavis"] .md-cta-link { color: var(--tone-fg-2); text-decoration: none; transition: color 0.2s; }
+[data-theme="clavis"] .md-cta-link:hover { color: var(--tone-fg); }
+
 /* ═════════════════════════════════════════════════════════════
    HORIZON (app/clavis/_components/Horizon.tsx)
    Where a dark plate meets a light one, the dark carries on into
@@ -598,16 +627,22 @@ html[data-clavis-intro="open"] .cv-intro { pointer-events: none; animation: cv-o
   to { visibility: hidden; pointer-events: none; }
 }
 @keyframes cv-out {
-  0% { opacity: 1; filter: brightness(1); }
-  25% { opacity: 1; filter: brightness(1.7); }
-  100% { opacity: 0; filter: brightness(1); }
+  0%, 25% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.cv-intro::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse 70% 60% at 50% 45%, rgba(255, 214, 150, 0.32), rgba(255, 190, 110, 0.1) 60%, transparent); }
+html[data-clavis-intro="open"] .cv-intro::after { animation: cv-flash 0.95s cubic-bezier(0.25, 0, 0.25, 1) both; }
+@keyframes cv-flash {
+  0% { opacity: 0; }
+  25% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
-.cv-orbs { position: absolute; inset: 0; filter: blur(60px); opacity: 0; animation: cv-fade 3s ease 0.2s both; }
-.cv-orbs i { position: absolute; width: 38vmax; height: 38vmax; border-radius: 50%; mix-blend-mode: screen; animation: cv-drift 16s ease-in-out infinite alternate; }
-.cv-orbs i:nth-child(1) { left: 18%; top: 22%; background: radial-gradient(circle, rgba(245, 158, 11, 0.22), transparent 65%); }
-.cv-orbs i:nth-child(2) { right: 14%; top: 34%; background: radial-gradient(circle, rgba(196, 72, 46, 0.16), transparent 65%); animation-duration: 21s; }
-.cv-orbs i:nth-child(3) { left: 38%; bottom: 4%; background: radial-gradient(circle, rgba(96, 120, 210, 0.12), transparent 65%); animation-duration: 25s; }
+.cv-orbs { position: absolute; inset: 0; opacity: 0; animation: cv-fade 3s ease 0.2s both; }
+.cv-orbs i { position: absolute; width: 38vmax; height: 38vmax; border-radius: 50%; animation: cv-drift 16s ease-in-out infinite alternate; }
+.cv-orbs i:nth-child(1) { left: 18%; top: 22%; background: radial-gradient(circle, rgba(245, 158, 11, 0.22), rgba(245, 158, 11, 0.07) 38%, transparent 70%); }
+.cv-orbs i:nth-child(2) { right: 14%; top: 34%; background: radial-gradient(circle, rgba(196, 72, 46, 0.16), rgba(196, 72, 46, 0.05) 38%, transparent 70%); animation-duration: 21s; }
+.cv-orbs i:nth-child(3) { left: 38%; bottom: 4%; background: radial-gradient(circle, rgba(96, 120, 210, 0.12), rgba(96, 120, 210, 0.04) 38%, transparent 70%); animation-duration: 25s; }
 @keyframes cv-drift { to { transform: translate(6vmax, -4vmax) scale(1.15); } }
 @keyframes cv-fade { to { opacity: 1; } }
 
@@ -643,7 +678,6 @@ html[data-clavis-intro="open"] .cv-intro { pointer-events: none; animation: cv-o
 .cv-dot {
   transform-box: fill-box;
   transform-origin: center;
-  filter: drop-shadow(0 0 18px rgba(245, 158, 11, 0.8));
   animation: cv-dot 1s cubic-bezier(0.3, 1.5, 0.5, 1) 2.15s both;
 }
 @keyframes cv-dot {
@@ -688,7 +722,6 @@ html[data-clavis-intro="open"] .cv-intro { pointer-events: none; animation: cv-o
   vector-effect: non-scaling-stroke;
   stroke-dasharray: 320;
   stroke-dashoffset: 320;
-  filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.7));
   animation: cv-draw 0.55s cubic-bezier(0.6, 0.05, 0.3, 1) 5.5s both;
 }
 .cv-cta {
@@ -733,7 +766,7 @@ html[data-clavis-intro="open"] .cv-intro { pointer-events: none; animation: cv-o
 }
 [data-theme="clavis"] .cr-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 88% 82% at 56% 52%, transparent 56%, rgba(3, 2, 1, 0.62)); }
 /* The captions' side of the frame, kept dark enough to read on. */
-[data-theme="clavis"] .cr-stage::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: var(--scrim, 1); background: linear-gradient(90deg, rgba(10, 8, 7, 0.55) 0%, rgba(10, 8, 7, 0.3) 30%, rgba(10, 8, 7, 0) 50%); }
+[data-theme="clavis"] .cr-scrim { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, rgba(10, 8, 7, 0.55) 0%, rgba(10, 8, 7, 0.3) 30%, rgba(10, 8, 7, 0) 50%); }
 /* The canvas takes the large viewport (lvh) and the stage clips it: a phone's toolbar showing or hiding
    changes the stage's height mid-scroll, and a canvas that followed it would reallocate every buffer. */
 [data-theme="clavis"] .cr-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; height: 100lvh; opacity: 0; transition: opacity 1.1s ease; }
@@ -837,7 +870,7 @@ html[data-clavis-intro="open"] .cv-intro { pointer-events: none; animation: cv-o
   [data-theme="clavis"] .cr-track { height: 980vh; --cr-gutter: 24px; }
   [data-theme="clavis"] .cr-hero { justify-content: flex-start; padding-top: 14vh; }
   [data-theme="clavis"] .cr-hero::before { background: linear-gradient(180deg, rgba(10, 8, 7, 0.8) 0%, rgba(10, 8, 7, 0.44) 46%, rgba(10, 8, 7, 0) 72%); }
-  [data-theme="clavis"] .cr-stage::before { background: linear-gradient(180deg, rgba(10, 8, 7, 0.6) 0%, rgba(10, 8, 7, 0.3) 35%, rgba(10, 8, 7, 0) 55%); }
+  [data-theme="clavis"] .cr-scrim { background: linear-gradient(180deg, rgba(10, 8, 7, 0.6) 0%, rgba(10, 8, 7, 0.3) 35%, rgba(10, 8, 7, 0) 55%); }
   [data-theme="clavis"] .cr-captions { top: 11vh; left: 24px; right: 24px; width: auto; }
   [data-theme="clavis"] .cr-close { left: 24px; right: 24px; top: 11vh; bottom: auto; max-width: none; }
   /* The dock is 46px tall and about 93px wide here, 16px from the corner:

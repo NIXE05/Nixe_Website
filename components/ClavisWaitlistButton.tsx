@@ -18,11 +18,18 @@ interface ClavisWaitlistButtonProps {
   /** "md" (default) = section CTA. "sm" = nav-pill size. */
   size?: "sm" | "md";
   /**
+   * What the visitor is asking for: "demo" (the page's main ask, the default)
+   * or "pilot" (the closing offer). Same form; the dialog's words and the
+   * submission's `source` follow it, so the two land labelled.
+   */
+  intent?: Intent;
+  /**
    * "tone" (default) reads the enclosing plate, like the site's solid Button:
    * ink on paper, pale on the dark plates. "dark" / "light" force the theme's
-   * own ink or pale, whatever plate the button sits on.
+   * own ink or pale, whatever plate the button sits on. "outline" is the
+   * quieter second ask beside a solid one.
    */
-  variant?: "tone" | "dark" | "light";
+  variant?: "tone" | "dark" | "light" | "outline";
   className?: string;
   style?: CSSProperties;
 }
@@ -43,11 +50,38 @@ const SKINS: Record<NonNullable<ClavisWaitlistButtonProps["variant"]>, CSSProper
     color: "var(--th-night)",
     border: "1px solid var(--th-night-fg)",
   },
+  outline: { background: "transparent", color: "var(--tone-fg)", border: "1px solid var(--tone-fg-3)" },
+};
+
+type Intent = "demo" | "pilot";
+
+/** The dialog's words for each ask. Nothing here promises a price or a migration (app/clavis/_components/content.ts). */
+const COPY: Record<Intent, { button: string; kicker: string; title: string; body: string; submit: string; consent: string; done: string; source: string }> = {
+  demo: {
+    button: "Book a Demo",
+    kicker: "CLAVIS · DEMO",
+    title: "See it run a hotel.",
+    body: "We'll walk you through Clavis on a working hotel, from the front desk to the accounts, and answer your questions. Tell us where to reach you.",
+    submit: "Book a Demo",
+    consent: "By booking a demo you agree to be contacted about Clavis. See our",
+    done: "to find a time for your Clavis demo.",
+    source: "clavis.demo",
+  },
+  pilot: {
+    button: "Join the Pilot",
+    kicker: "CLAVIS · EARLY ACCESS",
+    title: "Run your first pilot.",
+    body: "We're onboarding a small set of hotels before launch. Tell us where you run, and we'll reach out to set up your early-access pilot.",
+    submit: "Request Access",
+    consent: "By requesting access you agree to be contacted about the Clavis pilot. See our",
+    done: "to set up your Clavis early-access pilot.",
+    source: "clavis.waitlist",
+  },
 };
 
 /**
- * Filled "Request Early Access" button that opens an accessible modal with a
- * name + work email + hotel form. Submits to FormSpark via fetch so the user
+ * Filled "Book a Demo" (or "Join the Pilot") button that opens an accessible
+ * modal with a name + work email + hotel form. Submits to FormSpark via fetch so the user
  * stays on the page; success state is shown inline. Mirrors WaitlistButton but
  * is tuned for Clavis's B2B / pre-launch early-access motion.
  *
@@ -56,8 +90,9 @@ const SKINS: Record<NonNullable<ClavisWaitlistButtonProps["variant"]>, CSSProper
  * form's boxed fields.
  */
 export function ClavisWaitlistButton({
-  children = "Request Early Access",
+  children,
   size = "md",
+  intent = "demo",
   variant = "tone",
   className,
   style,
@@ -100,14 +135,14 @@ export function ClavisWaitlistButton({
         }}
       >
         <span className="mono-label" style={{ color: "inherit" }}>
-          {children}
+          {children ?? COPY[intent].button}
         </span>
       </button>
 
       {mounted &&
         createPortal(
           <AnimatePresence>
-            {open && <EarlyAccessModal onClose={close} />}
+            {open && <EarlyAccessModal intent={intent} onClose={close} />}
           </AnimatePresence>,
           document.body
         )}
@@ -116,7 +151,8 @@ export function ClavisWaitlistButton({
 }
 
 // ─── Modal ───────────────────────────────────────────────────────────────────
-function EarlyAccessModal({ onClose }: { onClose: () => void }) {
+function EarlyAccessModal({ intent, onClose }: { intent: Intent; onClose: () => void }) {
+  const copy = COPY[intent];
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [hotel, setHotel] = useState("");
@@ -206,7 +242,7 @@ function EarlyAccessModal({ onClose }: { onClose: () => void }) {
       params.append("name", trimmedName);
       params.append("email", trimmedEmail);
       params.append("hotel", hotel.trim());
-      params.append("source", "clavis.waitlist");
+      params.append("source", copy.source);
 
       const res = await fetch(FORMSPARK_URL, {
         method: "POST",
@@ -301,11 +337,11 @@ function EarlyAccessModal({ onClose }: { onClose: () => void }) {
         </button>
 
         {status === "success" ? (
-          <SuccessState email={email} onClose={onClose} />
+          <SuccessState email={email} done={copy.done} onClose={onClose} />
         ) : (
           <>
             <div className="mono-label mb-4" style={{ color: "var(--tone-fg-3)" }}>
-              CLAVIS · EARLY ACCESS
+              {copy.kicker}
             </div>
             <h2
               id="clavis-access-title"
@@ -319,7 +355,7 @@ function EarlyAccessModal({ onClose }: { onClose: () => void }) {
                 color: "var(--tone-fg)",
               }}
             >
-              Run your first pilot.
+              {copy.title}
             </h2>
             <p
               className="mb-8"
@@ -329,8 +365,7 @@ function EarlyAccessModal({ onClose }: { onClose: () => void }) {
                 color: "var(--tone-fg-2)",
               }}
             >
-              We&apos;re onboarding a small set of hotels before launch. Tell us where
-              you run, and we&apos;ll reach out to set up your early-access pilot.
+              {copy.body}
             </p>
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
@@ -381,7 +416,7 @@ function EarlyAccessModal({ onClose }: { onClose: () => void }) {
                 }}
               >
                 <span className="mono-label" style={{ color: "inherit" }}>
-                  {status === "loading" ? "Sending…" : "Request Access"}
+                  {status === "loading" ? "Sending…" : copy.submit}
                 </span>
               </button>
 
@@ -408,7 +443,7 @@ function EarlyAccessModal({ onClose }: { onClose: () => void }) {
               )}
 
               <p className="text-xs leading-relaxed mt-1" style={{ color: "var(--tone-fg-3)" }}>
-                By requesting access you agree to be contacted about the Clavis pilot. See our{" "}
+                {copy.consent}{" "}
                 <a
                   href="/clavis/privacy"
                   target="_blank"
@@ -482,7 +517,7 @@ const Field = ({
 );
 
 // ─── Success state ───────────────────────────────────────────────────────────
-function SuccessState({ email, onClose }: { email: string; onClose: () => void }) {
+function SuccessState({ email, done, onClose }: { email: string; done: string; onClose: () => void }) {
   return (
     <div className="text-center pt-2">
       <div
@@ -524,8 +559,7 @@ function SuccessState({ email, onClose }: { email: string; onClose: () => void }
         }}
       >
         We&apos;ll reach out to{" "}
-        <strong style={{ color: "var(--tone-fg)" }}>{email}</strong>{" "}
-        to set up your Clavis early-access pilot.
+        <strong style={{ color: "var(--tone-fg)" }}>{email}</strong> {done}
       </p>
       <button
         type="button"

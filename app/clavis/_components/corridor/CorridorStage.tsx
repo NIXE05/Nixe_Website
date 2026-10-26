@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useMotionValueEvent, useScroll, useTransform, type MotionStyle, type MotionValue } from "framer-motion";
+import { motion, useMotionValue, useMotionValueEvent, useScroll, useTransform, type MotionValue } from "framer-motion";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -12,7 +12,7 @@ import { readTheme } from "@/lib/theme";
 import { isXray, onXray } from "@/lib/xray";
 import { useReducedMotionSafe } from "@/lib/useReducedMotionSafe";
 
-import { OPEN_EVENT, introPlaying } from "../intro/gate";
+import { INTRO_DRAWN_MS, OPEN_EVENT, introPlaying } from "../intro/gate";
 import type { CorridorScene } from "./CorridorScene";
 import { play } from "./sound";
 import { SoundToggle } from "./SoundToggle";
@@ -69,14 +69,13 @@ function CaptionBlock({ p, c }: { p: MotionValue<number>; c: Caption }) {
   // The title arrives as the beat's light starts to land, the same fraction of every beat.
   const newO = useWindow(p, a + 0.38 * (b - a), b - 0.006);
   const y = useTransform(newO, [0, 1], [24, 0]);
-  const blur = useTransform(newO, [0, 1], ["blur(8px)", "blur(0px)"]);
   return (
     <div className="cr-caption">
       <motion.p className="cr-log" style={{ opacity: logO }}>
         {c.log}
       </motion.p>
       {c.title && (
-        <motion.div className="cr-cap" style={{ opacity: newO, y, filter: blur }}>
+        <motion.div className="cr-cap" style={{ opacity: newO, y }}>
           <h2 className="cr-title">{c.title}</h2>
           {c.sub && <p className="cr-sub">{c.sub}</p>}
         </motion.div>
@@ -109,7 +108,7 @@ function Fallback() {
         </h1>
         <p className="cr-tagline">The key to running it all, intelligently.</p>
         <div className="mt-8">
-          <ClavisWaitlistButton>Request Early Access</ClavisWaitlistButton>
+          <ClavisWaitlistButton />
         </div>
         <figure className="m-0 mt-16">
           <div className="overflow-hidden" style={{ borderRadius: 14 }}>
@@ -158,9 +157,14 @@ export function CorridorStage() {
   // The title waits for the opening shot, when there is one.
   const [heroIn, setHeroIn] = useState(true);
 
-  const { scrollYProgress: p } = useScroll({ target: trackRef, offset: ["start start", "end end"] });
+  const { scrollYProgress: scroll } = useScroll({ target: trackRef, offset: ["start start", "end end"] });
+  /* What the scene is showing: it follows the scroll with a little weight (CorridorScene's follow()), and
+     the captions follow it rather than the scroll, so words and pictures never drift apart. Without a
+     scene it is the scroll itself. */
+  const p = useMotionValue(0);
   const heroO = useTransform(p, [0, 0.035, 0.058], [1, 1, 0]);
   // The caption side's shade lifts while the camera passes through a flare, or it greys half the light.
+  // Its own layer's opacity: a variable on the stage would restyle everything under it on every frame.
   const scrimO = useTransform(p, (v) => 1 - Math.max(flareAt(v, UP.flare), flareAt(v, DOWN.flare)));
   const heroY = useTransform(p, [0, 0.058], [0, -50]);
   const heroVis = useTransform(heroO, shown);
@@ -169,12 +173,12 @@ export function CorridorStage() {
   const closeY = useTransform(closeO, [0, 1], [26, 0]);
   const closeVis = useTransform(closeO, shown);
 
-  useMotionValueEvent(p, "change", (v) => {
+  useMotionValueEvent(scroll, "change", (v) => {
     const prev = lastP.current;
     lastP.current = v;
-    // No scene, no story to follow: still loading, or the stills.
+    // No scene, no story to follow: still loading, or the stills. The captions follow the scroll.
     const s = sceneRef.current;
-    if (!s) return;
+    if (!s) return void p.set(v);
     s.setProgress(v);
     // Sounds fire when the scroll crosses them going forward. A jump (a
     // fling, a key, a link) plays only the last one it crossed, not a pile.
@@ -218,6 +222,7 @@ export function CorridorStage() {
       timers.push(window.setTimeout(() => play("light"), cinematic ? 500 : 0));
     };
     const onOpen = () => {
+      build();
       if (opened) return;
       opened = true;
       // Whatever happens to the scene, the title comes back.
@@ -249,34 +254,45 @@ export function CorridorStage() {
       }
     };
 
-    Promise.all([document.fonts.load(`800 120px ${brandFamily}`).catch(() => null), document.fonts.load(`600 22px "JetBrains Mono"`).catch(() => null), import("./CorridorScene")])
-      .then(([, , { createCorridorScene }]) => {
-        if (cancelled) return null;
-        return createCorridorScene({
-          host,
-          theme: readTheme(),
-          lite,
-          brand: brandFamily,
-          opening: waiting,
-          onFirstFrame: () => !cancelled && !lost && setMode("live"),
-          onOpened: () => !cancelled && setHeroIn(true),
-          onLost,
-        });
-      })
-      .then((h) => {
-        if (!h) return;
-        if (cancelled || lost) return h.dispose();
-        handle = h;
-        sceneRef.current = h;
-        h.setXray(isXray());
-        h.setSafeLeft(safeLeft.current);
-        h.setProgress(p.get());
-        lastP.current = p.get();
-        // Opened while the scene loaded: the opening shot, unless they have already scrolled on.
-        if (opened && waiting) switchOn(h, window.scrollY < 40);
-        else if (!waiting) timers.push(window.setTimeout(() => !cancelled && switchOn(h, false), 300));
-      })
-      .catch(() => !cancelled && setMode("static"));
+    /* The hotel is built after the intro has drawn itself (or at once, if the visitor opens the door
+       first). Building it is seconds of main-thread work, and the intro's strokes and handwriting are
+       painted on the main thread: built alongside, they stutter. */
+    let started = false;
+    const build = () => {
+      if (started || cancelled) return;
+      started = true;
+      Promise.all([document.fonts.load(`800 120px ${brandFamily}`).catch(() => null), document.fonts.load(`600 22px "JetBrains Mono"`).catch(() => null), import("./CorridorScene")])
+        .then(([, , { createCorridorScene }]) => {
+          if (cancelled) return null;
+          return createCorridorScene({
+            host,
+            theme: readTheme(),
+            lite,
+            brand: brandFamily,
+            opening: waiting,
+            onFirstFrame: () => !cancelled && !lost && setMode("live"),
+            onShown: (v) => p.set(v),
+            onOpened: () => !cancelled && setHeroIn(true),
+            onLost,
+          });
+        })
+        .then((h) => {
+          if (!h) return;
+          if (cancelled || lost) return h.dispose();
+          handle = h;
+          sceneRef.current = h;
+          h.setXray(isXray());
+          h.setSafeLeft(safeLeft.current);
+          h.setProgress(scroll.get());
+          lastP.current = scroll.get();
+          // Opened while the scene loaded: the opening shot, unless they have already scrolled on.
+          if (opened && waiting) switchOn(h, window.scrollY < 40);
+          else if (!waiting) timers.push(window.setTimeout(() => !cancelled && switchOn(h, false), 300));
+        })
+        .catch(() => !cancelled && setMode("static"));
+    };
+    if (waiting) timers.push(window.setTimeout(build, Math.max(0, INTRO_DRAWN_MS - performance.now())));
+    else build();
     const offX = onXray((on) => sceneRef.current?.setXray(on));
     return () => {
       cancelled = true;
@@ -286,7 +302,7 @@ export function CorridorStage() {
       handle?.dispose();
       sceneRef.current = null;
     };
-  }, [reduced, p]);
+  }, [reduced, p, scroll]);
 
   /* The caption column follows the page's 1440px measure; the scene lays
      its screens out by the canvas. Tell it where the column ends (the widest
@@ -324,8 +340,9 @@ export function CorridorStage() {
     <Plate id="corridor" tone="night" bare pinned>
       <noscript dangerouslySetInnerHTML={{ __html: NO_SCRIPT }} />
       <div ref={trackRef} className="cr-track">
-        <motion.div ref={stageRef} className="cr-stage" data-xray-skip data-hero={heroIn ? "in" : "wait"} style={{ "--scrim": scrimO } as MotionStyle}>
+        <div ref={stageRef} className="cr-stage" data-xray-skip data-hero={heroIn ? "in" : "wait"}>
           <div ref={hostRef} aria-hidden className={`cr-canvas ${mode === "live" ? "is-on" : ""}`} />
+          <motion.div aria-hidden className="cr-scrim" style={{ opacity: scrimO }} />
 
           <motion.div className="cr-hero" style={{ opacity: heroO, y: heroY, visibility: heroVis }}>
             <span className="cr-chip">Hotel operating system · Pre-launch</span>
@@ -335,7 +352,7 @@ export function CorridorStage() {
             </h1>
             <p className="cr-tagline">The key to running it all, intelligently.</p>
             <div className="mt-8 flex flex-wrap items-center gap-4">
-              <ClavisWaitlistButton>Request Early Access</ClavisWaitlistButton>
+              <ClavisWaitlistButton />
               <SoundToggle />
             </div>
           </motion.div>
@@ -360,7 +377,7 @@ export function CorridorStage() {
             <span className="cr-note-long">Illustrative hotel · Clavis screens from the app · WhatsApp chat drawn (next)</span>
             <span className="cr-note-short">Illustrative · WhatsApp drawn (next)</span>
           </p>
-        </motion.div>
+        </div>
       </div>
       <ol className="cr-night sr-only">
         {CAPTIONS.map((c) => (

@@ -20,6 +20,8 @@
 export const INTRO_ATTR = "data-clavis-intro";
 export const OPEN_EVENT = "clavis:open";
 export const INTRO_AUTO_OPEN_MS = 10500;
+/** By here the intro has drawn itself (its "Open the door" has faded in, clavis.css): the hotel is built after it. */
+export const INTRO_DRAWN_MS = 6900;
 export const INTRO_FAILSAFE_MS = 14000;
 
 // The timer is set before the session flag: a storage that throws on write

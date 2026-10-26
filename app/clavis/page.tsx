@@ -8,7 +8,7 @@ import { MotionPrefs } from "./_components/MotionPrefs";
 import { CorridorStage } from "./_components/corridor/CorridorStage";
 import { ClavisIntro } from "./_components/intro/ClavisIntro";
 import { GATE_SCRIPT } from "./_components/intro/gate";
-import { ClavisEarlyAccess, ClavisFewerMistakes, ClavisProductRow, ClavisVersus } from "./_components/Plates";
+import { ClavisEarlyAccess, ClavisFewerMistakes, ClavisModules, ClavisProductRow, ClavisVersus } from "./_components/Plates";
 import { ClavisTry } from "./_components/Try";
 
 /* ─────────────────────────────────────────────────────────────
@@ -34,11 +34,14 @@ import { ClavisTry } from "./_components/Try";
             as the Clavis screen doing the work; at dawn the camera
             drops back to the desk and its monitor's light writes the
             wordmark (_components/corridor/)
-     01     paper   try it: four live demos (Try.tsx)
-     02     bone    why switch: the usual setup against Clavis, row by row
-     03     paper   fewer mistakes, by design
-     04     INK     early access
-     row    INK     product row, then the site footer (sheet 06)
+     01     paper   what it runs: one row per desk (front desk, housekeeping,
+                    room service, accounts) in the owner's words, with the
+                    app's screen, then the ask: a demo (the page's main ask)
+     02     bone    try it: four live demos (Try.tsx)
+     03     paper   why switch: the usual setup against Clavis, row by row
+     04     bone    fewer mistakes, by design
+     05     INK     the pilot: the closing offer, with the demo beside it
+     row    INK     product row, then the site footer (sheet 07)
 
    Sound is synthesised (corridor/sound.ts) and off until the visitor turns
    it on. Amber is Clavis's drawing colour and accent.
@@ -58,13 +61,14 @@ export default function ClavisPage() {
       <ClavisNav />
       <main className="relative">
         <CorridorStage />
+        <ClavisModules />
         <ClavisTry />
         <ClavisVersus />
         <ClavisFewerMistakes />
         <ClavisEarlyAccess />
       </main>
       <ClavisProductRow />
-      <Footer sheet="06 / 06" />
+      <Footer sheet="07 / 07" />
     </MotionPrefs>
   );
 }
