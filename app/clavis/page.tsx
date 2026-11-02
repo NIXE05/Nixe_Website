@@ -8,6 +8,7 @@ import { MotionPrefs } from "./_components/MotionPrefs";
 import { CorridorStage } from "./_components/corridor/CorridorStage";
 import { ClavisIntro } from "./_components/intro/ClavisIntro";
 import { GATE_SCRIPT } from "./_components/intro/gate";
+import { ClavisBook } from "./_components/BookPlate";
 import { ClavisEarlyAccess, ClavisFewerMistakes, ClavisModules, ClavisProductRow, ClavisVersus } from "./_components/Plates";
 import { ClavisTry } from "./_components/Try";
 
@@ -66,9 +67,10 @@ export default function ClavisPage() {
         <ClavisVersus />
         <ClavisFewerMistakes />
         <ClavisEarlyAccess />
+        <ClavisBook index="06" />
       </main>
       <ClavisProductRow />
-      <Footer sheet="07 / 07" />
+      <Footer sheet="08 / 08" />
     </MotionPrefs>
   );
 }

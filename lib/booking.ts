@@ -5,8 +5,8 @@
 
 const FUNCTIONS = "https://vkpwcymugjqnmnlkgbyi.supabase.co/functions/v1";
 
-/** Where every "Book a Demo" on /clavis goes. */
-export const CLAVIS_DEMO_HREF = "/clavis/demo";
+/** Where every "Book a Demo" on /clavis goes: the Book a demo plate (it is also all of /clavis/demo, so the nav works there too). */
+export const CLAVIS_DEMO_HREF = "#book";
 
 /** The Nixe OS booking link that takes Clavis demos (Availability → Booking links, slug "clavis-demo"). */
 export const CLAVIS_DEMO_SLUG = "clavis-demo";

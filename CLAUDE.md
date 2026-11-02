@@ -352,12 +352,14 @@ Regia is the venue-management product seeded by the `smb-hall-management` build 
 - **The client is never named.** It says "a marriage hall in Tamil Nadu", not Sri Murugan Bhavan. The user chose to anonymise them.
 - **Regia has no logo asset.** The homepage card and the page both render the name as type (the `browser` icon kind falls back to a typographic wordmark when `iconSrc` is absent). Don't invent a logo file.
 
-### /clavis/demo (demo booking, 2026-11-02)
+### Book a demo (the `#book` plate, 2026-11-02)
 
-Every "Book a Demo" on `/clavis` (`ClavisWaitlistButton` with `href={CLAVIS_DEMO_HREF}`) opens `/clavis/demo`, a real calendar: the visitor picks a day and a time in their own zone, fills three fields and passes Cloudflare Turnstile, and Nixe OS books it (a Google Calendar event with a Meet link on the founders' shared calendar; the founders' @nixe.in inboxes are invited too). The page calls Nixe OS's public edge functions `booking-slots` / `booking-create` directly (`lib/booking.ts`: no key needed, they answer any origin) for the Nixe OS booking link `clavis-demo`.
-- `NEXT_PUBLIC_TURNSTILE_BOOKING_SITE_KEY` is the same Turnstile widget Nixe OS uses; its hostnames must include `nixe.in` and `www.nixe.in`. Unset (or the link missing or paused), the page offers the request dialog instead of the calendar.
-- The old FormSpark demo request stays on the page as "Send us a request"; "Join the Pilot" keeps its dialog.
-- Chrome reports India's zone as `Asia/Calcutta`; the page normalises it to `Asia/Kolkata` so the zone list has no duplicate.
+`/clavis` closes with **06 Book a demo** (`ClavisBook` in `app/clavis/_components/BookPlate.tsx`, after 05 Early access; the footer sheet is now 08 / 08). Every "Book a Demo" (`ClavisWaitlistButton` with `href={CLAVIS_DEMO_HREF}` = `"#book"`) glides there through `scrollToY` (lenis), never a native jump. `/clavis/demo` is the same plate alone (index 01), the link to put in emails, so the nav's `#book` works there too.
+- The plate is a real calendar: the next 14 days as a strip, the times in the visitor's own zone, three fields and Cloudflare Turnstile, and Nixe OS books it (a Google Calendar event with a Meet link on the founders' shared calendar; the founders' @nixe.in inboxes are invited too). `DemoBooking` calls Nixe OS's public edge functions `booking-slots` / `booking-create` directly (`lib/booking.ts`: no key needed, they answer any origin) for the Nixe OS booking link `clavis-demo`.
+- It mounts, and asks for times, only once the plate comes within 800 px of the screen (IntersectionObserver): most visits never scroll that far, and each request reads the host's calendar. Expect two requests in `next dev` (React's StrictMode runs effects twice), one in production.
+- `NEXT_PUBLIC_TURNSTILE_BOOKING_SITE_KEY` is the same Turnstile widget Nixe OS uses; its hostnames must include `nixe.in` and `www.nixe.in`. Unset (or the link missing or paused), the plate offers the request dialog instead of the calendar.
+- The old FormSpark demo request stays on the plate as "Send us a request"; "Join the Pilot" keeps its dialog.
+- Chrome reports India's zone as `Asia/Calcutta`; the plate normalises it to `Asia/Kolkata` so the zone list has no duplicate.
 
 ## V2 · Schematic → System (2026-10-15)
 

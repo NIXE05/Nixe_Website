@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Reac
 import Link from "next/link";
 import { createPortal } from "react-dom";
 
-import { lockScroll } from "@/lib/scroll";
+import { lockScroll, scrollToY } from "@/lib/scroll";
 
 // Shared NIXE FormSpark endpoint — submissions are distinguished by the
 // `source` field ("clavis.waitlist" vs "courtsy.waitlist").
@@ -33,7 +33,7 @@ interface ClavisWaitlistButtonProps {
   variant?: "tone" | "dark" | "light" | "outline";
   className?: string;
   style?: CSSProperties;
-  /** A page to open instead of the dialog: "Book a Demo" goes to the booking page (/clavis/demo), which offers this dialog as its fallback. */
+  /** Where to go instead of opening the dialog: "#book" scrolls to the Book a demo plate, which offers this dialog as its fallback; a path opens that page. */
   href?: string;
 }
 
@@ -136,6 +136,27 @@ export function ClavisWaitlistButton({
       {children ?? COPY[intent].button}
     </span>
   );
+
+  // "#book": glide to the plate on this page (lenis when it runs, lib/scroll.ts) instead of a native jump
+  if (href?.startsWith("#"))
+    return (
+      <a
+        href={href}
+        className={`relative inline-flex items-center justify-center no-underline ${className ?? ""}`}
+        style={look}
+        onMouseEnter={lift}
+        onMouseLeave={settle}
+        onClick={(e) => {
+          const target = document.getElementById(href.slice(1));
+          if (!target) return;
+          e.preventDefault();
+          scrollToY(target.getBoundingClientRect().top + window.scrollY);
+          history.replaceState(null, "", href);
+        }}
+      >
+        {label}
+      </a>
+    );
 
   if (href)
     return (

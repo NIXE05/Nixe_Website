@@ -62,7 +62,39 @@ const FIELD: CSSProperties = {
 const muted: CSSProperties = { color: "var(--tone-fg-2)" };
 const errorText: CSSProperties = { color: "#B42318" };
 
+/** The widget mounts, and asks Nixe OS for times, only once the plate comes near the screen: most visits to /clavis
+    never scroll that far, and each request reads the host's whole calendar. */
 export function DemoBooking() {
+  const root = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = root.current;
+    if (!el || near) return;
+    const io = new IntersectionObserver((es) => {
+      if (es.some((e) => e.isIntersecting)) {
+        setNear(true);
+        io.disconnect();
+      }
+    }, { rootMargin: "800px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [near]);
+  return (
+    <div ref={root}>
+      {near ? (
+        <Booking />
+      ) : (
+        <Card>
+          <p className="m-0" style={muted}>
+            Loading times…
+          </p>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+function Booking() {
   const [tz, setTz] = useState("UTC"); // the visitor's zone, read on mount (the server has none)
   const [phase, setPhase] = useState<Phase>(TURNSTILE_SITE_KEY ? "loading" : "closed");
   const [durations, setDurations] = useState<number[]>([]);
