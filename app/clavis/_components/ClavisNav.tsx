@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { NixeMark } from "@/components/brand/NixeMark";
 import { ClavisWaitlistButton } from "@/components/ClavisWaitlistButton";
+import { CLAVIS_DEMO_HREF } from "@/lib/booking";
 
 import { ClavisWordmark } from "./brand";
 
@@ -179,7 +180,7 @@ export function ClavisNav() {
             </span>
             <NixeMark style={{ height: 10, width: "auto" }} />
           </Link>
-          <ClavisWaitlistButton size="sm" />
+          <ClavisWaitlistButton size="sm" href={CLAVIS_DEMO_HREF} />
         </div>
       </div>
     </nav>

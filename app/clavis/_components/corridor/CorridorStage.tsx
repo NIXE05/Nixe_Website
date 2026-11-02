@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { ClavisWaitlistButton } from "@/components/ClavisWaitlistButton";
+import { CLAVIS_DEMO_HREF } from "@/lib/booking";
 import { Plate, PlateInner } from "@/components/Plate";
 import { scrollToY } from "@/lib/scroll";
 import { readTheme } from "@/lib/theme";
@@ -108,7 +109,7 @@ function Fallback() {
         </h1>
         <p className="cr-tagline">The key to running it all, intelligently.</p>
         <div className="mt-8">
-          <ClavisWaitlistButton />
+          <ClavisWaitlistButton href={CLAVIS_DEMO_HREF} />
         </div>
         <figure className="m-0 mt-16">
           <div className="overflow-hidden" style={{ borderRadius: 14 }}>
@@ -352,7 +353,7 @@ export function CorridorStage() {
             </h1>
             <p className="cr-tagline">The key to running it all, intelligently.</p>
             <div className="mt-8 flex flex-wrap items-center gap-4">
-              <ClavisWaitlistButton />
+              <ClavisWaitlistButton href={CLAVIS_DEMO_HREF} />
               <SoundToggle />
             </div>
           </motion.div>

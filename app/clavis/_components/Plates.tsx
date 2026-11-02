@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRef, type CSSProperties, type ReactNode } from "react";
 
 import { ClavisWaitlistButton } from "@/components/ClavisWaitlistButton";
+import { CLAVIS_DEMO_HREF } from "@/lib/booking";
 import { Plate, PlateInner, SectionHead } from "@/components/Plate";
 
 import { ClavisWordmark } from "./brand";
@@ -93,7 +94,7 @@ export function ClavisModules() {
         <Rise className="md-cta">
           <p className="md-cta-line">See it run a hotel like yours.</p>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-            <ClavisWaitlistButton />
+            <ClavisWaitlistButton href={CLAVIS_DEMO_HREF} />
             <a href="#try" className="md-cta-link mono-label">
               Or try it here first <span aria-hidden>↓</span>
             </a>
@@ -248,7 +249,7 @@ export function ClavisEarlyAccess() {
           <Rise delay={0.1} className="flex flex-col gap-4 lg:items-end">
             <div className="flex flex-wrap items-center gap-3">
               <ClavisWaitlistButton intent="pilot" />
-              <ClavisWaitlistButton variant="outline" />
+              <ClavisWaitlistButton variant="outline" href={CLAVIS_DEMO_HREF} />
             </div>
             <a href={`mailto:${CONTACT_EMAIL}`} className="mono-label no-underline transition-opacity duration-200 hover:opacity-60" style={{ color: "var(--tone-fg-3)" }}>
               Or write to {CONTACT_EMAIL}

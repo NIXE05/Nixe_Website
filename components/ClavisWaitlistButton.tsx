@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import Link from "next/link";
 import { createPortal } from "react-dom";
 
 import { lockScroll } from "@/lib/scroll";
@@ -32,6 +33,8 @@ interface ClavisWaitlistButtonProps {
   variant?: "tone" | "dark" | "light" | "outline";
   className?: string;
   style?: CSSProperties;
+  /** A page to open instead of the dialog: "Book a Demo" goes to the booking page (/clavis/demo), which offers this dialog as its fallback. */
+  href?: string;
 }
 
 /* The theme's primitives (app/globals.css --th-*), never the legacy warm
@@ -96,6 +99,7 @@ export function ClavisWaitlistButton({
   variant = "tone",
   className,
   style,
+  href,
 }: ClavisWaitlistButtonProps) {
   const [open, setOpen] = useState(false);
   // Stable, because the dialog's setup effect depends on it: a fresh closure
@@ -109,34 +113,48 @@ export function ClavisWaitlistButton({
   const sizeStyle: CSSProperties =
     size === "sm" ? { height: 36, paddingInline: 16 } : { height: 48, paddingInline: 28 };
 
+  const look: CSSProperties = {
+    ...sizeStyle,
+    ...SKINS[variant],
+    // The site's focus ring is currentColor, which on a solid button is
+    // the ground it sits on: ring it in the plate's foreground instead.
+    // (X-ray's own ring is !important and still wins.)
+    outlineColor: "var(--tone-fg)",
+    transition: "transform 0.32s var(--ease-out), opacity 0.3s",
+    ...style,
+  };
+  const lift = (e: { currentTarget: HTMLElement }) => {
+    e.currentTarget.style.transform = "translateY(-2px)";
+    e.currentTarget.style.opacity = "0.86";
+  };
+  const settle = (e: { currentTarget: HTMLElement }) => {
+    e.currentTarget.style.transform = "translateY(0)";
+    e.currentTarget.style.opacity = "1";
+  };
+  const label = (
+    <span className="mono-label" style={{ color: "inherit" }}>
+      {children ?? COPY[intent].button}
+    </span>
+  );
+
+  if (href)
+    return (
+      <Link href={href} className={`relative inline-flex items-center justify-center no-underline ${className ?? ""}`} style={look} onMouseEnter={lift} onMouseLeave={settle}>
+        {label}
+      </Link>
+    );
+
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
         className={`relative inline-flex items-center justify-center ${className ?? ""}`}
-        style={{
-          ...sizeStyle,
-          ...SKINS[variant],
-          // The site's focus ring is currentColor, which on a solid button is
-          // the ground it sits on: ring it in the plate's foreground instead.
-          // (X-ray's own ring is !important and still wins.)
-          outlineColor: "var(--tone-fg)",
-          transition: "transform 0.32s var(--ease-out), opacity 0.3s",
-          ...style,
-        }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.transform = "translateY(-2px)";
-          e.currentTarget.style.opacity = "0.86";
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.transform = "translateY(0)";
-          e.currentTarget.style.opacity = "1";
-        }}
+        style={look}
+        onMouseEnter={lift}
+        onMouseLeave={settle}
       >
-        <span className="mono-label" style={{ color: "inherit" }}>
-          {children ?? COPY[intent].button}
-        </span>
+        {label}
       </button>
 
       {mounted &&

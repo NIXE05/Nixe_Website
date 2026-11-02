@@ -352,6 +352,13 @@ Regia is the venue-management product seeded by the `smb-hall-management` build 
 - **The client is never named.** It says "a marriage hall in Tamil Nadu", not Sri Murugan Bhavan. The user chose to anonymise them.
 - **Regia has no logo asset.** The homepage card and the page both render the name as type (the `browser` icon kind falls back to a typographic wordmark when `iconSrc` is absent). Don't invent a logo file.
 
+### /clavis/demo (demo booking, 2026-11-02)
+
+Every "Book a Demo" on `/clavis` (`ClavisWaitlistButton` with `href={CLAVIS_DEMO_HREF}`) opens `/clavis/demo`, a real calendar: the visitor picks a day and a time in their own zone, fills three fields and passes Cloudflare Turnstile, and Nixe OS books it (a Google Calendar event with a Meet link on the founders' shared calendar; the founders' @nixe.in inboxes are invited too). The page calls Nixe OS's public edge functions `booking-slots` / `booking-create` directly (`lib/booking.ts`: no key needed, they answer any origin) for the Nixe OS booking link `clavis-demo`.
+- `NEXT_PUBLIC_TURNSTILE_BOOKING_SITE_KEY` is the same Turnstile widget Nixe OS uses; its hostnames must include `nixe.in` and `www.nixe.in`. Unset (or the link missing or paused), the page offers the request dialog instead of the calendar.
+- The old FormSpark demo request stays on the page as "Send us a request"; "Join the Pilot" keeps its dialog.
+- Chrome reports India's zone as `Asia/Calcutta`; the page normalises it to `Asia/Kolkata` so the zone list has no duplicate.
+
 ## V2 · Schematic → System (2026-10-15)
 
 The user asked for a "version upgrade" with the wow factor of two other projects of theirs, jyxdi (an artist's sketchbook) and their personal site (a declassified dossier). What those two share, and what v2 copies, is **one idea native to the subject, acted out by every interaction rather than used as decoration**. The user chose this concept from three offered:
