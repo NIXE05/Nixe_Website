@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import {
   Callout,
   PolicySheet,
@@ -22,10 +24,13 @@ import {
    neither. Every statement here was checked against the app
    source, and the load-bearing ones are:
 
-     · The app makes exactly ONE automatic outbound request, and
-       it does not go to us: ECBRateProvider fetches the European
-       Central Bank's daily reference rates from
-       www.ecb.europa.eu. Host is a constant asserted in tests.
+     · Apart from StoreKit (prices when onboarding or a Plus offer
+       opens; entitlements at launch, on foreground, in the capture
+       intents and on Confirm all; §05), the app makes exactly ONE
+       automatic outbound request, and it does not go to us:
+       ECBRateProvider fetches the European Central Bank's daily
+       reference rates from www.ecb.europa.eu. Host is a constant
+       asserted in tests.
        Fired on foreground, at most once per ECB publication day,
        ephemeral session, cookies off. Switchable off in Settings
        (CurrencyService.usesLiveRates), and it DEFAULTS ON, which
@@ -44,7 +49,11 @@ import {
      · Usage-description keys: NSFaceIDUsageDescription and,
        from the Quick Capture release, NSCameraUsageDescription
        (VisionKit receipt scan). Notifications are LOCAL; no
-       contacts, location or microphone.
+       contacts, location or microphone. Quiet (provisional)
+       delivery is granted at first launch with no prompt
+       (NotificationPermission); full permission is asked only
+       from the reminder, the evening check, a trial or a Quick
+       Capture guide (§01, §08, §10).
      · The app DOES carry the remote-notification background mode
        and aps-environment: that is CloudKit's silent change push
        for sync. We cannot send a notification. Do not write "not
@@ -54,8 +63,8 @@ import {
        WidgetSnapshot in App Group group.nixelabs.Pico (§07) and
        blank every figure when App Lock is on (figuresHidden).
      · Pico Plus is sold through StoreKit (yearly, monthly,
-       lifetime). Apple handles payment; the app only learns
-       whether an entitlement exists.
+       lifetime). Apple handles payment; the app learns only the
+       plan and when it renews or ends (the trial reminder uses it).
      · Quick Capture (§09, October 2026), checked against
        Pico/Core/Capture/: Siri/Shortcuts intents run in the app
        process; Wallet and bank-SMS text only arrives through an
@@ -69,8 +78,15 @@ import {
        (CaptureService.eraseLocalData).
      · Privacy manifest API reasons: UserDefaults and
        FileTimestamp. Still zero collected types, no tracking.
-     · The only third party a user can reach by a link is the
-       Canny feedback board, as an SFSafariViewController hand-off.
+     · Four links (§12): nixe.in, this policy and Apple's EULA in
+       About (SwiftUI Link, so the browser app); the Canny board in
+       Settings and the two legal links on each Plus offer open an
+       SFSafariViewController. Opening the board copies a
+       diagnostics line to the clipboard.
+     · Build 14 runs on iPhone and iPad (device family "1,2",
+       iOS 26.1). On iPad, Quick Capture offers Siri and receipts
+       only. On iPad and iPhone Duo a dropped receipt fills a new
+       entry's keypad, or else waits in the review list.
 
    AUDIT NOTE. Before 2026-09-10 this page claimed Pico made no
    network requests of any kind. That was true when written and
@@ -89,8 +105,8 @@ import {
    /clavis/privacy. Everything inside <PolicySheet> is the policy text,
    carried over word for word. Keep the explicit {" "} after inline markup. */
 
-const EFFECTIVE = "5 October 2026";
-const UPDATED = "5 October 2026";
+const EFFECTIVE = "5 November 2026";
+const UPDATED = "5 November 2026";
 const CONTACT = "nixe.cxt@gmail.com";
 
 function Email() {
@@ -131,7 +147,7 @@ export default function PicoPrivacyPage() {
           (&ldquo;NIXE
           Labs&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;, or &ldquo;our&rdquo;) handles
           information in connection with <strong>Pico</strong>, a personal finance
-          application for iPhone (the &ldquo;App&rdquo;).
+          application for iPhone and iPad (the &ldquo;App&rdquo;).
         </p>
         <p className="mt-4" style={bodyStyle}>
           It is a short policy, because Pico is built so that there is very little to
@@ -146,7 +162,8 @@ export default function PicoPrivacyPage() {
           your device. If you are signed into iCloud they are also mirrored to your own
           private iCloud database, which we cannot read. We operate no servers for this
           App, we receive no data from it, and there is no analytics, advertising or
-          tracking software inside it. The App makes one automatic outbound request, and
+          tracking software inside it. Apart from Apple&rsquo;s App Store checking prices
+          and your Pico Plus status, the App makes one automatic outbound request, and
           it is not to us: it reads the European Central Bank&rsquo;s published daily
           exchange rates. It sends nothing about you when it does, and you can switch it
           off. <a href="#network" className={linkClass} style={{ color: "inherit" }}>Section 05</a> describes
@@ -158,9 +175,9 @@ export default function PicoPrivacyPage() {
             "No account to create. Pico never asks for an email address, phone number or password.",
             "No servers of ours. We do not receive, store or process your financial data at any point.",
             "No analytics, no advertising, no tracking. No third-party SDKs are linked into the App.",
-            "Nothing about you or your ledger is ever transmitted. The one automatic request downloads a public rate table and uploads nothing.",
-            "Three optional permissions, each asked only when you use the feature: Face ID or Touch ID for App Lock, notifications for reminders and captured spends, and the camera to scan a receipt.",
-            "Spends logged by Siri, Apple Pay, a bank text or a receipt are read on your iPhone. Only the spend is kept, never the message. Pico cannot read your messages or your Wallet on its own.",
+            "Nothing about you or your ledger is ever sent to us or to anyone else; with iCloud Sync on, your books go only to your own private iCloud. Apart from that and Apple's App Store checking prices and your Pico Plus status, the one automatic request downloads a public rate table and uploads nothing.",
+            "Three permissions. Face ID or Touch ID for App Lock, and the camera for a receipt, are asked only when you use those features. Notifications start quietly at first launch with no prompt (Notification Center only, no sound or banner); Pico asks for banners and sound only when you turn on the daily reminder or the evening check, start a free trial, or tap Open Shortcuts in a Quick Capture guide.",
+            "Spends logged by Siri, Apple Pay, a bank text or a receipt are read on your device. Only the spend is kept, never the message. Pico cannot read your messages or your Wallet on its own.",
             "Your data is exportable to a single file, at any time, without asking us.",
           ].map((line) => (
             <li key={line} className="flex gap-4">
@@ -206,7 +223,7 @@ export default function PicoPrivacyPage() {
             <span className="mono-label mr-2" style={labelStyle}>
               PLATFORM
             </span>
-            iOS 26 · iPhone
+            iOS 26.1 or later · iPhone and iPad
           </li>
         </ul>
       </Section>
@@ -275,7 +292,7 @@ export default function PicoPrivacyPage() {
             ],
             [
               "Spends waiting for review",
-              "Spends caught from Apple Pay, a bank text or Siri that you chose to check first: amount, payee, date, the last digits of the account, and where it came from. Never the message itself",
+              "Spends caught from Apple Pay, a bank text or Siri that wait for you to check them, and receipts you drop onto Pico or add with File › Add Receipt Photo… (⌘O): amount, payee, date, the last digits of the account, and where it came from. Never the message itself",
               "On device only, in the App's shared storage. Not synced. Removed after 30 days. See section 09",
             ],
             [
@@ -292,6 +309,11 @@ export default function PicoPrivacyPage() {
               "Preferences",
               "Base currency, selected book, App Lock on/off, daily rates on/off, reminder time, whether you have seen the welcome screens",
               "On device (system preference storage)",
+            ],
+            [
+              "Setup markers",
+              "A few yes/no flags, such as that the starter book was already created, so a second device does not create it again",
+              "On device, and in your own iCloud key-value storage if you are signed into iCloud",
             ],
           ]}
         />
@@ -310,8 +332,8 @@ export default function PicoPrivacyPage() {
           We collect no personal data through the App. This is not a policy commitment
           layered on top of a data pipeline; there is no pipeline. There is no NIXE Labs
           server for Pico to talk to, and the App has no code that would send your ledger
-          anywhere. The requests it does make are described in section 05, and all of them
-          only ever download.
+          anywhere but your own iCloud (section 06). The requests it does make are
+          described in section 05, and all of them only ever download.
         </p>
 
         <Table
@@ -323,9 +345,9 @@ export default function PicoPrivacyPage() {
             ["Advertising identifiers, ad networks", "None. Pico shows no advertising."],
             ["Cross-app or cross-site tracking", "None. The privacy manifest declares zero tracking domains."],
             ["Cookies or web beacons", "None. The rates request is made with cookies switched off and no credentials, so it cannot carry an identity."],
-            ["Uploading your financial data", "Never. No request the App makes has a body. Your entries are read from your device and written back to it."],
+            ["Uploading your financial data", "Never to us or to anyone else. No request the App makes has a body. Your entries are read from your device and written back to it; with iCloud Sync on, Apple's CloudKit also keeps them in your own private iCloud database (section 06)."],
             ["Location, contacts, microphone", "Never requested. The App declares no such permissions, and it cannot read where you are. Siri hears you, not Pico: the App receives only the words."],
-            ["Camera", "Only if you scan a receipt, and iOS asks you first. The picture is read on your iPhone and not saved."],
+            ["Camera", "Only if you scan a receipt, and iOS asks you first. The picture is read on your device and not saved."],
             ["Your messages and your Wallet", "Not readable by any app. Pico sees a bank text or an Apple Pay payment only if you build a Shortcuts automation that passes it in. See section 09."],
             ["Push notifications", "None from us. We cannot send you anything. Every Pico notification is scheduled by iOS on your own device. iCloud sync does receive Apple's silent signals that something changed on your other devices; these carry no message and nothing from us."],
           ]}
@@ -345,7 +367,8 @@ export default function PicoPrivacyPage() {
         <p style={bodyStyle}>
           An earlier version of this policy said the App made no network requests at all.
           That stopped being true, so this section replaces it. Pico now reaches the
-          network in four places, and none of them is a server of ours. None of them
+          network in four places, and none of them is a service of ours that receives
+          anything from the App. None of them
           carries your ledger, an identifier we could use, or anything else about your
           finances.
         </p>
@@ -365,13 +388,13 @@ export default function PicoPrivacyPage() {
             ],
             [
               "Pico Plus, through the App Store",
-              "Only when you open the Pico Plus screen or buy, restore or manage a subscription",
-              "Handled by Apple. Payment and your Apple Account never reach the App or us; Pico learns only whether you have Plus",
+              "Automatic. Prices load as soon as the welcome screens open on first launch, and whenever a Pico Plus offer opens. StoreKit checks whether you have Plus each time you open or return to the App, and when Siri, an automation or Confirm all logs a spend. Also when you buy, restore or manage a subscription",
+              "Handled by Apple. Payment and your Apple Account never reach the App or us. From Apple, Pico learns only your plan: which one, when it started, whether it is a free trial, whether and when it renews or ends, whether Apple is retrying a failed payment, and whether you can still take the trial. This stays on your device and is used for Settings, the offers and the trial reminder",
             ],
             [
-              "The two links on the About screen",
+              "Links to our website, this policy, Apple's Terms of Use and the feedback board",
               "Only when you tap one",
-              "Nothing from the App. The link is handed to Safari, which loads the page itself. See section 12",
+              "Nothing from the App. The address is handed to Safari or your browser, which loads the page itself. See section 12",
             ],
           ]}
         />
@@ -404,10 +427,10 @@ export default function PicoPrivacyPage() {
         <ul className="m-0 flex list-none flex-col gap-3 p-0" style={bodyStyle}>
           {[
             ["No market data feed", "Prices for shares, funds and metals are still typed by you and stamped with the date you typed them. There is no price provider in the App, and every figure derived from a price carries its date so nothing pretends to be live."],
-            ["No server of ours", "NIXE Labs runs no service for this App. There is no address in the binary that points at us."],
-            ["No upload, ever", "Every connection above is a download. Your transactions, balances, people, trips and notes are read from your device and written back to it."],
-            ["No background traffic of ours", "Pico registers no background refresh task. While the App is closed the only traffic is iCloud sync itself, run by Apple when your other devices change something. A Shortcuts automation or Siri can wake Pico to log a spend; that work happens on the phone and sends nothing."],
-            ["Nothing sent to read your spending", "Bank texts, Apple Pay details, receipts and what you say to Siri are understood on your iPhone, by Pico's own rules and, on iPhones with Apple Intelligence, Apple's on-device model. None of it goes to Apple's servers or to us."],
+            ["No server of ours", "NIXE Labs runs no service for this App. The only addresses of ours in the App are links to our website, which your browser opens when you tap them; the App itself never contacts them."],
+            ["No upload to anyone else", "Every connection above is a download. Your transactions, balances, people, trips and notes are read from your device and written back to it, and leave it only through iCloud Sync, to your own private iCloud database (section 06)."],
+            ["No background traffic of ours", "Pico registers no background refresh task. While the App is closed, the only traffic is Apple's: iCloud sync, and, when Siri or a Shortcuts automation wakes Pico to log a spend, the App Store checking your Pico Plus status. Pico reads and saves the spend on the device and sends nothing to us."],
+            ["Nothing sent to read your spending", "Bank texts, Apple Pay details, receipts and the words Siri passes to Pico are understood on your device, by Pico's own rules and, on devices with Apple Intelligence, Apple's on-device model. Pico sends none of it to Apple's servers or to us. Siri's own handling of your voice is covered by Apple's privacy policy."],
           ].map(([head, body]) => (
             <li key={head} className="flex gap-4">
               <span
@@ -424,8 +447,8 @@ export default function PicoPrivacyPage() {
 
         <p style={captionStyle}>
           Both the European Central Bank and Apple will see an ordinary internet request
-          arrive, which necessarily includes the IP address your phone is using at that
-          moment. That is true of every request any app on your phone makes, we have no
+          arrive, which necessarily includes the IP address your device is using at that
+          moment. That is true of every request any app on your device makes, we have no
           part in it, and neither request carries anything that would tie the address to
           you or to your finances. Their handling of it is covered by their own policies,
           not this one.
@@ -435,7 +458,8 @@ export default function PicoPrivacyPage() {
       {/* §6 */}
       <Section num="06" title="iCloud sync" id="icloud">
         <p style={bodyStyle}>
-          If you are signed into iCloud on your device, Pico mirrors your books to a{" "}
+          If you are signed into iCloud on your device and iCloud Sync is on in Pico&rsquo;s
+          Settings, under Data (it is unless you switch it off), Pico mirrors your books to a{" "}
           <strong>private CloudKit database inside your own Apple Account</strong>. This
           is what lets your data appear on a second device and survive a new phone.
         </p>
@@ -450,7 +474,8 @@ export default function PicoPrivacyPage() {
         <p style={bodyStyle}>
           Apple operates the storage and transport, under the Apple Account terms and
           Apple&rsquo;s own privacy policy, the same arrangement that already covers your
-          iCloud Photos or Notes. Turning off iCloud for Pico in iOS Settings stops the
+          iCloud Photos or Notes. Switching off iCloud Sync in Pico&rsquo;s Settings and
+          reopening Pico, or turning off iCloud for Pico in iOS Settings, stops the
           mirroring; the App continues to work entirely on device.
         </p>
 
@@ -481,7 +506,7 @@ export default function PicoPrivacyPage() {
           have added a widget, because the App cannot know when one appears.
         </p>
         <Callout title="A widget is visible without unlocking">
-          Anything a widget displays can be read by whoever is holding your phone,
+          Anything a widget displays can be read by whoever is holding your device,
           including from the Lock Screen, because that is what a widget is for. With App
           Lock on, Pico&rsquo;s widgets show no figures at all, only their labels. Without
           it, if you would rather your net worth were not legible over your shoulder, do
@@ -492,24 +517,53 @@ export default function PicoPrivacyPage() {
       {/* §8 */}
       <Section num="08" title="Reminders and notifications" id="reminders">
         <p style={bodyStyle}>
-          You can ask Pico for a daily nudge to log what you spent. iOS asks your
-          permission the first time Pico wants to notify you, and you can withdraw it at
-          any point in iOS Settings. If you never turn on a feature that notifies, the
-          permission is never requested.
+          You can ask Pico for a daily nudge to log what you spent, and Pico can tell you
+          about spends it caught. Every Pico notification is local: your own iPhone or
+          iPad schedules it and shows it. None travels over the network, and we cannot
+          send you one.
         </p>
         <p style={bodyStyle}>
-          These are local notifications: your own phone schedules them and your own phone
-          shows them. They do not travel over the network and we cannot send you one. The
-          daily reminder says only that it is time to log today&rsquo;s spending, with no
-          amounts, balances or account names.
+          The first time you open Pico, it asks iOS for quiet delivery. iOS shows no
+          prompt for this: Pico&rsquo;s notifications go only to Notification Center, with
+          no sound or banner, and each one lets you keep them or turn them off. Pico asks
+          for full permission (banners and sound), with the usual iOS prompt, only when you
+          turn on the daily reminder or the evening check, start a free trial, or tap Open
+          Shortcuts in a Quick Capture guide. You can change or withdraw either in iOS
+          Settings at any time.
         </p>
+
+        <h3 style={subHeaderStyle}>What Pico can send</h3>
+        <ul className="m-0 flex list-none flex-col gap-3 p-0" style={bodyStyle}>
+          {[
+            ["Daily reminder", "Off until you turn it on. It says only that it is time to log today's spending, with no amounts, balances or account names."],
+            ["Evening check", "On unless you turn it off in Settings › Quick Capture. When spends caught by Quick Capture are waiting, one notification at your reminder time (9 pm unless you change it), for up to three evenings, with how many are waiting, their total and a Confirm all button. With it off, each Apple Pay or bank-text spend that waits for your check gets its own notification, with its amount and shop. A Siri request cut off before Pico heard everything gets its own notification straight away, even with the evening check on."],
+            ["Weekly recap", "On unless you turn it off in Settings › Quick Capture. Sunday at 7 pm: the week's total, how many entries, and the category most of it went on."],
+            ["Trial reminder", "If you start a free trial and allow notifications, one reminder two days before the first charge, with the date and the price."],
+          ].map(([head, body]) => (
+            <li key={head} className="flex gap-4">
+              <span
+                aria-hidden
+                className="mt-[0.7em] block h-px w-5 shrink-0"
+                style={dashStyle}
+              />
+              <span>
+                <strong>{head}.</strong> {body}
+              </span>
+            </li>
+          ))}
+        </ul>
+
         <p style={bodyStyle}>
-          Two notifications from Quick Capture can carry an amount: one telling you a
-          captured spend is waiting to be checked, and a weekly summary on Sunday evening.
-          Unless App Lock is on, these can show an amount and a shop on your Lock Screen.
-          With App Lock on they show no figures. Confirming a spend from the notification
-          needs your phone to be unlocked. You can turn the weekly summary off in Settings
-          › Quick Capture, and any of them off in iOS Settings.
+          After Confirm all, if some spends could not be added, a short note says how
+          many, with no amounts. Unless App Lock is on, the evening check, a caught
+          spend&rsquo;s own notification and the weekly recap can show amounts, a shop or
+          payee, or a category on your Lock Screen, and a caught spend&rsquo;s own
+          notification can also name the card, or the last digits of the account, that
+          Pico needs you to pick. With App Lock on they show none of these, only how
+          many spends or entries there are. Confirming a spend from a notification needs
+          your device to be unlocked. You can turn the evening check and the weekly recap
+          off in Settings › Quick Capture, and any of Pico&rsquo;s notifications off in iOS
+          Settings.
         </p>
       </Section>
 
@@ -518,7 +572,11 @@ export default function PicoPrivacyPage() {
         <p style={bodyStyle}>
           Quick Capture lets Pico log a spend from Siri, from Apple Pay, from your
           bank&rsquo;s text messages, or from a photo of a receipt. All of it happens on
-          your iPhone, and each source can be switched off in Settings › Quick Capture.
+          your device. Siri, Apple Pay and bank texts can each be switched off in
+          Settings › Quick Capture; a receipt is read only when you scan, choose or drop one.
+          On iPad, Siri and receipts work the same way. The Apple Pay and bank-text
+          automations run on the iPhone that receives the payment or message, so Pico on
+          iPad does not offer them.
         </p>
 
         <Table
@@ -526,7 +584,7 @@ export default function PicoPrivacyPage() {
           rows={[
             [
               "Siri and Shortcuts",
-              "You tell Siri, the Action Button or a shortcut what you spent or ask a question. iOS passes the words to Pico on your iPhone. Siri's own handling of your voice is covered by Apple's privacy policy",
+              "You tell Siri, the Action Button or a shortcut what you spent or ask a question. iOS passes the words to Pico on your device. Siri's own handling of your voice is covered by Apple's privacy policy",
               "The entry it makes, and a line in Recent Siri requests so you can see what happened",
             ],
             [
@@ -541,25 +599,25 @@ export default function PicoPrivacyPage() {
             ],
             [
               "Receipts",
-              "You scan one with the camera or choose a photo. The text is read on your iPhone",
-              "The total, the shop and the date, once you save the entry. The picture is not saved",
+              "You scan one with the camera or choose a photo. On iPad and iPhone Duo you can also drag a photo or a PDF onto Pico from Photos, Files or Safari. The text is read on your device",
+              "The total, the shop and the date. A receipt dropped onto a new entry's keypad fills it in; any other dropped receipt waits in the review list until you check it. The picture or PDF is not saved",
             ],
           ]}
         />
 
         <h3 style={subHeaderStyle}>On-device intelligence</h3>
         <p style={bodyStyle}>
-          Pico first reads what it is given with its own fixed rules. On iPhones with Apple
+          Pico first reads what it is given with its own fixed rules. On devices with Apple
           Intelligence, it may also ask Apple&rsquo;s on-device model to fill in what the
           rules could not, such as the shop on a messy receipt. That model runs on your
-          iPhone. Nothing is sent to Apple or to us, and an amount the rules found always
+          device. Nothing is sent to Apple or to us, and an amount the rules found always
           wins over the model&rsquo;s.
         </p>
 
         <h3 style={subHeaderStyle}>Waiting for review</h3>
         <p style={bodyStyle}>
           Spends caught this way can either be saved straight away or wait in a list on
-          your iPhone until you check them. That list is kept only on the phone that caught
+          your device until you check them. That list is kept only on the device that caught
           them, is not synced to iCloud, and anything you do not review is removed after 30
           days. Entries you confirm are stored like any other entry: on your device, and in
           your own iCloud if sync is on.
@@ -585,8 +643,9 @@ export default function PicoPrivacyPage() {
           Biometric data is handled entirely by iOS and never reaches the App. Your face or
           fingerprint template stays in the Secure Enclave; Pico receives only a yes or no.
           We store no biometric information, and there is nowhere for us to store it.
-          The other permissions the App can ask for are notifications and the camera, each
-          only when you reach for the feature that needs it.
+          The other permissions the App can use are the camera, asked only when you scan a
+          receipt, and notifications: quiet delivery from first launch with no prompt, and
+          full permission only when you turn on something that needs it (section 08).
         </p>
       </Section>
 
@@ -604,10 +663,11 @@ export default function PicoPrivacyPage() {
       {/* §12 */}
       <Section num="12" title="Links that leave the app" id="links">
         <p style={bodyStyle}>
-          Pico carries two outbound links, and neither is loaded by the App. Tapping one
-          opens a Safari view that runs as its own separate program: it does its own
-          browsing, and Pico cannot read the page, the address bar, or anything you type
-          into it. No part of your ledger goes with you.
+          Pico carries four outbound links, and none is loaded by the App. Tapping one
+          opens the page in a Safari view inside Pico, which runs as its own separate
+          program, or in your browser app. Either way the browser does its own browsing,
+          and Pico cannot read the page, the address bar, or anything you type into it.
+          No part of your ledger goes with you.
         </p>
 
         <Table
@@ -619,9 +679,19 @@ export default function PicoPrivacyPage() {
               "Our website's own terms. It is a static marketing site.",
             ],
             [
-              "The feedback and feature-request board",
+              "Feedback & Feature Requests, in Settings",
               "nixe.canny.io, a public board hosted by Canny",
               "Canny's privacy policy. Anything you post there is public and is governed by their terms, not this one.",
+            ],
+            [
+              "Privacy Policy, in Settings › About Pico and on each Pico Plus offer",
+              "nixe.in/pico/privacy, this page",
+              "This policy.",
+            ],
+            [
+              "Terms of Use, in Settings › About Pico and on each Pico Plus offer",
+              "Apple's standard licence agreement on apple.com",
+              "Apple's own terms and privacy policy.",
             ],
           ]}
         />
@@ -631,8 +701,9 @@ export default function PicoPrivacyPage() {
           you to paste in: the App version and build, your iOS version, and the hardware
           model string such as <code>iPhone17,2</code>. It deliberately does not include the
           device name (which is usually a person&rsquo;s own name), any identifier, or
-          anything from your ledger. Nothing is sent automatically; you copy it or you do
-          not.
+          anything from your ledger. Opening the board copies it to your clipboard, and
+          Pico says so. Nothing is sent: it reaches the board only if you paste it into a
+          post yourself.
         </p>
       </Section>
 
@@ -663,8 +734,8 @@ export default function PicoPrivacyPage() {
           headers={["Action", "Effect"]}
           rows={[
             ["Delete an entry in the App", "It moves to the Recycle Bin and can be restored."],
-            ["Empty the Recycle Bin", "The record is permanently removed. This is the App's only irreversible delete."],
-            ["Erase all data in Settings", "Your books are cleared on the device, and the deletion propagates through iCloud if sync is on. Spends waiting for review, recent Siri requests and Pico's pending notifications are removed too."],
+            ["Empty the Recycle Bin", "The record is removed from your books for good. Until they are replaced, safety copies (section 13) and copies of the database Pico takes before an update can still hold it, inside the App on this device; erasing all data removes them."],
+            ["Erase all data in Settings", "Your books are cleared on the device, and the deletion propagates through iCloud if sync is on. Spends waiting for review, recent Siri requests and Pico's pending notifications are removed too. So are Pico's safety copies and database copies, except the backup Pico offers to save first; without that backup, this cannot be undone."],
             ["A spend left unreviewed", "Removed from the review list after 30 days, on the device that caught it."],
             ["Delete the App", "The local database goes with it. Data already mirrored to your iCloud remains in your Apple Account until you remove it in iOS Settings › your name › iCloud."],
             ["Ask us to delete your data", "There is nothing for us to delete. We never received any."],
@@ -723,9 +794,9 @@ export default function PicoPrivacyPage() {
           {[
             ["Device encryption", "Your database sits in the App's sandbox container, encrypted at rest by iOS whenever the device is locked with a passcode."],
             ["Sandboxing", "No other app can read Pico's storage."],
-            ["App Lock", "Optional Face ID, Touch ID or passcode gate on launch and on return from the background, with the App Switcher preview redacted and figures hidden from widgets and notifications. Siri asks for your phone to be unlocked before it logs a spend."],
-            ["Captured spends at rest", "The review list is a file iOS encrypts until you first unlock the phone after it starts."],
-            ["Very little in transit to attack", "The App uploads nothing, so there is no traffic carrying your data to intercept. There is no API key inside the binary and no server of ours to breach. The one request it makes is an ordinary HTTPS download of a public file."],
+            ["App Lock", "Optional Face ID, Touch ID or passcode gate on launch and on return from the background, with the App Switcher preview redacted and figures hidden from widgets and notifications. Siri asks for your device to be unlocked before it logs a spend."],
+            ["Captured spends at rest", "The review list is a file iOS encrypts until you first unlock the device after it starts."],
+            ["Very little in transit to attack", "Apart from iCloud sync, which Apple encrypts in transit (below), the App uploads nothing, so there is no other traffic carrying your data to intercept. There is no API key inside the binary and no server of ours to breach. Apart from Apple's App Store checking prices and your Pico Plus status, the one automatic request it makes is an ordinary HTTPS download of a public file."],
             ["Transport for sync", "Handled by Apple's CloudKit, encrypted in transit and at rest under your Apple Account."],
           ].map(([head, body]) => (
             <li key={head} className="flex gap-4">
@@ -742,7 +813,7 @@ export default function PicoPrivacyPage() {
         </ul>
         <p style={captionStyle}>
           No system is perfect, and the honest limit is worth stating: if someone can
-          unlock your phone, they can open Pico unless you have turned App Lock on, and an
+          unlock your device, they can open Pico unless you have turned App Lock on, and an
           export file you have saved somewhere is only as protected as the place you saved
           it.
         </p>
@@ -754,7 +825,25 @@ export default function PicoPrivacyPage() {
           If Pico gains a feature that changes any of the above, we will update this
           policy, change the &ldquo;last updated&rdquo; date, and describe the change in
           plain terms rather than burying it. A feature that would send your financial data
-          anywhere would be opt-in and explained at the point you turn it on.
+          anywhere other than your own iCloud would be opt-in and explained at the point
+          you turn it on.
+        </p>
+
+        <h3 style={subHeaderStyle}>What changed on 5 November 2026</h3>
+        <p style={bodyStyle}>
+          Pico now runs on iPad as well as iPhone and handles your information the same
+          way on both; section 09 says which Quick Capture sources the iPad offers. On iPad
+          and iPhone Duo you can also drag a receipt photo or PDF onto Pico: it is read on
+          the device, the picture or PDF is not saved, and sections 03 and 09 say where the
+          details wait. Sections 01, 08 and 10 now describe the quiet notifications Pico
+          starts with and when it asks for full permission, and section 08 lists every
+          notification Pico sends, including the evening check and the trial reminder.
+          Section 05 now says when the App Store checks prices and your Pico Plus status,
+          and sections 05 and 12 list all four links that leave the App. Section 12 also
+          says that opening the feedback board copies a diagnostics line to your
+          clipboard, and section 03 lists the few yes/no setup markers kept in your
+          iCloud. The note that closed this section now describes only what Pico does
+          today. Still none of your data reaches us.
         </p>
 
         <h3 style={subHeaderStyle}>What changed on 5 October 2026</h3>
@@ -784,11 +873,8 @@ export default function PicoPrivacyPage() {
         </p>
 
         <p style={captionStyle}>
-          Pico can already answer questions about your spending, budgets and balances
-          through Siri, on your iPhone. A fuller financial coach is planned. As designed,
-          it runs on Apple&rsquo;s on-device models and performs no network calls, so it
-          would not change this policy; if that design changes, this section is where you
-          will read about it first.
+          Pico can answer questions about your spending, budgets and balances through
+          Siri, on your device.
         </p>
       </Section>
 
@@ -804,6 +890,14 @@ export default function PicoPrivacyPage() {
               EMAIL
             </span>
             <Email />
+          </li>
+          <li>
+            <span className="mono-label mr-2" style={labelStyle}>
+              SUPPORT
+            </span>
+            <Link href="/pico/support" className={linkClass} style={linkStyle}>
+              nixe.in/pico/support
+            </Link>
           </li>
           <li>
             <span className="mono-label mr-2" style={labelStyle}>

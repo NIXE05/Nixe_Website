@@ -17,7 +17,7 @@ import type { CSSProperties, ReactNode } from "react";
  * All of it is stated on /pico (plate 06 and the datasheet). Deliberately NOT
  * here: the exchange-rate download, which is disclosed in the privacy policy
  * and not sold as a feature, and so no list of the app's read-only requests
- * either, because a list without it would read as complete. iPhone only.
+ * either, because a list without it would read as complete.
  *
  * LAYOUT CONTRACT: this mirrors PicoHero (_components/PicoHero.tsx: the
  * section's padding and centring, PlateInner, the grid, chip, headline, both
@@ -37,14 +37,14 @@ export const PICO_HERO_H1: CSSProperties = {
   letterSpacing: "-0.035em",
 };
 export const PICO_HERO_LEDE =
-  "Every account in one wallet. Entries in seconds, or without opening the app at all. Budgets that show their pace, and a net worth that never invents a past it does not have. Pico is a personal finance app for iPhone that treats the decimal place as the point.";
+  "Every account in one wallet. Entries in seconds, or without opening the app at all. Budgets that show their pace, and a net worth that never invents a past it does not have. Pico is a personal finance app for iPhone and iPad that treats the decimal place as the point.";
 export const PICO_HERO_ASIDE =
   "A pico is a trillionth: the smallest unit anyone bothers to name. Money is the domain where small errors compound, so the name is the promise.";
 export const PICO_HERO_PAD: CSSProperties = {
   paddingTop: "clamp(140px, 18vh, 210px)",
   paddingBottom: "clamp(80px, 10vh, 120px)",
 };
-export const PICO_HERO_CHIP = "TestFlight beta · iOS 26";
+export const PICO_HERO_CHIP = "iPhone · iPad · iOS 26";
 export const PICO_HERO = {
   inner: "relative z-10 w-full",
   grid: "grid grid-cols-1 items-center gap-14 lg:grid-cols-[1.05fr_0.95fr] lg:gap-20",

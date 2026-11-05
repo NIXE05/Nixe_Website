@@ -25,7 +25,7 @@ import { NixeMark } from "@/components/brand/NixeMark";
 const PROBE_Y = 42;
 const THRESHOLD = 50;
 
-export function PicoNav({ betaHref, betaLabel }: { betaHref: string; betaLabel: string }) {
+export function PicoNav({ ctaHref, ctaLabel }: { ctaHref: string; ctaLabel: string }) {
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [dark, setDark] = useState(true);
@@ -124,8 +124,8 @@ export function PicoNav({ betaHref, betaLabel }: { betaHref: string; betaLabel: 
             <span className="mono-label">By</span>
             <NixeMark title="NIXE" style={{ height: 8, width: "auto" }} />
           </Link>
-          <a href={betaHref} className="pk-nav-cta mono-label whitespace-nowrap px-4 py-2.5 no-underline">
-            {betaLabel}
+          <a href={ctaHref} className="pk-nav-cta mono-label whitespace-nowrap px-4 py-2.5 no-underline">
+            {ctaLabel}
           </a>
         </div>
       </div>

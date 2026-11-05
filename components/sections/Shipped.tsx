@@ -245,9 +245,9 @@ function RegiaSlide() {
 /* ─── Pico ─── */
 
 const PICO_SPECS = [
-  ["Platform", "iPhone · iOS 26"],
-  ["Status", "TestFlight beta"],
-  ["Price", "Free · no IAP"],
+  ["Platform", "iPhone · iPad · iOS 26"],
+  ["Status", "Version 2"],
+  ["Price", "Free · Pico Plus optional"],
   ["Data", "Stays on your device"],
 ] as const;
 
@@ -282,7 +282,7 @@ function PicoSlide({ onOpenLightbox }: { onOpenLightbox: (i: number) => void }) 
 
       <SlideCopy
         name="Pico"
-        meta="Personal Finance · iPhone · 2026"
+        meta="Personal Finance · iPhone · iPad · 2026"
         blurb="Every account in one wallet, entries in seconds, budgets that show their pace, trips drawn on a globe, and a net worth that never invents a past it does not have. No account to create, no analytics, and no servers of ours. Your books stay on your device."
         specs={PICO_SPECS}
       >
@@ -460,7 +460,7 @@ export function Shipped() {
           index="03"
           label="Shipped"
           headline={["Out in", "the world."]}
-          kicker={"Pico in TestFlight beta, Regia running a real business, Courtsy bound for the App\u00A0Store."}
+          kicker={"Pico for iPhone and iPad, Regia running a real business, Courtsy bound for the App\u00A0Store."}
           className="mb-12 md:mb-16"
         />
 

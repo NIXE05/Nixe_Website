@@ -83,7 +83,7 @@ function StatusChip() {
   );
 }
 
-export function PicoHero({ onOpen, betaHref, betaLabel }: { onOpen: OpenShots; betaHref: string; betaLabel: string }) {
+export function PicoHero({ onOpen, ctaHref, ctaLabel }: { onOpen: OpenShots; ctaHref: string; ctaLabel: string }) {
   const stageRef = useRef<HTMLElement>(null);
   const phonesRef = useRef<HTMLDivElement>(null);
   const [drawn, setDrawn] = useState(false);
@@ -182,7 +182,7 @@ export function PicoHero({ onOpen, betaHref, betaLabel }: { onOpen: OpenShots; b
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.96, ease: EASE }}
             >
-              <Button className="pk-btn" href={betaHref}>{betaLabel}</Button>
+              <Button className="pk-btn" href={ctaHref}>{ctaLabel}</Button>
               <Button className="pk-btn" href="#holds" variant="outline">
                 What it holds
               </Button>
@@ -245,7 +245,7 @@ export function PicoHero({ onOpen, betaHref, betaLabel }: { onOpen: OpenShots; b
       </PlateInner>
 
       <HeroLens active={lensOn} radius={fit.radius} wander={fit.wander} label="Cutaway · where it lives">
-        <PicoHeroSchematic ctas={[betaLabel, "What it holds"]} />
+        <PicoHeroSchematic ctas={[ctaLabel, "What it holds"]} />
       </HeroLens>
     </section>
   );

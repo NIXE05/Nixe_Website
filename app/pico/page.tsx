@@ -26,7 +26,7 @@ import { PicoNav } from "./_components/PicoNav";
 import { WhereItLives } from "./_components/WhereItLives";
 
 /* ─────────────────────────────────────────────────────────────
-   Pico — personal finance for iPhone.
+   Pico — personal finance for iPhone and iPad.
 
    Built on the homepage plate/tone system (like /regia), not the
    older bespoke styling on /clavis and /courtsy.
@@ -56,9 +56,9 @@ import { WhereItLives } from "./_components/WhereItLives";
 
    Widgets ARE shipped (PicoWidgetsExtension is a real embedded
    app-extension target: net worth, cash flow, IOUs, quick add),
-   so they belong in the feature list, not in "What's next". The
-   financial coach is still unshipped — AI_COACH_PLAN.md defers
-   it to 1.1 and GhostChat is not presented in the UI.
+   so they belong in the feature list. The financial coach is
+   not built, and this page names no unbuilt feature: App Review
+   reaches it from the privacy policy, so the roadmap plate went.
 
    Screenshots are real captures from iPhone 17 Pro on iOS 26.5,
    light mode, status bar pinned to 9:41, using the app's own
@@ -89,17 +89,17 @@ import { WhereItLives } from "./_components/WhereItLives";
    plate 06 and the datasheet already say, and leaves FX out.
    Every phone opens the lightbox on its own set of captures.
 
-   Sheets: hero, 01–08 with 03 in two (day, then night), then the shared
-   Footer as 10 / 10.
+   Sheets: hero, 01–07 with 03 in two (day, then night), then the shared
+   Footer as 09 / 09.
    ───────────────────────────────────────────────────────────── */
 
-/** Drop the public TestFlight link here when the build is up; it takes over
- *  every beta CTA on the page. Until then they route to the contact form,
- *  which lands the enquiry already labelled "Pico Beta" (see lib/intent.ts). */
-const TESTFLIGHT_URL: string | null = null;
+/** Drop the App Store link here once Pico is approved; it takes over every
+ *  call to action on the page. Until then they route to the contact form,
+ *  which lands the enquiry already labelled "Pico Support" (lib/intents.ts). */
+const APP_STORE_URL: string | null = null;
 
-const BETA_HREF = TESTFLIGHT_URL ?? "/?intent=pico#contact";
-const BETA_LABEL = TESTFLIGHT_URL ? "Join the TestFlight" : "Request Beta Access";
+const CTA_HREF = APP_STORE_URL ?? "/?intent=pico#contact";
+const CTA_LABEL = APP_STORE_URL ? "Download on the App Store" : "Get in touch";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -223,9 +223,9 @@ const PRECISION = [
 ] as const;
 
 const FACTS = [
-  ["Platform", "iPhone · iOS 26"],
-  ["Status", "TestFlight beta"],
-  ["Price", "Free · Pico Plus is optional"],
+  ["Platform", "iPhone · iPad · iPhone Duo · iOS 26"],
+  ["Status", "Version 2"],
+  ["Price", "Free · Pico Plus optional"],
   ["Account", "None. There is nothing to sign up for"],
   ["Sync", "Your own private iCloud database"],
   ["Currencies", "CAD · INR · SGD · USD"],
@@ -235,19 +235,6 @@ const FACTS = [
 
 /** Datasheet rows whose value wants the block's full width. */
 const WIDE_FACTS: ReadonlySet<string> = new Set(["Logging", "Widgets"]);
-
-const NEXT_UP = [
-  {
-    num: "01",
-    title: "A financial coach that cannot be wrong about money",
-    body: "Ask Pico already answers what you spent, what is left and what you owe. Next is the harder question: whether you can afford something, with the figures behind the answer. The arithmetic stays deterministic code over your own ledger; the on-device model only reads the question and phrases the result. A model that does the sums is occasionally confidently wrong, and the failure mode is telling someone they can afford what they cannot.",
-  },
-  {
-    num: "02",
-    title: "A licensed price feed, if one earns its place",
-    body: "The provider seam is kept whole, so a licensed feed is a single conformance away and no call site changes. Until one is licensed for redistribution, typed prices with an honest date beat borrowed ones with a fake heartbeat.",
-  },
-] as const;
 
 /* ─── Chrome ─── */
 
@@ -299,6 +286,13 @@ function ProductRow() {
               Privacy
             </Link>
             <Link
+              href="/pico/support"
+              className="mono-label no-underline transition-opacity duration-200 hover:opacity-60"
+              style={{ color: "var(--tone-fg-3)" }}
+            >
+              Support
+            </Link>
+            <Link
               href="/"
               className="mono-label no-underline transition-opacity duration-200 hover:opacity-60"
               style={{ color: "var(--tone-fg-3)" }}
@@ -338,7 +332,7 @@ function PicoModules() {
               transition={{ duration: 0.6, delay: (i % 3) * 0.08, ease: EASE }}
             >
               {/* A part of the app, numbered as a parts list numbers one: a
-                  solid balloon, where plate 07's unbuilt ones are dashed. */}
+                  solid balloon. */}
               <div className="mb-5 flex items-center gap-3">
                 <span className="pk-mod-n mono-label">{m.num}</span>
                 <span className="mono-label" style={{ color: "var(--tone-fg-4)", fontSize: "0.58rem" }}>
@@ -393,12 +387,12 @@ const CAPTURE_WAYS = [
   {
     head: "Tap to pay",
     body: "An Apple Pay payment becomes an entry the moment you tap. It takes a one-minute automation in the Shortcuts app, which Pico walks you through and then tells you when it is working.",
-    tag: "Apple Pay",
+    tag: "Apple Pay · iPhone",
   },
   {
     head: "Let the bank tell it",
     body: "In India every debit sends a text, UPI included. Pico reads HDFC, SBI, ICICI, Axis, Kotak and most other banks' messages, ignores credits and one-time passwords, and turns a cash withdrawal into a move to your cash account rather than a spend.",
-    tag: "Bank SMS",
+    tag: "Bank SMS · iPhone",
   },
   {
     head: "Scan the receipt",
@@ -771,7 +765,7 @@ function PicoPrecision() {
               <span className="pk-ds-tick pk-ds-tick-br" aria-hidden />
               <div className="pk-ds-head mono-label">
                 <span>Datasheet</span>
-                <span className="pk-ds-head-r">Pico · iPhone</span>
+                <span className="pk-ds-head-r">Pico · iPhone · iPad</span>
               </div>
               <dl className="pk-ds-grid">
                 {FACTS.map(([k, v]) => (
@@ -839,15 +833,18 @@ function PicoPrivate() {
               Account, and we cannot read it. We run no servers for this app.
             </p>
             <p className="max-w-[54ch] leading-relaxed" style={{ fontSize: "1rem", color: "var(--tone-fg-2)" }}>
-              The app asks for three permissions, each only when you reach for the feature
-              behind it: Face ID, if you turn the lock on; notifications, for a daily nudge, a
-              captured spend to check, or a Sunday recap; and the camera, if you scan a
-              receipt. Notifications are scheduled by your own phone. A captured spend or the
-              recap can show an amount on the Lock Screen, and with App Lock on none of them do.
+              The app uses three permissions. Face ID is asked for only if you turn the lock
+              on, and the camera only if you scan a receipt. Notifications start quiet at first
+              launch: iOS shows no prompt, and they arrive silently in Notification Center.
+              Pico asks for full permission, with banners and sound, only when you turn on the
+              daily reminder or the evening check, start a free trial, or tap Open Shortcuts in
+              a Quick Capture guide. Notifications are scheduled by your own device. The
+              evening check, a captured spend or the Sunday recap can show an amount on the
+              Lock Screen, and with App Lock on none of them do.
             </p>
             <p className="max-w-[54ch] leading-relaxed" style={{ fontSize: "1rem", color: "var(--tone-fg-2)" }}>
               Quick Capture keeps the same line. A bank message, an Apple Pay payment or a
-              receipt is read on your iPhone, and only the spend is kept: amount, payee, date
+              receipt is read on your device, and only the spend is kept: amount, payee, date
               and an account&rsquo;s last digits, never the message itself. Pico cannot read
               your messages or your Wallet on its own; it sees only what an automation you set
               up hands it.
@@ -855,8 +852,9 @@ function PicoPrivate() {
             <p className="max-w-[54ch] leading-relaxed" style={{ fontSize: "1rem", color: "var(--tone-fg-2)" }}>
               Pico is not a sealed box, and the privacy policy says exactly where it is not.
               It reads a published exchange-rate table, it can ask Apple Maps to find a place
-              you typed, and it hands its two links to Safari. All three are listed there in
-              full, with what each one sends, which is nothing about you.
+              you typed, it asks Apple&rsquo;s App Store about Pico Plus, and it hands its
+              links to Safari. All four are listed there in full, with what each one sends,
+              which is nothing about you.
             </p>
 
             <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -872,7 +870,7 @@ function PicoPrivate() {
               ["No tracking", "The privacy manifest declares zero tracking domains and zero collected data types."],
               ["No third-party SDKs", "SwiftUI, SwiftData and Apple frameworks. Nothing else is linked in."],
               ["Nothing is uploaded", "No request the app makes carries a body. Your entries are read from the device and written back to it."],
-              ["Read on your iPhone", "Bank texts, Apple Pay details and receipts are understood on the device, with Apple's on-device model where it is available. Nothing is sent to read them."],
+              ["Read on your device", "Bank texts, Apple Pay details and receipts are understood on the device, with Apple's on-device model where it is available. Nothing is sent to read them."],
               ["Your iCloud, not ours", "Sync runs through your private CloudKit database. We have no access to it."],
               ["Your data, exportable", "One JSON file with everything in it, whenever you want it, without asking us."],
               ["Sync is not backup", "iCloud copies deletions too. Pico says so on the first run, and again in Settings."],
@@ -912,71 +910,20 @@ function PicoPrivate() {
   );
 }
 
-function PicoNext() {
-  return (
-    <Plate id="next" tone="paper" index="07">
-      <PlateInner>
-        <SectionHead
-          index="07"
-          label="What's next"
-          headline={["Planned.", "Not shipped."]}
-          kicker="None of this is in the beta. It is listed here so you can see where Pico is going, not what it already does."
-          className="mb-14 md:mb-20"
-        />
-
-        {/* What is not built yet exists only as a drawing, so it is drawn
-            rather than inked (pico.css, "07"): dashed rules, the number in a
-            dashed balloon, the title in the drawing's colour. */}
-        <div className="flex flex-col">
-          {NEXT_UP.map((n, i) => (
-            <motion.div
-              key={n.num}
-              className="pk-next-row grid grid-cols-1 items-baseline gap-6 py-9 md:grid-cols-[auto_1fr_1.4fr] md:gap-12"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-50px" }}
-              transition={{ duration: 0.6, delay: i * 0.09, ease: EASE }}
-            >
-              <span className="pk-next-n mono-label">{n.num}</span>
-              <div>
-                <h3
-                  className="pk-next-title"
-                  style={{
-                    fontFamily: "var(--font-jakarta), system-ui, sans-serif",
-                    fontSize: "clamp(1.2rem, 2vw, 1.7rem)",
-                    fontWeight: 800,
-                    letterSpacing: "-0.025em",
-                    lineHeight: 1.08,
-                  }}
-                >
-                  {n.title}
-                </h3>
-                <div className="pk-next-tag mono-label">Planned · not in the beta</div>
-              </div>
-              <p className="leading-relaxed" style={{ fontSize: "0.98rem", color: "var(--tone-fg-2)" }}>
-                {n.body}
-              </p>
-            </motion.div>
-          ))}
-          <div className="pk-next-end" />
-        </div>
-      </PlateInner>
-    </Plate>
-  );
-}
-
 /** The close, on night like the open: the page ends where it began, with a
  *  phone that is drawn before it is real, here the keypad every entry starts
- *  on. It drafts itself once it is mostly in view. */
+ *  on. It drafts itself once it is mostly in view. It keeps the `beta` id and
+ *  `pk-beta*` classes (pico.css) as styling hooks only; X-ray names the plate
+ *  from its "07 / …" rail, so the id is never shown. */
 function PicoCTA({ onOpen }: { onOpen: OpenShots }) {
   return (
-    <Plate id="beta" tone="night" index="08" className="pk-beta">
+    <Plate id="beta" tone="night" index="07" className="pk-beta">
       <div className="pk-beta-atmos" aria-hidden />
       <PlateInner className="relative z-10">
         <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-[1.1fr_0.9fr] lg:gap-20">
           <div className="max-w-[46ch]">
             <div className="mono-label mb-8" style={{ color: "var(--schem)" }}>
-              08 / {BETA_LABEL}
+              07 / {CTA_LABEL}
             </div>
             <DraftHeadline
               as="h2"
@@ -992,11 +939,14 @@ function PicoCTA({ onOpen }: { onOpen: OpenShots }) {
               }}
             />
             <p className="mb-11 leading-relaxed" style={{ fontSize: "1.05rem", color: "var(--tone-fg-2)" }}>
-              Pico is in a private TestFlight beta on iOS 26. Tell us how you keep track of
-              your money today and we will send you a build. It is free to use, Pico Plus is
-              optional, and nothing you enter reaches us.
+              Pico is free on iPhone and iPad, Pico Plus is optional, and nothing you enter
+              reaches us. Questions:{" "}
+              <a href="mailto:nixe.cxt@gmail.com" style={{ color: "var(--tone-fg)" }}>
+                nixe.cxt@gmail.com
+              </a>
+              .
             </p>
-            <Button className="pk-btn" href={BETA_HREF}>{BETA_LABEL}</Button>
+            <Button className="pk-btn" href={CTA_HREF}>{CTA_LABEL}</Button>
           </div>
 
           <div className="flex justify-center lg:justify-end">
@@ -1138,20 +1088,19 @@ export default function PicoPage() {
   return (
     <MotionConfig reducedMotion="user">
       <SmoothScroll />
-      <PicoNav betaHref={BETA_HREF} betaLabel={BETA_LABEL} />
+      <PicoNav ctaHref={CTA_HREF} ctaLabel={CTA_LABEL} />
       <main className="relative">
-        <PicoHero onOpen={open} betaHref={BETA_HREF} betaLabel={BETA_LABEL} />
+        <PicoHero onOpen={open} ctaHref={CTA_HREF} ctaLabel={CTA_LABEL} />
         <PicoModules />
         <PicoCapture onOpen={open} />
         <PicoScreens onOpen={open} />
         <PicoTrips onOpen={open} />
         <PicoPrecision />
         <PicoPrivate />
-        <PicoNext />
         <PicoCTA onOpen={open} />
       </main>
       <ProductRow />
-      <Footer sheet="10 / 10" />
+      <Footer sheet="09 / 09" />
 
       {/* Portal: the lightbox is position:fixed and must not be trapped by the
           transformed ancestors the parallax phones create. */}

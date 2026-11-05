@@ -6,7 +6,7 @@ import "./pico.css";
 export const metadata: Metadata = {
   title: "Pico · A calm, precise home for your money",
   description:
-    "Pico is a personal finance app for iPhone. Log a spend by voice, from Apple Pay or from your bank's text. Accounts, budgets, bills, savings, trips, investments and net worth, with no account to create, no analytics, and no servers of ours. By NIXE.",
+    "Pico is a personal finance app for iPhone and iPad. Log a spend by voice, from Apple Pay or from your bank's text. Accounts, budgets, bills, savings, trips, investments and net worth, with no account to create, no analytics, and no servers of ours. By NIXE.",
   openGraph: {
     title: "Pico · A calm, precise home for your money",
     description:
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Pico · A calm, precise home for your money",
     description:
-      "Personal finance for iPhone. No account, no analytics, no servers of ours. By NIXE.",
+      "Personal finance for iPhone and iPad. No account, no analytics, no servers of ours. By NIXE.",
   },
 };
 

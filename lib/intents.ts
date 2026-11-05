@@ -11,7 +11,7 @@ export const INTENTS = [
   { value: "applications", label: "Applications" },
   { value: "websites", label: "Websites" },
   { value: "regia", label: "Regia Demo" },
-  { value: "pico", label: "Pico Beta" },
+  { value: "pico", label: "Pico Support" },
   { value: "other", label: "Other" },
 ] as const;
 

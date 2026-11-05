@@ -20,8 +20,8 @@ type Project = {
   link: string;
   /**
    * The status chip. Free text, so each card states its ACTUAL status: Pico
-   * is a TestFlight beta, not "coming soon", and the /pico chip and the
-   * Shipped datasheet both say so. No card is dimmed for its status any more:
+   * is "Version 2", not "coming soon", as the Shipped datasheet and /pico's
+   * both say. No card is dimmed for its status any more:
    * that was for Clavis when it had nothing to show.
    */
   status?: string;
@@ -54,9 +54,9 @@ const FEATURED: Project[] = [
     year: "2026",
     category: "iOS App",
     description:
-      "Personal finance for iPhone. Every account in one wallet, budgets that show their pace, and a net worth that never invents a past. No account, no analytics, no servers of ours.",
+      "Personal finance for iPhone and iPad. Every account in one wallet, budgets that show their pace, and a net worth that never invents a past. No account, no analytics, no servers of ours.",
     link: "/pico",
-    status: "TestFlight Beta",
+    status: "Version 2",
   },
 ];
 
@@ -98,7 +98,7 @@ const HEAD = {
   label: "Selected Work",
   headline: ["Products we", "build and run."],
   kicker:
-    "A hotel operating system onboarding its first pilots, a personal-finance app in beta, and the software that runs a marriage hall in Tamil Nadu. We build client work the way we build our own.",
+    "A hotel operating system onboarding its first pilots, a personal-finance app for iPhone and iPad, and the software that runs a marriage hall in Tamil Nadu. We build client work the way we build our own.",
   className: "mb-10 md:mb-14",
 };
 
