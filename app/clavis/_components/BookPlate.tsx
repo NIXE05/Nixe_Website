@@ -3,13 +3,21 @@ import { Plate, PlateInner, SectionHead } from "@/components/Plate";
 
 import { CONTACT_EMAIL } from "./content";
 import { DemoBooking } from "./DemoBooking";
+import { Horizon, HZ_PAD } from "@/components/Horizon";
 
 /* Book a demo (id "book"): the calendar every "Book a Demo" button scrolls to. The booking itself runs on Nixe OS
    (lib/booking.ts); the old request dialog stays beside it for anyone who would rather write. /clavis/demo is this
-   plate alone, the link to put in emails. */
-export function ClavisBook({ index }: { index: string }) {
+   plate alone, the link to put in emails. On /clavis it sits between two ink plates (05 and the close), so it takes
+   their horizons (`seams`): the glow under 05, and the sunrise again, as dusk, over the close. */
+export function ClavisBook({ index, seams = false }: { index: string; seams?: boolean }) {
   return (
-    <Plate id="book" tone="paper" index={index}>
+    <Plate id="book" tone="paper" index={index} style={seams ? { paddingTop: HZ_PAD, paddingBottom: HZ_PAD } : undefined}>
+      {seams && (
+        <>
+          <Horizon edge="top" dark="ink" />
+          <Horizon edge="bottom" dark="ink" kind="sun" />
+        </>
+      )}
       <PlateInner>
         <SectionHead
           index={index}

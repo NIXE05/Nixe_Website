@@ -2,7 +2,7 @@ import {
   drawXrayBox,
   easeInOut,
   easeOut,
-  figure,
+  
   fitBox,
   lerp,
   polyFrom,
@@ -567,5 +567,4 @@ export function drawApps(f: Frame): void {
   }
 
   if (f.xray) drawXrayBox(f, 0.56, 1.1, lerp(0.95, 0.12, asm));
-  figure(f, "FIG. 03", "BUILT WITH PRECISION", seg(b, 0, 0.1) * (1 - lv));
 }

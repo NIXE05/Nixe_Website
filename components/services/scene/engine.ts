@@ -22,10 +22,10 @@
  * scroll scrub it backwards and forwards.
  */
 
-export const HOT = "#EEF2FF";
-export const SCHEM = "#8EA2FF";
-const GLOW_COOL = "rgb(84,112,255)";
-const GLOW_HOT = "rgb(170,186,255)";
+export const HOT = "#F6F2EB";
+export const SCHEM = "#AAA7A2";
+const GLOW_COOL = "rgb(128,126,121)";
+const GLOW_HOT = "rgb(192,189,183)";
 /** Linear resolution of the glow canvas relative to CSS pixels. */
 export const GLOW_SCALE = 0.25;
 
@@ -790,11 +790,11 @@ function makeBlob(): HTMLCanvasElement {
   cv.height = 128;
   const x = cv.getContext("2d")!;
   const gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
-  gr.addColorStop(0, "rgba(238,242,255,0.95)");
-  gr.addColorStop(0.12, "rgba(200,212,255,0.55)");
-  gr.addColorStop(0.35, "rgba(110,136,255,0.22)");
-  gr.addColorStop(0.7, "rgba(80,108,255,0.06)");
-  gr.addColorStop(1, "rgba(80,108,255,0)");
+  gr.addColorStop(0, "rgba(246,242,235,0.95)");
+  gr.addColorStop(0.12, "rgba(216,213,206,0.55)");
+  gr.addColorStop(0.35, "rgba(147,145,140,0.22)");
+  gr.addColorStop(0.7, "rgba(125,123,118,0.06)");
+  gr.addColorStop(1, "rgba(125,123,118,0)");
   x.fillStyle = gr;
   x.fillRect(0, 0, 128, 128);
   return cv;
@@ -873,45 +873,6 @@ export const tmp3 = () => new Float32Array(3);
 
 const XP = new Float32Array(3);
 const XQ = new Float32Array(3);
-
-/**
- * Corner title block, shared by the scenes, with the plot readout under
- * it: the visitor's scroll is what draws the figure, so the figure says how
- * far along the drawing is, and a plotter head rides the end of the rule.
- */
-export function figure(f: Frame, num: string, name: string, a: number): void {
-  if (a <= 0) return;
-  const { p, b } = f;
-  const y = f.top + 8;
-  p.label(num, f.edge, y, a, { hot: true, align: "r" });
-  p.label(name, f.edge, y + 16, a * 0.75, { align: "r" });
-  // A measured rule, not a loading bar: hairline, quarter ticks, and the
-  // drawn part in hot ink with a head at its tip while it is still moving.
-  const ry = y + 37;
-  const x1 = f.edge;
-  const x0 = x1 - 112;
-  const fx = x0 + (x1 - x0) * b;
-  p.open(false);
-  p.mv(x0, ry);
-  p.ln(x1, ry);
-  for (let i = 0; i <= 4; i++) {
-    const tx = x0 + ((x1 - x0) * i) / 4;
-    const th = i % 4 === 0 ? 4 : 2;
-    p.mv(tx, ry - th);
-    p.ln(tx, ry + th);
-  }
-  p.stroke(0.3 * a, 1, false, 0);
-  if (b > 0) {
-    p.line(x0, ry, fx, ry, 0.9 * a, 1, true, 0.55);
-    if (b < 1) p.dot(fx, ry, 1.7, a, true);
-  }
-  const done = b >= 1;
-  p.label(done ? "PLOT · COMPLETE" : `PLOT · ${String(Math.floor(b * 100)).padStart(3, "0")}%`, x1, ry + 13, a * (done ? 0.9 : 0.7), {
-    align: "r",
-    size: 9,
-    hot: done,
-  });
-}
 
 /** X-ray: the assembly's bounding box and axes, the drawing's own scaffolding.
  *  Half-extents rx/ry/rz around (ox, 0, 0). */

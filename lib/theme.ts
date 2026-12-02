@@ -90,7 +90,7 @@ export function readTheme(): Theme {
 }
 
 /**
- * The relative luminance of NIXE's drawing colour, #2B4BF2. X-ray draws type
+ * The relative luminance of NIXE's drawing colour, #63615E. X-ray draws type
  * on its light sheets in the theme's drawing colour deepened to no lighter
  * than this, so every theme's sheet reads at NIXE's contrast (xray.css,
  * --xr-ink).

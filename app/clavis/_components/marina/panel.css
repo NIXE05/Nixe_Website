@@ -1,0 +1,159 @@
+/* ─────────────────────────────────────────────────────────────
+   THE TONIGHT PANEL (TonightPanel.tsx) — the reel's "Choose your floor",
+   made Clavis's: tonight's read of the hotel, a floor's rooms as the app's
+   tiles, the floor slider and Enter. A glass panel right of the model on
+   desktop, a sheet along the bottom on phones (no backdrop blur there).
+   ───────────────────────────────────────────────────────────── */
+
+/* ── The panel ── */
+.mr-panel {
+  position: absolute;
+  z-index: 3;
+  right: max(24px, calc((100% - 1440px) / 2 + 40px));
+  top: 50%;
+  width: min(360px, 30vw);
+  padding: 22px 22px 18px;
+  border-radius: 18px;
+  color: #f4f1ec;
+  background: rgb(10 14 26 / 0.5);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
+  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+  backdrop-filter: blur(18px) saturate(1.15);
+  transform: translateY(-50%);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 260ms var(--ease-io), visibility 0s linear 260ms;
+}
+/* No blur over the model while it moves: the glass goes the moment the panel starts to leave. */
+.mr-panel:not([data-shown]) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.mr-panel[data-shown] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 420ms var(--ease-io) 120ms, visibility 0s;
+}
+.mr-panel-kicker {
+  margin: 0;
+  font: 600 10.5px/1.4 var(--font-jetbrains), ui-monospace, monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #f5b544;
+}
+.mr-panel-title {
+  margin: 10px 0 0;
+  font: 800 clamp(1.2rem, 1.6vw, 1.45rem) / 1.15 var(--font-jakarta), system-ui, sans-serif;
+  letter-spacing: -0.015em;
+}
+.mr-panel-lines {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: rgb(244 241 236 / 0.78);
+}
+.mr-panel-lines li::before { content: "· "; color: #f59e0b; }
+.mr-panel-note { margin: 10px 0 0; font-size: 0.85rem; color: rgb(244 241 236 / 0.6); }
+
+.mr-tiles {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.mr-tiles li {
+  display: grid;
+  gap: 1px;
+  padding: 6px 7px;
+  border-radius: 8px;
+  /* Without color-mix() (iOS 16.1 and earlier) the tile keeps a plain ground and its colour as a border. */
+  background: rgb(255 255 255 / 0.08);
+  border: 1px solid var(--c);
+  background: color-mix(in srgb, var(--c) 22%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c) 62%, transparent);
+}
+.mr-tiles b { font: 700 12px/1.1 var(--font-jetbrains), ui-monospace, monospace; color: #fff; }
+.mr-tiles span { font-size: 10px; color: rgb(244 241 236 / 0.75); }
+
+.mr-slider { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; margin-top: 16px; }
+.mr-slider input { width: 100%; min-height: 32px; accent-color: #f59e0b; }
+.mr-slider-label,
+.mr-slider-value {
+  font: 600 10.5px var(--font-jetbrains), ui-monospace, monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgb(244 241 236 / 0.6);
+}
+.mr-slider-value { min-width: 6.5em; text-align: right; color: #fff; }
+
+.mr-enter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 14px;
+  border-radius: 999px;
+  background: #f4f1ec;
+  color: #0c0a09;
+  font: 700 0.95rem var(--font-jakarta), system-ui, sans-serif;
+  cursor: pointer;
+  transition: transform 200ms var(--ease-out), background-color 200ms var(--ease-io);
+}
+.mr-enter:hover { background: #fff; }
+.mr-enter:active { transform: scale(0.98); }
+.mr-enter:disabled { opacity: 0.4; cursor: default; }
+.mr-panel-hint { margin: 10px 0 0; font-size: 0.78rem; color: rgb(244 241 236 / 0.55); text-align: center; }
+.mr-hint-touch { display: none; }
+@media (hover: none), (pointer: coarse) {
+  .mr-hint-fine { display: none; }
+  .mr-hint-touch { display: inline; }
+}
+
+/* A tablet held upright: the panel stands over the tower's side and its forecourt, where things now move all the
+   time (model/Life.tsx). No glass there: it would blur again on every frame of theirs. */
+@media (max-width: 1023px) {
+  .mr-panel { background: rgb(8 11 22 / 0.84); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* Phones: a sheet along the bottom, no backdrop blur (it would re-blur under every move). */
+@media (max-width: 767px) {
+  .mr-panel {
+    left: 12px;
+    right: 12px;
+    top: auto;
+    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 38px);
+    width: auto;
+    padding: 16px 16px 12px;
+    transform: none;
+    background: rgb(8 11 22 / 0.82);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .mr-panel-title { font-size: 1.05rem; margin-top: 6px; }
+  /* The sheet stays low so the tower shows above it: its lines run on one row, and the hint is the slider itself. */
+  .mr-panel-lines { display: flex; flex-wrap: wrap; margin-top: 6px; gap: 0 12px; font-size: 0.8rem; }
+  .mr-slider { margin-top: 6px; }
+  .mr-enter { min-height: 44px; margin-top: 6px; }
+  .mr-panel-hint { display: none; }
+  .mr-tiles { grid-template-columns: repeat(4, 1fr); }
+  .mr-slider input { min-height: 44px; }
+}
+/* A short phone: the sheet keeps to its title, the slider and Enter, so the tower shows above it. */
+@media (max-width: 767px) and (max-height: 720px) {
+  .mr-panel { padding: 12px 14px 10px; }
+  .mr-panel-lines, .mr-panel-hint, .mr-panel-note { display: none; }
+  .mr-tiles { margin-top: 8px; }
+  .mr-tiles span { display: none; }
+  .mr-slider { margin-top: 4px; }
+  .mr-enter { margin-top: 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mr-panel, .mr-panel[data-shown], .mr-enter { transition: none; }
+}

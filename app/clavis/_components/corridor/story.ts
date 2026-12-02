@@ -1,5 +1,5 @@
 /**
- * ONE NIGHT AT THE GRAND MARINA, as a story told by the scroll (progress
+ * ONE NIGHT AT CLAVIS HOTEL, as a story told by the scroll (progress
  * p ∈ [0, 1] of the stage). Shared by the scene (CorridorScene.ts) and the
  * overlay (CorridorStage.tsx), so the camera, the hotel, the captions and the
  * sounds never disagree.
@@ -20,7 +20,7 @@
  * moment it is checked in; housekeeping marks rooms from their phones; a
  * request is routed to the right team; room service reaches the kitchen screen
  * and the folio; the night audit runs itself at 2 am, when the app schedules
- * it. WhatsApp guest messaging is being built, so it is called "next".
+ * it. No WhatsApp on /clavis for now (the owner, 2026-11-19): requests and room service go through the desk.
  *
  * The hotel, its rooms and its guests are illustrative. The key cards and
  * locks are the hotel's own; the page never says Clavis cuts or opens them.
@@ -28,18 +28,24 @@
 
 export type Range = readonly [number, number];
 
+/**
+ * The night's beats in progress p. Inside 304 (2026-11-14) came in after the door; everything after it moved
+ * later by its length, so the night now runs to END rather than 1 (each beat keeps its own length and timing).
+ */
 export const BEATS = {
   hero: [0, 0.055],
   desk: [0.055, 0.225],
   up: [0.225, 0.295], // the desk to 304, following the light
   door: [0.295, 0.365],
-  rooms: [0.365, 0.48],
-  request: [0.48, 0.595],
-  service: [0.595, 0.7],
-  audit: [0.7, 0.8],
-  down: [0.8, 0.86], // dawn: into the window's light, out of it in the lobby
-  close: [0.86, 1],
+  room: [0.365, 0.445], // inside 304: the guest's way in, the welcome lights
+  rooms: [0.445, 0.56], // the corridor between 304 and 307: passed, no longer rested at (GUIDE_STOP)
+  request: [0.56, 0.675],
+  service: [0.675, 0.79], // inside 302
+  audit: [0.79, 0.89], // the back office, off the lobby: down to it through light (DOWN)
+  down: [0.89, 0.95], // dawn in the office's window, then out into the lobby
+  close: [0.95, 1.09],
 } as const satisfies Record<string, Range>;
+export const END = BEATS.close[1];
 
 export type BeatKey = keyof typeof BEATS;
 
@@ -99,13 +105,25 @@ export const UP = {
 /** When the camera has reached 304: the key card, the latch and the door come after. */
 export const DOOR_AT = BEATS.door[0] + 0.003;
 
-const D = BEATS.down[0];
-/** Dawn: the window turns to morning while the camera pushes into its light; the shot changes inside the flare. */
+const A = BEATS.audit[0];
+/**
+ * Down to the back office, through light, between room service and the audit: the camera pushes into 302's
+ * window, the shot changes inside the flare, and it comes out in the office, looking at its window.
+ */
 export const DOWN = {
-  dawn: [D, D + 0.03],
-  flare: [D + 0.022, D + 0.042, D + 0.06],
-  cut: D + 0.042,
+  flare: [A - 0.012, A, A + 0.016],
+  cut: A,
 } as const;
+const D = BEATS.down[0];
+/** Dawn in the back office: its window turns from night to morning, like a time-lapse; then the camera goes out to the lobby. */
+export const DAWN = { dawn: [D + 0.002, D + 0.034] } as const;
+const O = BEATS.close[0];
+/**
+ * Out of the back office at first light, through light: the camera pushes into its window's sunrise, the shot changes
+ * inside the flare, and it comes out of it inside the lobby's glass front, gliding on to the desk. (Walking out
+ * through the office door and round the fins turned the camera 295° in one move; between places, light.)
+ */
+export const SUNRISE = { flare: [O - 0.012, O, O + 0.016], cut: O } as const;
 
 const C = BEATS.close[0];
 /** The lobby at dawn: the camera glides to the desk's monitor, and its light writes the wordmark. */
@@ -118,45 +136,77 @@ export const FINALE = {
   linger: [C + 0.103, C + 0.118],
 } as const;
 
-export type Caption = { beat: BeatKey; log: string; title?: string; sub?: string };
+/**
+ * Where the night rests: the title, each beat with its screen landed and its words in, first light in the back
+ * office's window, the morning as the wordmark is written, then the owner's brief. The scroll only chooses one of these, and the camera glides
+ * there on its own clock (CorridorStage), so it is never left between two of them (the owner's "it should not
+ * get stuck at the middle"). Each is checked against the beat's own timing: after `morphAt`'s `out`, before
+ * its `exit`. 304's door is no longer one (2026-11-15): once "The room is theirs." went, it rested on a door with
+ * nothing to read, and the owner asked for the room. The camera now goes from the desk to the door, waits while the
+ * key card opens it, and walks on into 304, in one move.
+ */
+export const STOPS = [0, 0.192, 0.41, 0.643, 0.6665, 0.755, 0.86, 0.93, 1.07, 1.07] as const;
+/**
+ * 2026-11-19, the owner: 304 and the board were one story told twice, so they are one stop (304's), and the board's
+ * stop went; the camera passes the board's beat on its way from 304 to 307. The request rests where the board did
+ * (00:50), and at 00:57 Clavis Assistant guides the desk, in the same frame once the guest's chat has gone (this stop
+ * changes only the words and the card, as the brief does).
+ */
+export const GUIDE_STOP = 4;
+/** The last stop is the owner's brief: the camera stays on the monitor, the wordmark gives way, the words change. */
+export const BRIEF_STOP = STOPS.length - 1;
+/** The night's places: the stops' distinct moments (the morning and the owner's brief are one place). */
+export const PLACES = [...new Set<number>(STOPS)];
+/** Where progress x is, in places: 3.5 is halfway from the fourth place to the fifth. */
+export function placeAt(x: number): number {
+  for (let i = 0; i < PLACES.length - 1; i++) if (x < PLACES[i + 1]) return i + (x - PLACES[i]) / (PLACES[i + 1] - PLACES[i]);
+  return PLACES.length - 1;
+}
 
+/** `end` ends a caption before its beat does (the request's, so the guide's words have the frame to themselves). */
+export type Caption = { beat: BeatKey; log: string; title?: string; sub?: string; end?: number };
+
+/**
+ * The night's words (2026-11-15, the owner's storyline: front desk, housekeeping, room service, accounts, then "One
+ * system. The whole hotel."). Every line is what the app does today (checked against its production branch the same
+ * day): nothing reaches another screen "instantly" (the desk sees housekeeping's change when its board loads, and the
+ * kitchen screen looks for orders every 10 s), and room service is ordered at the desk, never from a QR code in the room
+ * (that is "next"). Room 304 no longer says the room is theirs, which every hotel system does: it shows housekeeping's work
+ * that made it ready, and the board after it the whole floor.
+ */
 export const CAPTIONS: Caption[] = [
   {
     beat: "desk",
     log: "00:40 · Front desk · Arrival",
-    title: "Checked in from a scan.",
-    sub: "The guest's ID fills the check-in, and the passport details on Form C.",
+    title: "Scan the ID, hand over the key. Clavis does the typing.",
+    sub: "One scan of the guest's ID fills the check-in, and the room shows occupied for every team. For a foreign guest, the passport scan also fills the details Form C needs.",
   },
   {
-    beat: "door",
-    log: "00:42 · Room 304 · The key card",
-    title: "The room is theirs.",
-    sub: "Their key card opens 304. Clavis already has the room as occupied, for housekeeping and for the bill.",
-  },
-  {
-    beat: "rooms",
-    log: "00:50 · Third floor · Housekeeping",
-    title: "Every room, on one board.",
-    sub: "Housekeeping marks rooms ready from their phones, on the same record the front desk reads.",
+    beat: "room",
+    log: "00:42 · Room 304 · Housekeeping",
+    title: "Ready before they arrived.",
+    sub: "Housekeeping cleaned 304, ticked its checklist and marked it ready from a phone, on the same board the desk reads. Every room accounted for, with no calls and no trips to the desk.",
   },
   {
     beat: "request",
-    log: "00:57 · Room 307 · A request",
-    title: "Every request, to the right team.",
-    sub: "Logged once and routed to housekeeping, maintenance or the kitchen. Next: guests ask on WhatsApp.",
+    log: "00:50 · Room 307 · A request",
+    title: "Any request, logged once.",
+    sub: "Towels, a repair, a late checkout: 307 calls the desk, and the desk logs it once. It lands on the right team's board, housekeeping, maintenance or the desk, and nobody has to chase it.",
+    end: 0.662,
   },
   {
     beat: "service",
     log: "01:00 · Room 302 · Room service",
-    title: "Orders land on the folio.",
-    sub: "Room service reaches the kitchen screen with the room number on it, and goes straight onto the guest's bill.",
+    title: "One call, and the kitchen has the order in seconds.",
+    sub: "302 calls down, and the desk puts the order in from the Rooms panel. It reaches the kitchen screen with the room number on it, and the charge goes on the guest's folio by itself.",
   },
   {
     beat: "audit",
     log: "02:00 · The whole hotel · Night audit",
-    title: "The night closes itself.",
-    sub: "Room charges posted, the day closed, the morning's numbers ready before anyone asks.",
+    title: "From the first charge to the final ledger, the books keep themselves.",
+    sub: "At 2 am the day closes on its own: charges posted, GST invoices and collections tracked, GSTR-1 and the Tally export ready.",
   },
+  { beat: "down", log: "06:10 · Back office · First light" },
 ];
 
 export type CueName = "scan" | "chime" | "latch" | "whoosh" | "rise" | "ping" | "clink" | "tick" | "swell";
@@ -171,14 +221,14 @@ export const CUES: { at: number; cue: CueName }[] = [
   { at: UP.dissolve[0] + 0.004, cue: "whoosh" },
   { at: DOOR_AT + 0.012, cue: "chime" },
   { at: DOOR_AT + 0.016, cue: "latch" },
-  { at: BEATS.rooms[0] + 0.012, cue: "ping" },
-  { at: liftoff(BEATS.rooms), cue: "rise" },
   { at: BEATS.request[0] + 0.008, cue: "ping" },
   { at: liftoff(BEATS.request), cue: "rise" },
   { at: BEATS.service[0] + 0.006, cue: "clink" },
   { at: liftoff(BEATS.service), cue: "rise" },
   { at: BEATS.audit[0] + 0.01, cue: "tick" },
   { at: liftoff(BEATS.audit), cue: "rise" },
-  { at: DOWN.dawn[0] + 0.004, cue: "swell" },
+  { at: DOWN.flare[0] + 0.002, cue: "whoosh" },
+  { at: DAWN.dawn[0] + 0.004, cue: "swell" },
+  { at: SUNRISE.flare[0] + 0.002, cue: "whoosh" },
   { at: FINALE.word[0], cue: "rise" },
 ];

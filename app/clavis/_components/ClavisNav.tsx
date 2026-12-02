@@ -29,7 +29,9 @@ type Tone = "paper" | "ink" | "night";
  * no overrides of their own. On light the condensed pill casts a shadow in
  * the theme's tint; on dark it is a rim and nothing else.
  */
-export function ClavisNav() {
+/** `demoHref`: where "Book a Demo" goes. "#book" glides to the plate on /clavis and /clavis/demo; a page without it
+    (a director's card) sends it to /clavis/demo. */
+export function ClavisNav({ demoHref = CLAVIS_DEMO_HREF }: { demoHref?: string } = {}) {
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [tone, setTone] = useState<Tone>("night");
@@ -66,7 +68,7 @@ export function ClavisNav() {
         });
       seams = Array.from(document.querySelectorAll<HTMLElement>("[data-hz]")).map((el) => ({
         b: el.getBoundingClientRect().top + y,
-        d: el.querySelector<HTMLElement>(".hz-slide")?.offsetHeight ?? 0,
+        d: el.querySelector<HTMLElement>(".hz-reach")?.offsetHeight ?? 0,
         top: el.dataset.hz !== "bottom",
         tone: el.dataset.hzDark === "ink" ? "ink" : "night",
       }));
@@ -92,7 +94,8 @@ export function ClavisNav() {
       }
       const probe = y + PROBE_Y;
       for (const h of seams) {
-        const k = moving ? Math.min(1, Math.max(0, 1 - (h.b - y) / vh)) : h.top ? 0 : 1;
+        // Still, the dark rests past the boundary (clavis.css HORIZON): reaching nothing.
+        const k = moving ? Math.min(1, Math.max(0, 1 - (h.b - y) / vh)) : h.top ? 1 : 0;
         const depth = h.top ? h.d * (1 - k) : h.d * k;
         if (h.top ? probe >= h.b && probe < h.b + depth : probe >= h.b - depth && probe < h.b) next = h.tone;
       }
@@ -180,7 +183,7 @@ export function ClavisNav() {
             </span>
             <NixeMark style={{ height: 10, width: "auto" }} />
           </Link>
-          <ClavisWaitlistButton size="sm" href={CLAVIS_DEMO_HREF} />
+          <ClavisWaitlistButton size="sm" href={demoHref} />
         </div>
       </div>
     </nav>

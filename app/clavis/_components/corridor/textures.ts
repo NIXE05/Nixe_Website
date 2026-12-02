@@ -5,9 +5,9 @@ import * as THREE from "three";
  * wainscot, the carpet runner, the walls, backlit room plaques, the city in
  * the windows at night and at dawn, the hotel's key card, the light the
  * fittings throw; the lobby's terrazzo, onyx, sign, rug and painting; the
- * specimen passport, the drawn chat and the wordmark.
+ * specimen passport and the wordmark.
  *
- * All of it is illustrative: the hotel ("Grand Marina"), its rooms and their
+ * All of it is illustrative: the hotel ("Clavis Hotel"), its rooms and their
  * states are invented. Room states use Clavis's own palette (the app's
  * docs/design-principles.md): emerald ready, blue occupied, amber to clean,
  * rose out of order.
@@ -258,7 +258,7 @@ export function keyCard(font: string): THREE.CanvasTexture {
   g.fillStyle = "#ece7dd";
   g.font = `700 30px ${font}`;
   (g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = "6px";
-  g.fillText("GRAND MARINA", 34, 66);
+  g.fillText("CLAVIS HOTEL", 34, 66);
   (g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = "0px";
   g.font = `500 18px "JetBrains Mono", ui-monospace, monospace`;
   g.fillStyle = "rgba(236,231,221,0.6)";
@@ -374,162 +374,74 @@ export function dust(): THREE.CanvasTexture {
 }
 
 /**
- * A guest's WhatsApp with the front desk, seen on the guest's phone: their
- * messages green on the right, the hotel's white on the left (drawn: WhatsApp
- * messaging is "next"). The hotel says only what the app's concierge says
- * (packages/shared/src/whatsapp-bot.ts in the Clavis repo: buttons and
- * keywords, no AI): "hi" gets three buttons, "towels" gets the hotel's own
- * list, the pick goes to housekeeping, and a thank-you gets no reply.
+ * The Clavis wordmark as the finale's light forms it: the amber dot and the word in the site's own type (Jakarta 800,
+ * as the hero sets it), flat, centred on the canvas. The owner on 2026-11-19: not the gold gradient word, and not the
+ * app's logo file either, "the one used before".
  */
-export function chatScreen(): THREE.CanvasTexture {
-  const [c, g] = canvas(720, 1480);
-  const sans = `-apple-system, "Segoe UI", Roboto, sans-serif`;
-  const mono = `"JetBrains Mono", monospace`;
-  g.fillStyle = "#e9e2d8";
-  g.fillRect(0, 0, 720, 1480);
-  g.fillStyle = "#075e54";
-  g.fillRect(0, 0, 720, 190);
-  g.fillStyle = "#ffffff";
-  g.beginPath();
-  g.arc(84, 120, 38, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = "#f59e0b";
-  g.beginPath();
-  g.arc(84, 120, 12, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = "#ffffff";
-  g.font = `600 34px ${sans}`;
-  g.fillText("Grand Marina · Front desk", 140, 116);
-  g.font = `400 24px ${sans}`;
-  g.fillStyle = "rgba(255,255,255,0.75)";
-  g.fillText("online", 140, 150);
-
-  /** A message, as wide as its words. The time sits beside the last line; `foot` is a list's button. */
-  const bubble = (text: string[], guest: boolean, y: number, time: string, foot?: string) => {
-    const stamp = time + (guest ? " ✓✓" : "");
-    g.font = `400 20px ${sans}`;
-    const sw = g.measureText(stamp).width;
-    g.font = `400 30px ${sans}`;
-    const lw = text.map((t) => g.measureText(t).width);
-    const w = Math.max(...lw, lw[lw.length - 1] + sw + 14) + 48;
-    const body = 40 + text.length * 40;
-    const h = body + (foot ? 64 : 0);
-    const x = guest ? 720 - w - 30 : 30;
-    g.fillStyle = guest ? "#dcf8c6" : "#ffffff";
-    g.beginPath();
-    g.roundRect(x, y, w, h, 18);
-    g.fill();
-    g.fillStyle = "#0f172a";
-    text.forEach((t, i) => g.fillText(t, x + 24, y + 50 + i * 40));
-    g.fillStyle = "rgba(15,23,42,0.45)";
-    g.font = `400 20px ${sans}`;
-    g.fillText(stamp, x + w - 24 - sw, y + body - 14);
-    if (foot) {
-      g.fillStyle = "rgba(15,23,42,0.1)";
-      g.fillRect(x, y + body, w, 2);
-      g.font = `600 26px ${sans}`;
-      const fw = g.measureText(foot).width;
-      const fx = x + (w - fw + 34) / 2;
-      g.fillStyle = "#075e54";
-      for (let i = 0; i < 3; i++) g.fillRect(fx - 34, y + body + 22 + i * 8, 20, 3);
-      g.fillText(foot, fx, y + body + 42);
-    }
-    return y + h + 22;
-  };
-  /** Reply buttons, just under the hotel's message they belong to. */
-  const buttons = (labels: string[], y: number) => {
-    g.font = `600 26px ${sans}`;
-    let x = 30;
-    for (const l of labels) {
-      const w = g.measureText(l).width + 48;
-      g.fillStyle = "#ffffff";
-      g.beginPath();
-      g.roundRect(x, y - 16, w, 58, 16);
-      g.fill();
-      g.fillStyle = "#075e54";
-      g.fillText(l, x + 24, y + 22);
-      x += w + 10;
-    }
-    return y + 64;
-  };
-  /** A note on the chat, not a message: what the hotel did, or what this drawing is. */
-  const chip = (text: string, y: number, drawn: boolean) => {
-    g.font = `600 20px ${mono}`;
-    const w = g.measureText(text).width + 60;
-    const x = 360 - w / 2;
-    g.fillStyle = drawn ? "rgba(255,255,255,0.72)" : "#fff7e6";
-    g.beginPath();
-    g.roundRect(x, y, w, 46, 23);
-    g.fill();
-    g.beginPath();
-    g.arc(x + 24, y + 23, 6, 0, Math.PI * 2);
-    if (drawn) {
-      // The page's mark for a drawn thing (parts.tsx Caption): a dashed ring.
-      g.strokeStyle = "#92400e";
-      g.lineWidth = 2;
-      g.setLineDash([3, 3]);
-      g.stroke();
-      g.setLineDash([]);
-    } else {
-      g.fillStyle = "#f59e0b";
-      g.fill();
-    }
-    g.fillStyle = drawn ? "rgba(15,23,42,0.6)" : "#92400e";
-    g.fillText(text, x + 40, y + 31);
-    return y + 70;
-  };
-  let y = chip("NEXT · ILLUSTRATIVE", 214, true);
-  y = bubble(["Hi"], true, y, "00:55");
-  y = bubble(["Hi there — room 307.", "What can we do for you?"], false, y, "00:55");
-  y = buttons(["Order food", "Housekeeping", "Help"], y);
-  y = bubble(["Could we get two extra", "towels, please?"], true, y, "00:57");
-  y = bubble(["What do you need in room 307?"], false, y, "00:57", "Choose");
-  y = bubble(["Extra towels"], true, y, "00:57");
-  y = bubble(["We've asked housekeeping for", "extra towels in room 307."], false, y, "00:57");
-  y = chip("HOUSEKEEPING · ON THE BOARD", y, false);
-  // Every word a thanks or filler, or the concierge would pass it to the desk.
-  bubble(["Thank you so much!"], true, y, "01:04");
-
-  // The message bar.
-  g.fillStyle = "#f0ebe3";
-  g.fillRect(0, 1366, 720, 114);
-  g.fillStyle = "#ffffff";
-  g.beginPath();
-  g.roundRect(24, 1386, 580, 74, 37);
-  g.fill();
-  g.fillStyle = "rgba(15,23,42,0.4)";
-  g.font = `400 28px ${sans}`;
-  g.fillText("Message", 60, 1433);
-  g.fillStyle = "#075e54";
-  g.beginPath();
-  g.arc(658, 1423, 37, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = "#ffffff";
-  g.beginPath();
-  g.roundRect(650, 1401, 16, 28, 8);
-  g.fill();
-  g.strokeStyle = "#ffffff";
-  g.lineWidth = 3;
-  g.beginPath();
-  g.arc(658, 1421, 14, 0.15 * Math.PI, 0.85 * Math.PI);
-  g.moveTo(658, 1435);
-  g.lineTo(658, 1445);
-  g.stroke();
-  return tex(c);
-}
-
-/** The Clavis wordmark, as the finale's light forms it: the amber dot and the word. */
 export function wordmark(font: string): THREE.CanvasTexture {
   const [c, g] = canvas(2048, 560);
-  g.fillStyle = "#f59e0b";
-  g.beginPath();
-  g.arc(250, 300, 78, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = "#f5f1e8";
   g.font = `800 400px ${font}`;
   g.textBaseline = "alphabetic";
   (g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = "-8px";
-  g.fillText("Clavis", 400, 440);
+  // The dot and the word together centred, the gap the word had always had after the dot.
+  const R = 78;
+  const GAP = 72;
+  const left = (2048 - (2 * R + GAP + g.measureText("Clavis").width)) / 2;
+  g.fillStyle = "#f59e0b";
+  g.beginPath();
+  g.arc(left + R, 300, R, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = "#f5f1e8";
+  g.fillText("Clavis", left + 2 * R + GAP, 440);
+  return tex(c);
+}
+
+/** The feature wall's light, three quarters even and one brighter band: moved along the wall, a slow sweep behind the fins. */
+export function wallSweep(): THREE.CanvasTexture {
+  const [c, g] = canvas(1024, 4);
+  const gr = g.createLinearGradient(0, 0, 1024, 0);
+  gr.addColorStop(0, "rgb(191,191,191)");
+  gr.addColorStop(0.4, "rgb(191,191,191)");
+  gr.addColorStop(0.5, "rgb(255,255,255)");
+  gr.addColorStop(0.6, "rgb(191,191,191)");
+  gr.addColorStop(1, "rgb(191,191,191)");
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 1024, 4);
+  const t = tex(c);
+  t.wrapS = THREE.RepeatWrapping;
+  return t;
+}
+
+/** The dashboard's clock as it reads in the morning, on the card's own cream, to lie over the capture's 02:56. */
+export function morningClock(font: string): THREE.CanvasTexture {
+  const [c, g] = canvas(512, 160);
+  g.fillStyle = "rgb(252,251,247)";
+  g.fillRect(0, 0, 512, 160);
+  g.fillStyle = "#16181d";
+  g.font = `800 132px ${font}`;
+  g.textBaseline = "alphabetic";
+  (g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = "-3px";
+  g.fillText("06:30", 6, 136);
+  return tex(c);
+}
+
+/** A pointer, as the owner's own on the dashboard. */
+export function pointer(): THREE.CanvasTexture {
+  const [c, g] = canvas(64, 64);
+  g.beginPath();
+  g.moveTo(8, 4);
+  g.lineTo(8, 50);
+  g.lineTo(20, 39);
+  g.lineTo(28, 58);
+  g.lineTo(36, 54);
+  g.lineTo(28, 36);
+  g.lineTo(44, 36);
+  g.closePath();
+  g.fillStyle = "#16181d";
+  g.strokeStyle = "#ffffff";
+  g.lineWidth = 4;
+  g.stroke();
+  g.fill();
   return tex(c);
 }
 
@@ -658,7 +570,11 @@ export function terrazzo(): THREE.CanvasTexture {
   return t;
 }
 
-/** The hotel's name in brass, lit from behind. */
+/**
+ * The hotel's name in brass, lit from behind. The two words stand either side of the middle pendant (at about
+ * x 904 of this texture), so no lamp hangs in front of a letter: centred, the lamp covered "IS" and the sign
+ * read "CLAV HOTEL" (it covered the D of the old name too).
+ */
 export function sign(font: string): THREE.CanvasTexture {
   const [c, g] = canvas(2048, 256);
   const gr = g.createLinearGradient(0, 40, 0, 216);
@@ -666,11 +582,15 @@ export function sign(font: string): THREE.CanvasTexture {
   gr.addColorStop(0.5, "#f2c779");
   gr.addColorStop(1, "#c9923e");
   g.fillStyle = gr;
-  g.font = `600 150px ${font}`;
-  g.textAlign = "center";
+  g.font = `600 144px ${font}`;
   g.textBaseline = "middle";
-  (g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = "38px";
-  g.fillText("GRAND MARINA", 1024, 132);
+  (g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = "30px";
+  const lamp = 904;
+  const half = 125;
+  g.textAlign = "right";
+  g.fillText("CLAVIS", lamp - half + 30, 132); // the last letter's spacing hangs past the anchor
+  g.textAlign = "left";
+  g.fillText("HOTEL", lamp + half, 132);
   return tex(c);
 }
 

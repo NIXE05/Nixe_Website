@@ -1,11 +1,12 @@
 /**
- * The reading copy on /clavis (the corridor carries its own captions in
- * corridor/story.ts, and the demos theirs in Try.tsx). Clavis is pre-launch,
- * so the status lines ("Pre-launch", "before launch") are deliberate.
+ * The reading copy on /clavis (Clavis Hotel carries its own captions in
+ * marina/, and the demos theirs in Try.tsx and AskClavis.tsx). Clavis is
+ * pre-launch, so the status lines ("Pre-launch", "before launch") are
+ * deliberate.
  *
  * Clavis competes with the modern PMS a hotel already runs (the owner's
  * call, 2026-10-19: hotels run modern software and key cards; nobody writes
- * in a book). So the corridor shows Clavis running a modern hotel, and "Why
+ * in a book). So the page shows Clavis running a modern hotel, and "Why
  * switch" makes the case against the usual modern setup: a PMS with other
  * tools glued round it, and people moving data in between. Three rules hold
  * everywhere:
@@ -14,21 +15,38 @@
  *     clavis), plus the two promises the owner stands behind: hosted for the
  *     hotel, and live in days with the team trained. Never claim data
  *     migration or a lower price.
- *   - What isn't built is labelled: WhatsApp guest messaging is "next", AI is
- *     "next", and the WhatsApp and room-QR demos are drawn and say so.
+ *   - What isn't built is labelled; a QR code in the room is "next". The
+ *     WhatsApp concierge is on production but, the owner's call on 2026-11-19,
+ *     not on /clavis for now: requests and room service go through the desk.
+ *     The room-QR demo is drawn and says so. Clavis Assistant (Ask Clavis, Show me,
+ *     Do it for me) is on develop, not production: the owner's call
+ *     (2026-11-13) is that it "comes with the pilot", and the page says so
+ *     wherever it appears. No AI writes an owner brief.
+ *   - Nothing reaches another screen "instantly" or "in real time": the front
+ *     desk sees housekeeping's change when its board loads, and the kitchen
+ *     screen looks for orders every 5 s, the KDS every 10 ("in seconds").
+ *
+ * The four screens below are real captures of Clavis Test Hotel (develop,
+ * 2026-11-13), with every person's name swapped for a fictional one and, at
+ * the owner's call, the "night never closed" banner and the overdue-filings
+ * chip hidden in the page before the shot.
  */
 
 /* ─── 01 · What it runs ───
-   The owner's own pitch for each desk (2026-10-25), checked against the app
-   on the same day. Two lines were reworded to stay true: Clavis has no lock
-   integration, so the key card is the hotel's own and Clavis only "already has
-   the room as occupied"; and guests ordering for themselves (a QR code in the
-   room, or WhatsApp) is not shipped, so it sits in `next`. Nothing pushes an
-   order to the kitchen screen: it checks every few seconds and chimes, so the
-   copy never says "instantly". */
+   The owner's storyline (2026-11-15), the same voice as the night's captions
+   above it, checked against the app's production branch the same day. Kept
+   true where the brief ran ahead of the app: the key card is the hotel's own
+   (Clavis has no lock integration), so the room "already shows as occupied";
+   housekeeping's update is on "the same shared board", not "in real time";
+   the kitchen has an order "in seconds", not "instantly"; and the QR code in
+   the room sits in `next`. (Since 2026-11-19 room service is ordered at the desk: no WhatsApp on /clavis for now.)
+   Clavis Assistant leads (the owner's call, 2026-11-15: "that AI feature
+   should be the first one"), labelled "comes with the pilot" as everywhere;
+   its row took the place of the Ask Clavis plate, and its ticks are that
+   plate's promises. */
 
 export const MODULES_KICKER =
-  "Front desk, housekeeping, room service and accounts work on one record. Nothing is typed twice, and nothing waits for a phone call.";
+  "Clavis Assistant in the search bar, and front desk, housekeeping, room service and accounts on one record. Nothing is typed twice, and nothing waits for a phone call. Each screen below is the app's own: press what glows.";
 
 export type Module = {
   key: string;
@@ -36,6 +54,8 @@ export type Module = {
   title: string;
   body: string;
   points: readonly string[];
+  /** Built, not in production yet: "comes with the pilot". */
+  pilot?: boolean;
   /** Not shipped yet: shown, and labelled "next". */
   next?: string;
   shot: { src: string; alt: string };
@@ -43,10 +63,22 @@ export type Module = {
 
 export const MODULES: readonly Module[] = [
   {
+    key: "assistant",
+    area: "Clavis Assistant",
+    pilot: true,
+    title: "Ask it. It shows you, or does it.",
+    body: "The search bar on every page is its front door. Ask in plain words, and Clavis answers from your hotel's own records, lights each button for you to press, or fills the form in on your screen.",
+    points: ["Acts only as you, at your hotel", "Money, check-in and check-out: it shows you, you press", "Nothing is saved until you say yes"],
+    shot: {
+      src: "/apps/clavis/screens/dashboard.png",
+      alt: "The Clavis front-desk dashboard, with Clavis Assistant in its search bar: Search, or ask Clavis.",
+    },
+  },
+  {
     key: "front-desk",
     area: "Front desk & PMS",
     title: "Scan the passport, hand over the key. Clavis does the typing.",
-    body: "One scan of the guest's ID fills the check-in form and the passport details on Form C. Hand over the key card, and Clavis already has the room as occupied, for housekeeping and for the bill.",
+    body: "One scan of the guest's ID fills in the check-in form and the passport details Form C needs. Hand over the key card, and the room already shows as occupied, for housekeeping and for the bill.",
     points: ["ID scan into check-in and Form C", "Walk-ins, several rooms at once", "Returning guests found as you type"],
     shot: {
       src: "/apps/clavis/screens/dashboard.png",
@@ -56,8 +88,8 @@ export const MODULES: readonly Module[] = [
   {
     key: "housekeeping",
     area: "Housekeeping",
-    title: "Every room, one board, zero phone calls.",
-    body: "Housekeeping marks rooms ready from their phones, on the same record the front desk reads. No relaying updates, no walking to the desk.",
+    title: "Every room accounted for. Every update on one board.",
+    body: "Housekeeping staff update room statuses from their phones. Once a room is cleaned and ready, the front desk sees it on the same shared board. No phone calls, no follow-ups, no trips to the front desk.",
     points: ["An app for the floor staff", "Cleaning and inspection checklists", "Rooms for today's arrivals first"],
     shot: {
       src: "/apps/clavis/screens/housekeeping.png",
@@ -67,24 +99,24 @@ export const MODULES: readonly Module[] = [
   {
     key: "fnb",
     area: "Room service & F&B",
-    title: "The kitchen gets the order. The folio gets the charge.",
-    body: "Room service lands on the kitchen screen with the room number on it, and the kitchen hears it arrive. Charge it to the room and it goes on the guest's folio, with the GST already split.",
-    points: ["Kitchen screen with room numbers", "Charges to the room, GST split", "Restaurant, mini-bar and banquets too"],
-    next: "Scan, tap, done: guests order from a QR code in the room, or on WhatsApp, without calling or waiting for someone to pick up.",
+    title: "One call, and the kitchen has the order in seconds.",
+    body: "A guest calls down and the desk puts the order in from the Rooms panel. It reaches the kitchen screen with the room number attached, the kitchen hears it arrive, and the charge goes on the guest's folio by itself, with the GST already split.",
+    points: ["Room service ordered at the desk", "Kitchen screen with room numbers", "Restaurant, mini-bar and banquets too"],
+    next: "Scan, tap, done: a QR code in the room opens the same menu.",
     shot: {
       src: "/apps/clavis/screens/fnb-orders.png",
-      alt: "Clavis's F&B orders: a room-service order from Room 1002, its items, its total and its status.",
+      alt: "Clavis's kitchen screen: room-service and restaurant orders on the line, each with its room or table, its items and a Fire button.",
     },
   },
   {
     key: "accounts",
     area: "Accounts",
-    title: "From the first charge to the Tally export, the books keep themselves.",
-    body: "Room, F&B and laundry charges post to the folio as they happen. GST invoices, payments and the day's collections are tracked, and reports, GSTR-1 and the Tally export are ready when you need them. Nothing re-keyed, nothing waiting for month end.",
+    title: "From the first charge to the final ledger, your hotel's books keep themselves.",
+    body: "Every room, F&B and laundry charge flows into one set of accounts as it happens. GST invoices, payments and the day's collections are tracked automatically, and reports, GSTR-1 and the Tally export are ready whenever you need them. Nothing is re-entered, and nothing waits for month end.",
     points: ["GSTR-1 ready for the GST portal", "Tally export and daily sales report", "Night audit runs itself at 2 am"],
     shot: {
-      src: "/apps/clavis/screens/compliance.png",
-      alt: "Clavis's compliance screen: GSTR-1, GSTR-3B and the hotel's other statutory filings, each with how often it is due, its next due date and its status.",
+      src: "/apps/clavis/screens/accounts.png",
+      alt: "Clavis's Accountant: the month's books (profit and loss, sales register, bank collections, outstanding receivables), outlet sales and stock reports, with tabs for ledgers, the day book, the Tally feed and statutory returns.",
     },
   },
 ];
@@ -146,14 +178,24 @@ export const MISTAKES = [
     after: "Every request becomes a ticket, routed to the right team",
   },
   {
-    before: "The PMS at the desk, a WhatsApp group for housekeeping, a spreadsheet in accounts",
+    before: "The PMS at the desk, a group chat for housekeeping, a spreadsheet in accounts",
     after: "One record that every team reads and writes",
   },
 ] as const;
 
-/* ─── 05 · The pilot ─── */
+/* ─── 06 · The pilot ─── */
 
 export const EARLY_ACCESS_BODY =
   "We're onboarding a handful of hotels before launch. We host Clavis, set it up and train your team, so you're live in days. No setup fee, no lock-in.";
 
+/** The owner's call (2026-11-13): Clavis Assistant is on develop, not production, and comes with the pilot. */
+export const EARLY_ACCESS_ASSISTANT =
+  "Clavis Assistant comes with the pilot: ask it in the search bar, and it shows you the way or does the job on your screen.";
+
 export const CONTACT_EMAIL = "nixe.cxt@gmail.com";
+
+/* ─── The close ─── */
+
+/** AHG's logo for the sign-off (SignOff.tsx): redrawn as a vector from the owner's picture (2026-11-19), the shell in
+    AHG's turquoise (#00BFC5), the lettering white for the ink plate. Swap in AHG's own file when it comes. */
+export const AHG_LOGO = "/apps/clavis/brand/ahg-logo.png";

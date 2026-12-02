@@ -6,6 +6,7 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
+    "test": "node --test app/clavis/_components/marina/*.test.ts app/clavis/_components/marina/assistant/*.test.ts app/clavis/_components/marina/model/*.test.ts app/clavis/_components/corridor/*.test.ts app/clavis/_components/desks/*.test.ts app/clavis/_components/team/*.test.ts",
     "lint": "next lint"
   },
   "dependencies": {
@@ -14,6 +15,7 @@
     "framer-motion": "^11.18.2",
     "lenis": "^1.3.23",
     "next": "16.2.4",
+    "qrcode": "1.5.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "resend": "^6.27.0",
@@ -22,6 +24,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
+    "@types/qrcode": "1.5.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/three": "^0.181.0",

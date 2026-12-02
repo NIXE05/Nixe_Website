@@ -170,6 +170,9 @@ export function Hero() {
   const veilOpacity = useTransform(scrollYProgress, [UNDRAFT[0], UNDRAFT[1]], [1, 0]);
   const railOpacity = useTransform(scrollYProgress, [0.62, 0.8], [1, 0]);
   const gauge = useTransform(scrollYProgress, [0, 1], [0, 1]);
+  // The stage's foot settles into the floor's one colour as the pin ends, so 01's horizon continues from a uniform
+  // edge (the floor's ring otherwise passes the bottom corners lighter: app/styles/hero.css .hero-foot).
+  const footOpacity = useTransform(scrollYProgress, [0.82, 0.97], [0, 1]);
   const [copyGone, setCopyGone] = useState(false);
 
   /**
@@ -394,6 +397,7 @@ export function Hero() {
 
             {/* Keeps the copy legible over the scene; goes with it. */}
             <motion.div className="hero-veil" aria-hidden style={pinned ? { opacity: veilOpacity } : AT_REST} />
+            {pinned && <motion.div className="hero-foot" aria-hidden style={{ opacity: footOpacity }} />}
 
             {/* Labels the scene projects from 3D, and the lens it moves. */}
             <div ref={overlayRef} className="hero-overlay" data-xray-skip aria-hidden>
@@ -580,7 +584,7 @@ export function Hero() {
                       read as one run. */}
                   <div className="flex items-center gap-6 md:pr-[104px]">
                     <span className="mono-label hidden sm:inline" style={{ color: "var(--tone-fg-3)" }}>
-                      Security · AI · Apps · Websites
+                      Websites · Products · Cybersecurity
                     </span>
                   </div>
                 </div>

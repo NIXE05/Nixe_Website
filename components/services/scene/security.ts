@@ -3,7 +3,7 @@ import {
   drawXrayBox,
   easeInOut,
   easeOut,
-  figure,
+  
   fitBox,
   hash,
   lerp,
@@ -1069,5 +1069,4 @@ export function drawSecurity(f: Frame): void {
   if (f.xray) drawXrayBox(f, R_SHIELD * 0.9);
 
   /* ── Figure block ── */
-  figure(f, "FIG. 01", "SECURE BY DESIGN", seg(b, 0, 0.1) * (1 - lv));
 }

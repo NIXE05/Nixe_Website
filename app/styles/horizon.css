@@ -1,0 +1,121 @@
+/* Shared by NIXE and Clavis (moved out of clavis.css on 2026-11-19). NIXE's own light: a pale rim, its blue deepening
+   to violet, into the paper. */
+:root {
+  --hz-rim: #f4f7ff;
+  --hz-1: #dce4ff;
+  --hz-2: #a9baff;
+  --hz-3: #6e86ff;
+  --hz-4: #5468e8;
+  --hz-5: #6a5bd6;
+  --hz-6: rgba(150, 140, 230, 0.45);
+  --hz-glow: #6e86ff;
+  --hz-glow-2: #a9baff;
+}
+
+/* ═════════════════════════════════════════════════════════════
+   HORIZON (components/Horizon.tsx)
+   Where a dark plate meets a light one, the dark carries on into the
+   light plate as a planet's limb and the scroll lifts it away: a sunrise
+   at the night's end and at the close, a soft glow between.
+
+   Geometry, per instance (`.hz` is a zero-height box ON the boundary):
+     sensor  one viewport tall, its top on the boundary; its view
+             timeline's `entry` range is the boundary travelling from the
+             bottom of the screen to the top
+     win     the clip, 75vh of this plate from the boundary
+     orb     an ellipse 400vw × 150vh: the dark plate's ground to 78%
+             (70% for the glow), then the light, then nothing. It always
+             covers the boundary from edge to edge while the boundary is on
+             screen (the rule below), and its crown moves 2–45vh off it.
+     reach   how far the dark reaches at most, for the nav (ClavisNav)
+   ═════════════════════════════════════════════════════════════ */
+.hz {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.hz-top { top: 0; }
+.hz-bottom { top: 100%; }
+.hz-sensor { position: absolute; left: 0; right: 0; top: 0; height: 100vh; view-timeline: --hz block; }
+.hz-reach { position: absolute; top: 0; width: 0; height: 45vh; visibility: hidden; }
+/* Rising into a plate's foot, the dark stops at 15vh, inside the plate's padding (HZ_PAD): further, it covered the
+   plate's last lines while they were read. */
+.hz-bottom .hz-reach { height: 15vh; }
+.hz-win { position: absolute; left: 0; right: 0; height: 75vh; overflow: clip; }
+.hz-top .hz-win { top: 0; }
+.hz-bottom .hz-win { bottom: 100%; }
+.hz-orb { position: absolute; left: 50%; width: 240vw; height: 150vh; margin-left: -120vw; }
+/* At rest (and where the scroll cannot move it) the dark is gone past the boundary and only its light shows. */
+/* Lifting out of a plate's top, the same rule as rising into a foot (below): the dark covers the boundary from edge
+   to edge until the boundary has left the screen, or its light reaches the boundary at the sides first and the plate
+   above ends on a straight line there (2026-11-19, the user's screenshot of the hero over 01). So it is 400vw wide,
+   its crown starts 45vh (sun) or 39vh (glow) into the plate, and it flattens as it lifts, to 2vh at the end. Checked:
+   at least 55vw either side of the middle at every point of the run. */
+.hz-top .hz-orb { top: -88.5vh; width: 400vw; margin-left: -200vw; }
+.hz-top .hz-sun { transform: translateY(-43vh) scaleX(1.45); }
+.hz-top .hz-glow { transform: translateY(-37vh) scaleX(1.45); }
+/* Rising into a plate's foot, the dark must cover the boundary from edge to edge the whole way, or the plate below
+   starts under a straight line at the sides (2026-11-19, the user's "black bar"). So it is wider (400vw), comes in
+   flat (scaled 1.45 across) with its crown 2vh over the boundary, and rises to 14vh as it narrows to its own width.
+   Its middle stands 13.5vh under the boundary untranslated; the dark core's radius is 52.5vh for the glow (70% of
+   75vh) and 58.5vh for the sun (78%), so the sun sits 6vh lower to rise as far. Checked: at the boundary the dark
+   spans at least 55vw either side of the middle at every point of the run. */
+.hz-bottom .hz-orb { bottom: -88.5vh; width: 400vw; margin-left: -200vw; }
+.hz-bottom .hz-glow { transform: translateY(25vh) scaleX(1); }
+.hz-bottom .hz-sun { transform: translateY(31vh) scaleX(1); }
+/* Sunrise: the dark, a hairline of light on the limb, the light deepening as it falls, into the paper. The light is a
+   thin band, a third of its first height (the owner, 2026-11-20: "too much ... make it subtle"). Its colours
+   are the theme's (--hz-*): NIXE's blue light below, Clavis's amber in clavis.css. `--hz-dark` overrides the dark
+   where the plate it continues does not end on its plain ground (the NIXE hero's lit floor). */
+.hz-sun {
+  background: radial-gradient(
+    ellipse closest-side,
+    var(--hz-dark, var(--tone-bg)) 0 78%,
+    var(--hz-rim) 78.1%,
+    var(--hz-1) 78.35%,
+    var(--hz-2) 78.8%,
+    var(--hz-3) 79.3%,
+    var(--hz-4) 80.3%,
+    var(--hz-5) 81.3%,
+    var(--hz-6) 82.8%,
+    transparent 85.5%
+  );
+}
+/* Glow: the dark's edge softened into a faint light. */
+.hz-glow {
+  background: radial-gradient(
+    ellipse closest-side,
+    var(--hz-dark, var(--tone-bg)) 0 70%,
+    color-mix(in srgb, var(--hz-dark, var(--tone-bg)) 80%, var(--hz-glow)) 72.5%,
+    color-mix(in srgb, var(--hz-glow) 30%, transparent) 75.5%,
+    color-mix(in srgb, var(--hz-glow-2) 12%, transparent) 78%,
+    transparent 80%
+  );
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* Longhands, not `animation: linear both`: with no name in it, the minifier rewrote that shorthand to
+       `animation: none`, so each horizon eased and, outside its range, sat at its end and then jumped to its start
+       on screen (2026-11-20, the owner's "two stage jitter"). */
+    .hz-orb {
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: --hz;
+      animation-range: entry 0% entry 100%;
+    }
+    .hz-top .hz-sun { animation-name: hz-lift-sun; }
+    .hz-top .hz-glow { animation-name: hz-lift-glow; }
+    .hz-bottom .hz-glow { animation-name: hz-rise-glow; }
+    .hz-bottom .hz-sun { animation-name: hz-rise-sun; }
+  }
+}
+@keyframes hz-lift-sun { from { transform: translateY(0) scaleX(1); } to { transform: translateY(-43vh) scaleX(1.45); } }
+@keyframes hz-lift-glow { from { transform: translateY(0) scaleX(1); } to { transform: translateY(-37vh) scaleX(1.45); } }
+@keyframes hz-rise-glow { from { transform: translateY(37vh) scaleX(1.45); } to { transform: translateY(25vh) scaleX(1); } }
+@keyframes hz-rise-sun { from { transform: translateY(43vh) scaleX(1.45); } to { transform: translateY(31vh) scaleX(1); } }
+
+/* X-ray: each plate is its own sheet; the horizon is not part of it. */
+html.xray .hz { display: none; }

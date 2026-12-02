@@ -86,11 +86,11 @@ export function Contact() {
   };
 
   return (
-    <Plate id="contact" tone="ink" index="05" frame className="overflow-hidden ground-grid contact-plate">
+    <Plate id="contact" tone="ink" index="04" frame className="overflow-hidden ground-grid contact-plate">
 
       <PlateInner className="relative z-10">
         <SectionHead
-          index="05"
+          index="04"
           label="Contact"
           headline={["Let's build", "something worth", "shipping."]}
           kicker="Tell us what you're building and what's in the way. We reply to everything."

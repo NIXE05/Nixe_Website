@@ -2,16 +2,17 @@
 
 import { motion, useInView } from "framer-motion";
 import Image from "next/image";
-import Link from "next/link";
-import { useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { ClavisWaitlistButton } from "@/components/ClavisWaitlistButton";
 import { CLAVIS_DEMO_HREF } from "@/lib/booking";
 import { Plate, PlateInner, SectionHead } from "@/components/Plate";
 
 import { ClavisWordmark } from "./brand";
-import { Horizon, HZ_PAD } from "./Horizon";
-import { CONTACT_EMAIL, EARLY_ACCESS_BODY, MISTAKES, MISTAKES_KICKER, MODULES, MODULES_KICKER, VERSUS, VERSUS_KICKER, type Module } from "./content";
+import { DeskScreen } from "./desks/DeskScreen";
+import { SCENES } from "./desks/scenes";
+import { Horizon, HZ_PAD } from "@/components/Horizon";
+import { CONTACT_EMAIL, EARLY_ACCESS_ASSISTANT, EARLY_ACCESS_BODY, MISTAKES, MISTAKES_KICKER, MODULES, MODULES_KICKER, VERSUS, VERSUS_KICKER, type Module } from "./content";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const JAKARTA = "var(--font-jakarta), system-ui, sans-serif";
@@ -49,21 +50,56 @@ function Rise({
    The sell, straight after the night has shown it: one row per desk, in the
    owner's words, with the app's own screen beside it, then the ask. Rows
    alternate sides on wide screens and stack on phones. What isn't shipped is
-   shown in a "next" note, never in the claim (content.ts). */
+   shown in a "next" note, never in the claim (content.ts).
+   Clavis Assistant leads, on the dashboard's own search bar (desks/
+   assistant.tsx): it "comes with the pilot", and its row says so.
+   Each screen is the visitor's to work (desks/DeskScreen.tsx): it rises flat
+   as it scrolls in, what to press glows, and each press does that step;
+   pointing at a tick moves its camera to that part of the screen (a tap does,
+   on a phone). */
 
 function ModuleRow({ m, i }: { m: Module; i: number }) {
+  const scene = SCENES[m.key];
+  const [focus, setFocus] = useState<number | null>(null);
+  const leave = useRef(0);
+  const touch = useRef(false);
+  // A short grace on leaving, so running the pointer down the list doesn't send the camera home between ticks.
+  const aim = (n: number | null) => {
+    window.clearTimeout(leave.current);
+    if (n === null) leave.current = window.setTimeout(() => setFocus(null), 160);
+    else setFocus(n);
+  };
+  useEffect(() => () => window.clearTimeout(leave.current), []);
   return (
     <li className={`md-row ${i % 2 ? "is-flip" : ""}`}>
       <Rise className="md-copy">
         <span className="md-area mono-label">
           {String(i + 1).padStart(2, "0")} · {m.area}
+          {m.pilot && " · comes with the pilot"}
         </span>
         <h3 className="md-title">{m.title}</h3>
         <p className="md-body">{m.body}</p>
         <ul className="md-points m-0 list-none p-0">
-          {m.points.map((pt) => (
-            <li key={pt}>{pt}</li>
-          ))}
+          {m.points.map((pt, n) => {
+            const live = !!scene?.ticks[n];
+            return (
+              <li
+                key={pt}
+                data-live={live || undefined}
+                data-active={focus === n || undefined}
+                data-cursor={live ? "See it" : undefined}
+                onPointerDown={(e) => {
+                  touch.current = e.pointerType !== "mouse";
+                }}
+                // Only a pointer that moves: scrolling the page under a resting one sends hover events too.
+                onPointerMove={live ? (e) => e.pointerType === "mouse" && (e.movementX || e.movementY) && focus !== n && aim(n) : undefined}
+                onPointerLeave={live ? (e) => e.pointerType === "mouse" && aim(null) : undefined}
+                onClick={live ? () => touch.current && setFocus((f) => (f === n ? null : n)) : undefined}
+              >
+                {pt}
+              </li>
+            );
+          })}
         </ul>
         {m.next && (
           <p className="md-next">
@@ -72,9 +108,13 @@ function ModuleRow({ m, i }: { m: Module; i: number }) {
           </p>
         )}
       </Rise>
-      <Rise className="md-shot" delay={0.08}>
-        <Image src={m.shot.src} alt={m.shot.alt} width={2400} height={1500} sizes="(min-width: 1024px) 760px, 94vw" className="block h-auto w-full" />
-      </Rise>
+      {scene ? (
+        <DeskScreen scene={scene} src={m.shot.src} alt={m.shot.alt} focus={focus} />
+      ) : (
+        <Rise className="md-shot" delay={0.08}>
+          <Image src={m.shot.src} alt={m.shot.alt} width={2400} height={1500} sizes="(min-width: 1024px) 760px, 94vw" className="block h-auto w-full" />
+        </Rise>
+      )}
     </li>
   );
 }
@@ -83,9 +123,9 @@ export function ClavisModules() {
   return (
     <Plate id="modules" tone="paper" index="01" style={{ paddingTop: HZ_PAD }}>
       {/* Dawn after the hotel's night. */}
-      <Horizon edge="top" light="dawn" />
+      <Horizon edge="top" kind="sun" />
       <PlateInner>
-        <SectionHead index="01" label="What it runs" headline={["Four desks.", "One record."]} kicker={MODULES_KICKER} className="mb-14 md:mb-20" />
+        <SectionHead index="01" label="What it runs" headline={["One assistant.", "Four desks. One record."]} kicker={MODULES_KICKER} className="mb-14 md:mb-20" />
         <ol className="m-0 list-none p-0">
           {MODULES.map((m, i) => (
             <ModuleRow key={m.key} m={m} i={i} />
@@ -106,7 +146,7 @@ export function ClavisModules() {
 }
 
 /* ─── 03 · Why switch (paper) ─────────────────────────────────────────────
-   The rational case, after the corridor has shown it: the usual modern
+   The rational case, after the walkthrough has shown it: the usual modern
    setup (a PMS with tools round it) against Clavis, row by row. No competitor is named (the owner's call), and
    every line in the Clavis column is something the app does today or a
    promise the owner stands behind (content.ts). The Clavis column is one
@@ -205,7 +245,7 @@ export function ClavisFewerMistakes() {
   return (
     <Plate id="fewer-mistakes" tone="bone" index="04" style={{ paddingBottom: HZ_PAD }}>
       {/* The early-access plate below is ink. */}
-      <Horizon edge="bottom" dark="ink" dots={0.7} />
+      <Horizon edge="bottom" dark="ink" />
       <PlateInner>
         <SectionHead
           index="04"
@@ -245,6 +285,9 @@ export function ClavisEarlyAccess() {
             <p className="max-w-[52ch] leading-relaxed" style={{ fontSize: "1.1rem", color: "var(--tone-fg-2)" }}>
               {EARLY_ACCESS_BODY}
             </p>
+            <p className="mt-4 max-w-[52ch] leading-relaxed" style={{ fontSize: "1.1rem", color: "var(--tone-fg-2)" }}>
+              {EARLY_ACCESS_ASSISTANT}
+            </p>
           </Rise>
           <Rise delay={0.1} className="flex flex-col gap-4 lg:items-end">
             <div className="flex flex-wrap items-center gap-3">
@@ -258,41 +301,5 @@ export function ClavisEarlyAccess() {
         </div>
       </PlateInner>
     </Plate>
-  );
-}
-
-/* ─── Product row: a slim ink band above the site footer ─────────────── */
-
-export function ClavisProductRow() {
-  return (
-    <div data-tone="ink" className="plate plate-ink relative">
-      <PlateInner>
-        <div
-          className="flex flex-col items-center justify-between gap-6 py-10 md:flex-row"
-          style={{ borderTop: "1px solid var(--tone-line)" }}
-        >
-          <ClavisWordmark size={1.15} />
-          <span className="mono-label text-center" style={{ color: "var(--tone-fg-3)" }}>
-            A NIXE product · Hotel operating system
-          </span>
-          <div className="flex items-center gap-6">
-            <Link
-              href="/clavis/privacy"
-              className="mono-label no-underline transition-opacity duration-200 hover:opacity-60"
-              style={{ color: "var(--tone-fg-3)" }}
-            >
-              Privacy
-            </Link>
-            <Link
-              href="/"
-              className="mono-label no-underline transition-opacity duration-200 hover:opacity-60"
-              style={{ color: "var(--tone-fg-3)" }}
-            >
-              ← Back to NIXE
-            </Link>
-          </div>
-        </div>
-      </PlateInner>
-    </div>
   );
 }

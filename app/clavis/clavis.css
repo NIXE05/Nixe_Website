@@ -107,215 +107,47 @@ html:not(.xray) [data-theme="clavis"] :is(.plate, nav) :focus-visible {
 [data-theme="clavis"] .md-cta-link { color: var(--tone-fg-2); text-decoration: none; transition: color 0.2s; }
 [data-theme="clavis"] .md-cta-link:hover { color: var(--tone-fg); }
 
-/* ═════════════════════════════════════════════════════════════
-   HORIZON (app/clavis/_components/Horizon.tsx)
-   Where a dark plate meets a light one, the dark carries on into
-   the light plate's padding and the scroll moves its edge, so the
-   plates never meet on screen. The edge is a horizon: a lit line
-   with graduations on its dark side and, where the night ends above
-   01, the dawn behind it, coming up in the east.
-
-   Geometry, per instance (`.hz` is a zero-height box ON the
-   boundary: the plate's top, or its foot):
-     sensor  one viewport tall, its top on the boundary; its view
-             timeline's `entry` range is the boundary travelling
-             from the bottom of the screen to the top
-     win     the fixed clip: the band's reach plus the sun's, all
-             on this plate's side of the boundary
-     slide   the dark band, translated; ground counter-translated
-             inside it so the dark stays registered to the plate;
-             haze rides the edge on the dark side
-     edge    the line, its ticks and the paper-side sun, moving
-             with the slide but clipped only by the win
-   ═════════════════════════════════════════════════════════════ */
-[data-theme="clavis"] .hz {
-  --hz-d: clamp(60px, 11vh, 140px);
-  --hz-r: clamp(150px, 30vh, 330px);
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 0;
-  z-index: -1;
-  pointer-events: none;
+/* Progress through the night (CorridorStage): a column of dots at the right, the one under way pulsing while its
+   scene plays; and, once a scene has landed and the visitor rests on it, "Scroll for next" where the opening hint was. */
+[data-theme="clavis"] .cr-dots { position: absolute; z-index: 3; right: var(--cr-gutter); top: 50%; translate: 0 -50%; display: flex; flex-direction: column; gap: 11px; pointer-events: none; }
+[data-theme="clavis"] .cr-dots i { display: block; width: 6px; height: 6px; border-radius: 50%; border: 1px solid rgba(214, 178, 108, 0.5); transition: background-color 0.4s ease, border-color 0.4s ease, transform 0.4s var(--ease-out); }
+[data-theme="clavis"] .cr-dots i[data-s="past"] { background: rgba(214, 178, 108, 0.55); border-color: transparent; }
+[data-theme="clavis"] .cr-dots i[data-s="now"] { background: #f59e0b; border-color: #f59e0b; transform: scale(1.35); }
+[data-theme="clavis"] .cr-dots[data-playing] i[data-s="now"] { animation: cr-dot 1.1s ease-in-out infinite; }
+@keyframes cr-dot { 50% { opacity: 0.35; } }
+[data-theme="clavis"] .cr-next { position: absolute; z-index: 3; left: 50%; bottom: 26px; translate: -50% 0; margin: 0; white-space: nowrap; font-size: 0.56rem; color: rgba(245, 241, 232, 0.75); text-shadow: 0 1px 10px rgba(0, 0, 0, 0.7); opacity: 0; transition: opacity 0.25s ease; pointer-events: none; }
+[data-theme="clavis"] .cr-next[data-on] { opacity: 1; transition: opacity 0.8s ease 1.4s; }
+[data-theme="clavis"] .cr-next span { display: inline-block; margin-left: 6px; animation: cr-nudge 1.8s ease-in-out infinite; }
+@keyframes cr-nudge { 50% { transform: translateY(3px); } }
+/* Skip the night (the owner, 2026-12-01): under the stop dots, the way out to 01 at any stop. */
+[data-theme="clavis"] .cr-skip { position: absolute; z-index: 3; right: var(--cr-gutter); top: calc(50% + 92px); display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 13px; border: 1px solid rgba(214, 178, 108, 0.38); border-radius: 999px; background: rgba(10, 8, 7, 0.62); color: rgba(245, 241, 232, 0.8); font-size: 0.56rem; cursor: pointer; transition: color 0.25s ease, border-color 0.25s ease; }
+[data-theme="clavis"] .cr-skip:hover { color: #f5f1e8; border-color: rgba(245, 158, 11, 0.7); }
+[data-theme="clavis"] .cr-skip-short { display: none; }
+@media (max-width: 767px) {
+  [data-theme="clavis"] .cr-dots { right: 10px; gap: 9px; }
+  [data-theme="clavis"] .cr-next { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 62px); }
+  [data-theme="clavis"] .cr-skip { right: 8px; top: calc(50% + 80px); height: 32px; padding: 0 11px; }
+  [data-theme="clavis"] .cr-skip-long { display: none; }
+  [data-theme="clavis"] .cr-skip-short { display: inline; }
 }
-[data-theme="clavis"] .hz-top { top: 0; }
-[data-theme="clavis"] .hz-bottom { top: 100%; }
-
-[data-theme="clavis"] .hz-sensor {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 100vh;
-  view-timeline: --hz block;
-}
-[data-theme="clavis"] .hz-win {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: calc(var(--hz-d) + var(--hz-r));
-  overflow: clip;
-}
-[data-theme="clavis"] .hz-top .hz-win { top: 0; }
-[data-theme="clavis"] .hz-bottom .hz-win { bottom: 100%; }
-
-[data-theme="clavis"] :is(.hz-slide, .hz-edge) {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: var(--hz-d);
-}
-[data-theme="clavis"] .hz-slide { overflow: clip; }
-[data-theme="clavis"] .hz-top :is(.hz-slide, .hz-edge) { top: 0; }
-[data-theme="clavis"] .hz-bottom :is(.hz-slide, .hz-edge) { bottom: 0; }
-
-/* The ground is a piece of the dark plate: it carries that plate's tone
-   class (plate-night / plate-ink), so it reads its --tone-bg and its
-   --shadow-tint, not the light plate's. */
-[data-theme="clavis"] .hz-ground {
-  position: absolute;
-  inset: 0;
-  background-color: var(--tone-bg);
-}
-/* The light on the dark side, between the boundary and the line. It is
-   scaled with the band (from the boundary), never translated past it, so it
-   always ends at the boundary at nothing and the boundary draws no line. */
-[data-theme="clavis"] .hz-haze {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: var(--hz-d);
-}
-[data-theme="clavis"] .hz-top .hz-haze { top: 0; transform-origin: 50% 0%; }
-[data-theme="clavis"] .hz-bottom .hz-haze { bottom: 0; transform-origin: 50% 100%; }
-
-/* The line: lit, a little brighter toward the light. */
-[data-theme="clavis"] .hz-line {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--th-schem-lit) 30%, transparent),
-    color-mix(in srgb, var(--th-schem-lit) 62%, transparent) 50%,
-    color-mix(in srgb, var(--th-schem-lit) 30%, transparent)
-  );
-  box-shadow: 0 0 7px color-mix(in srgb, var(--th-schem-lit) 55%, transparent);
-}
-[data-theme="clavis"] .hz-top .hz-line { bottom: 0; }
-[data-theme="clavis"] .hz-bottom .hz-line { top: 0; }
-
-/* Graduations on the dark side of the line, on the drawing's pitch:
-   a minor every 40px, a major every 200px. */
-[data-theme="clavis"] .hz-ticks {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 9px;
-  background-image:
-    linear-gradient(90deg, color-mix(in srgb, var(--th-schem-lit) 70%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--th-schem-lit) 42%, transparent) 1px, transparent 1px);
-  background-size: 200px 9px, 40px 5px;
-  background-repeat: repeat-x;
-}
-[data-theme="clavis"] .hz-top .hz-ticks { bottom: 1px; background-position: center bottom, center bottom; }
-[data-theme="clavis"] .hz-bottom .hz-ticks { top: 1px; background-position: center top, center top; }
-
-/* The paper-side light: a low sun just beyond the line. */
-[data-theme="clavis"] .hz-sun {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: var(--hz-r);
-}
-[data-theme="clavis"] .hz-top .hz-sun { top: 100%; }
-[data-theme="clavis"] .hz-bottom .hz-sun { bottom: 100%; }
-
-/* ─── Dawn: the dark above, the light coming up in the east ─── */
-[data-theme="clavis"] .hz-dawn .hz-line {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--th-schem-lit) 22%, transparent),
-    color-mix(in srgb, var(--th-schem-lit) 55%, transparent) 52%,
-    color-mix(in srgb, var(--th-night-fg) 92%, var(--th-schem-lit)) 82%,
-    color-mix(in srgb, var(--th-schem-lit) 60%, transparent)
-  );
-  box-shadow:
-    0 0 7px color-mix(in srgb, var(--th-schem-lit) 70%, transparent),
-    0 0 22px color-mix(in srgb, var(--th-schem-lit) 26%, transparent);
-}
-[data-theme="clavis"] .hz-top.hz-dawn .hz-haze {
-  background:
-    radial-gradient(ellipse 30% 100% at 82% 100%, color-mix(in srgb, var(--th-schem-lit) 36%, transparent), transparent 74%),
-    radial-gradient(ellipse 70% 60% at 70% 100%, color-mix(in srgb, var(--th-schem-lit) 10%, transparent), transparent 80%);
-}
-[data-theme="clavis"] .hz-top.hz-dawn .hz-sun {
-  background:
-    radial-gradient(ellipse 30% 70% at 82% 0%, color-mix(in srgb, var(--th-schem-lit) 15%, transparent), transparent 75%),
-    radial-gradient(ellipse 80% 100% at 70% 0%, color-mix(in srgb, var(--th-schem-lit) 5%, transparent), transparent 80%);
-}
-
-/* ─── The ink plates' dot lattice, carried into the band ───
-   `.blueprint-dot` tiles from its plate's top-left, a dot at each tile's
-   centre. A band ABOVE an ink plate tiles up from the boundary, so its
-   dots run on at the lattice's pitch; a band below one is close enough. */
-[data-theme="clavis"] .hz-dots .hz-ground::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(circle, var(--dot) 1px, transparent 1px);
-  background-size: 32px 32px;
-  opacity: var(--hz-dots, 1);
-}
-[data-theme="clavis"] .hz-bottom.hz-dots .hz-ground::after { background-position: 0 100%; }
-
-/* ─── The scroll moves it ─── */
-@supports (animation-timeline: view()) {
-  [data-theme="clavis"] .hz-top :is(.hz-slide, .hz-edge) {
-    animation: hz-drain linear both;
-    animation-timeline: --hz;
-    animation-range: entry 0% entry 100%;
-  }
-  [data-theme="clavis"] .hz-top .hz-ground {
-    animation: hz-drain-counter linear both;
-    animation-timeline: --hz;
-    animation-range: entry 0% entry 100%;
-  }
-  [data-theme="clavis"] .hz-bottom :is(.hz-slide, .hz-edge) {
-    animation: hz-rise linear both;
-    animation-timeline: --hz;
-    animation-range: entry 0% entry 100%;
-  }
-  [data-theme="clavis"] .hz-bottom .hz-ground {
-    animation: hz-rise-counter linear both;
-    animation-timeline: --hz;
-    animation-range: entry 0% entry 100%;
-  }
-  [data-theme="clavis"] .hz-top .hz-haze {
-    animation: hz-thin linear both;
-    animation-timeline: --hz;
-    animation-range: entry 0% entry 100%;
-  }
-  [data-theme="clavis"] .hz-bottom .hz-haze {
-    animation: hz-thicken linear both;
-    animation-timeline: --hz;
-    animation-range: entry 0% entry 100%;
-  }
-}
-@keyframes hz-drain { from { transform: translateY(0); } to { transform: translateY(-100%); } }
-@keyframes hz-drain-counter { from { transform: translateY(0); } to { transform: translateY(100%); } }
-@keyframes hz-rise { from { transform: translateY(100%); } to { transform: translateY(0); } }
-@keyframes hz-rise-counter { from { transform: translateY(-100%); } to { transform: translateY(0); } }
-@keyframes hz-thin { from { transform: scaleY(1); } to { transform: scaleY(0); } }
-@keyframes hz-thicken { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-
 @media (prefers-reduced-motion: reduce) {
-  [data-theme="clavis"] :is(.hz-slide, .hz-edge, .hz-ground, .hz-haze) { animation: none; }
+  [data-theme="clavis"] .cr-dots i, [data-theme="clavis"] .cr-next span { animation: none !important; }
 }
-
-/* X-ray: each plate is its own sheet; the horizon is not part of it. */
-html.xray [data-theme="clavis"] .hz { display: none; }
+/* The night's foot as the stage lets go (CorridorStage `footO`): the plate's own night over the frame's last stretch,
+   so the sunrise into 01 starts from one colour. Under the words and the pause. */
+[data-theme="clavis"] .cr-foot { position: absolute; left: 0; right: 0; bottom: 0; height: 18vh; z-index: 1; pointer-events: none; background: linear-gradient(to bottom, transparent, var(--th-night) 80%); }
+/* HORIZON: the shared component (components/Horizon.tsx, app/styles/horizon.css); Clavis lights it amber. */
+[data-theme="clavis"] {
+  --hz-rim: #fff4da;
+  --hz-1: #ffe2a3;
+  --hz-2: #f8b640;
+  --hz-3: #f59e0b;
+  --hz-4: #ec7a2f;
+  --hz-5: #e35d4f;
+  --hz-6: rgba(236, 138, 140, 0.55);
+  --hz-glow: #f59e0b;
+  --hz-glow-2: #f8c46a;
+}
 
 /* ─────────────────────────────────────────────────────────────
    STRUCK, INKED, READ
@@ -522,7 +354,8 @@ html.xray [data-theme="clavis"] .hz { display: none; }
   box-shadow: 0 40px 90px -40px rgba(15, 23, 42, 0.55);
 }
 [data-theme="clavis"] .try-phone.is-light { background: #ffffff; height: auto; min-height: 520px; }
-[data-theme="clavis"] .try-chat { flex: 1; display: flex; flex-direction: column; gap: 10px; padding: 14px 12px; overflow-y: auto; overscroll-behavior: contain; }
+/* No overscroll containment: a swipe on a chat with nothing left to scroll moves the page (it trapped phones, 2026-11-13). */
+[data-theme="clavis"] .try-chat { flex: 1; display: flex; flex-direction: column; gap: 10px; padding: 14px 12px; overflow-y: auto; }
 [data-theme="clavis"] .try-typing { align-self: flex-start; display: flex; gap: 4px; padding: 10px 12px; border-radius: 10px; background: #fff; }
 [data-theme="clavis"] .try-typing i { width: 6px; height: 6px; border-radius: 50%; background: rgba(15, 23, 42, 0.35); animation: try-dot 1s infinite; }
 [data-theme="clavis"] .try-typing i:nth-child(2) { animation-delay: 0.15s; }
@@ -748,13 +581,14 @@ html[data-clavis-intro="open"] .cv-intro::after { animation: cv-flash 0.95s cubi
 .cv-open span { display: inline-block; margin-left: 6px; transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
 .cv-open:hover span { transform: translateX(4px); }
 .cv-wait { font-family: var(--font-jetbrains), ui-monospace, monospace; font-size: 0.56rem; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(245, 241, 232, 0.6); }
-.cv-corner { position: absolute; right: 24px; top: 22px; opacity: 0; animation: cv-fade 0.8s ease 1s both; }
+.cv-corner { position: absolute; right: 24px; top: 22px; display: flex; align-items: center; gap: 10px; opacity: 0; animation: cv-fade 0.8s ease 1s both; }
 
 /* ─────────────────────────────────────────────────────────────
    BEHIND EVERY DOOR (_components/corridor/): a sticky stage over a
    long track, the corridor's own warm night.
    ───────────────────────────────────────────────────────────── */
-[data-theme="clavis"] .cr-track { position: relative; height: 1150vh; --cr-gutter: max(40px, calc((100vw - 1440px) / 2 + 40px)); }
+/* Short: the scroll only chooses where the night rests (story.ts STOPS), one step for each 42vh (nine steps). It was 1150vh, scrubbed. */
+[data-theme="clavis"] .cr-track { position: relative; height: calc(100vh + 9 * 42vh); --cr-gutter: max(40px, calc((100vw - 1440px) / 2 + 40px)); }
 [data-theme="clavis"] .cr-stage {
   position: sticky;
   top: 0;
@@ -764,8 +598,13 @@ html[data-clavis-intro="open"] .cv-intro::after { animation: cv-flash 0.95s cubi
   background: #0a0807;
   color: #f5f1e8;
 }
-[data-theme="clavis"] .cr-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 88% 82% at 56% 52%, transparent 56%, rgba(3, 2, 1, 0.62)); }
+/* Deep black at the frame's edges, all night: the hotel at night, lit warm in the middle. */
+[data-theme="clavis"] .cr-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 86% 80% at 56% 52%, transparent 52%, rgba(3, 2, 1, 0.72)); }
+/* The ending: black closing in round the gold wordmark in the middle (CorridorStage `duskO`). */
+[data-theme="clavis"] .cr-dusk { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse 58% 52% at 50% 40%, rgba(4, 3, 2, 0) 0%, rgba(4, 3, 2, 0.28) 48%, rgba(3, 2, 1, 0.86) 100%); }
 /* The captions' side of the frame, kept dark enough to read on. */
+/* The light a fling passes through (CorridorStage flash): warm, like the flares between places. */
+[data-theme="clavis"] .cr-flash { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; background: radial-gradient(ellipse 70% 65% at 55% 45%, #fffaf0 0%, #ffe6bf 45%, #e9b87a 100%); }
 [data-theme="clavis"] .cr-scrim { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, rgba(10, 8, 7, 0.55) 0%, rgba(10, 8, 7, 0.3) 30%, rgba(10, 8, 7, 0) 50%); }
 /* The canvas takes the large viewport (lvh) and the stage clips it: a phone's toolbar showing or hiding
    changes the stage's height mid-scroll, and a canvas that followed it would reallocate every buffer. */
@@ -791,7 +630,7 @@ html[data-clavis-intro="open"] .cv-intro::after { animation: cv-flash 0.95s cubi
 [data-theme="clavis"] .cr-sound,
 [data-theme="clavis"] .cr-log,
 [data-theme="clavis"] .cr-systems li { font-family: var(--font-jetbrains), ui-monospace, monospace; letter-spacing: 0.14em; text-transform: uppercase; }
-[data-theme="clavis"] .cr-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid rgba(245, 241, 232, 0.18); font-size: 0.58rem; color: rgba(245, 241, 232, 0.7); }
+[data-theme="clavis"] .cr-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid rgba(214, 178, 108, 0.38); font-size: 0.58rem; color: rgba(245, 241, 232, 0.74); }
 [data-theme="clavis"] .cr-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--th-accent); }
 [data-theme="clavis"] .cr-name {
   display: flex;
@@ -823,7 +662,8 @@ html[data-clavis-intro="open"] .cv-intro::after { animation: cv-flash 0.95s cubi
   transition: color 0.25s ease, border-color 0.25s ease;
 }
 [data-theme="clavis"] .cr-sound.is-on { color: #f59e0b; border-color: rgba(245, 158, 11, 0.55); }
-.cv-intro .cr-sound {
+.cv-intro .cr-sound,
+.cv-intro .cv-skip {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -838,6 +678,9 @@ html[data-clavis-intro="open"] .cv-intro::after { animation: cv-flash 0.95s cubi
   text-transform: uppercase;
 }
 .cv-intro .cr-sound.is-on { color: #f59e0b; border-color: rgba(245, 158, 11, 0.55); }
+/* Skip: the intro's way out from its first second (the owner, 2026-12-01). The same as "Open the door". */
+.cv-intro .cv-skip { background: none; cursor: pointer; transition: color 0.25s ease, border-color 0.25s ease; }
+.cv-intro .cv-skip:hover { color: #f5f1e8; border-color: rgba(245, 241, 232, 0.5); }
 
 /* Each beat's caption: a line from the night's log, then what Clavis did. */
 [data-theme="clavis"] .cr-captions { position: absolute; z-index: 2; left: var(--cr-gutter); top: calc(50% - 9rem); width: min(34rem, 38vw); pointer-events: none; }
@@ -848,10 +691,34 @@ html[data-clavis-intro="open"] .cv-intro::after { animation: cv-flash 0.95s cubi
 [data-theme="clavis"] .cr-title { font-family: var(--font-jakarta), system-ui, sans-serif; font-weight: 800; font-size: clamp(2.4rem, 4.6vw, 4.5rem); letter-spacing: -0.045em; line-height: 0.98; color: #f5f1e8; }
 [data-theme="clavis"] .cr-sub { margin-top: 1rem; max-width: 30ch; font-size: clamp(1rem, 1.25vw, 1.16rem); line-height: 1.45; color: rgba(245, 241, 232, 0.72); }
 [data-theme="clavis"] .cr-close { position: absolute; z-index: 2; left: var(--cr-gutter); bottom: 12vh; max-width: min(40rem, 44vw); pointer-events: none; }
+/* The night's two scripted screens (marina/cards): the Assistant at 00:57 under its caption, and the owner's brief. */
+[data-theme="clavis"] .cr-card { width: min(27rem, 100%); margin-top: 1.4rem; padding: 10px; border-radius: 20px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.14); }
+[data-theme="clavis"] .cr-brief .cr-sub { max-width: 30rem; }
+/* The card's own "comes with the pilot" line is set for a light ground (the white model's morning): here it is on the night. */
+[data-theme="clavis"] .cr-brief .cd-brief-label { color: rgba(245, 241, 232, 0.72); }
+/* The ending, centred under the gold wordmark, its line in gold too. (On a phone the words stay at the top.) */
+@media (min-width: 768px) {
+  [data-theme="clavis"] .cr-close.cr-end { left: 50%; right: auto; translate: -50% 0; bottom: 7vh; width: max-content; max-width: min(52rem, 88vw); text-align: center; }
+  [data-theme="clavis"] .cr-end .cr-title { font-size: clamp(2.2rem, 3.8vw, 3.8rem); }
+  [data-theme="clavis"] .cr-end .cr-systems { justify-content: center; }
+}
+[data-theme="clavis"] :is(.cr-end, .cr-brief) .cr-title { background: linear-gradient(180deg, #fbf0d6 0%, #efd9a6 52%, #c9a462 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* The last stop: the morning's line steps aside and the owner's brief comes up in its place. */
+[data-theme="clavis"] .cr-morning { transition: opacity 0.5s var(--ease-io); }
+[data-theme="clavis"] .cr-morning[data-brief] { opacity: 0; }
+[data-theme="clavis"] :is(.cr-brief, .cr-guide) { opacity: 0; visibility: hidden; transform: translateY(26px); transition: opacity 0.5s var(--ease-io), transform 0.8s var(--ease-out), visibility 0s linear 0.5s; }
+[data-theme="clavis"] :is(.cr-brief, .cr-guide)[data-on] { opacity: 1; visibility: visible; transform: none; transition: opacity 0.6s var(--ease-io) 0.35s, transform 0.9s var(--ease-out) 0.35s, visibility 0s; }
+/* The caption that carries the Assistant's screen starts higher, and the screen is drawn at four fifths, so it
+   stays clear of the frame's foot. */
+[data-theme="clavis"] .cr-caption:has(.cr-card) { top: -7rem; }
+[data-theme="clavis"] .cr-caption .cr-card { transform: scale(0.8); transform-origin: 0 0; }
+/* Pause for the hotel's own motion: the sound toggle's pill, with only its glyph. Small devices have none to pause. */
+[data-theme="clavis"] .cr-pause { position: absolute; z-index: 3; left: var(--cr-gutter); top: 92px; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 999px; border: 1px solid rgba(214, 178, 108, 0.38); background: rgba(10, 8, 7, 0.62); color: rgba(245, 241, 232, 0.75); cursor: pointer; transition: color 0.25s ease, border-color 0.25s ease; }
+[data-theme="clavis"] .cr-pause.is-on { color: #f59e0b; border-color: rgba(245, 158, 11, 0.55); }
 [data-theme="clavis"] .cr-close .cr-title { margin-top: 1.2rem; }
 [data-theme="clavis"] .cr-systems { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 1.5rem; }
 /* Filled, so a chip still reads where it crosses the morning's light. */
-[data-theme="clavis"] .cr-systems li { padding: 9px 14px; border-radius: 999px; border: 1px solid rgba(245, 241, 232, 0.22); background: rgba(10, 8, 7, 0.62); font-size: 0.64rem; color: #f5f1e8; }
+[data-theme="clavis"] .cr-systems li { padding: 9px 14px; border-radius: 999px; border: 1px solid rgba(214, 178, 108, 0.42); background: rgba(10, 8, 7, 0.62); font-size: 0.64rem; color: #f5f1e8; }
 [data-theme="clavis"] .cr-systems li em { font-style: normal; color: rgba(245, 241, 232, 0.6); }
 /* The frame's foot: the note at the left, on the captions' darkened side
    and never over a screen; the scroll hint centred; the site's X-ray dock
@@ -867,14 +734,239 @@ html[data-clavis-intro="open"] .cv-intro::after { animation: cv-flash 0.95s cubi
 [data-theme="clavis"] .cr-list-title { margin-top: 6px; font-family: var(--font-jakarta), system-ui, sans-serif; font-weight: 800; font-size: 1.4rem; letter-spacing: -0.02em; color: var(--tone-fg); }
 
 @media (max-width: 767px) {
-  [data-theme="clavis"] .cr-track { height: 980vh; --cr-gutter: 24px; }
+  [data-theme="clavis"] .cr-track { height: calc(100vh + 9 * 36vh); --cr-gutter: 24px; }
   [data-theme="clavis"] .cr-hero { justify-content: flex-start; padding-top: 14vh; }
   [data-theme="clavis"] .cr-hero::before { background: linear-gradient(180deg, rgba(10, 8, 7, 0.8) 0%, rgba(10, 8, 7, 0.44) 46%, rgba(10, 8, 7, 0) 72%); }
   [data-theme="clavis"] .cr-scrim { background: linear-gradient(180deg, rgba(10, 8, 7, 0.6) 0%, rgba(10, 8, 7, 0.3) 35%, rgba(10, 8, 7, 0) 55%); }
   [data-theme="clavis"] .cr-captions { top: 11vh; left: 24px; right: 24px; width: auto; }
   [data-theme="clavis"] .cr-close { left: 24px; right: 24px; top: 11vh; bottom: auto; max-width: none; }
+  /* On a phone the scene is what shows under the words: no extra screens over it, and no motion of its own to pause. */
+  [data-theme="clavis"] .cr-card, [data-theme="clavis"] .cr-pause { display: none; }
+  [data-theme="clavis"] .cr-caption:has(.cr-card) { top: 0; }
   /* The dock is 46px tall and about 93px wide here, 16px from the corner:
      the note shares its row, clear of it; the hint goes above the row. */
   [data-theme="clavis"] .cr-note { left: 24px; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 17px); max-width: calc(100% - 24px - 133px); }
   [data-theme="clavis"] .cr-hint { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 62px); }
+}
+
+/* ─── The close: a NIXE × AHG partnership (SignOff.tsx; the owner's calls, 2026-11-15 and 11-19) ───
+   NIXE's mark draws itself stroke by stroke (cv-draw), a gold cross joins AHG's logo, which comes up beside it, and
+   the line comes up under them: about three seconds, once, as the close comes into view (data-on). Deep black and
+   champagne gold, as the night ends. Reduced motion shows it finished. */
+[data-theme="clavis"] .cs-sign { position: relative; display: flex; flex-direction: column; align-items: center; padding: clamp(110px, 20vh, 220px) 24px clamp(72px, 11vh, 128px); text-align: center; }
+[data-theme="clavis"] .cs-bloom { position: absolute; left: 50%; top: 44%; width: min(1180px, 140vw); aspect-ratio: 2.2 / 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(245, 158, 11, 0.17), rgba(214, 178, 108, 0.06) 42%, transparent 70%); opacity: 0; pointer-events: none; }
+[data-theme="clavis"] .cs-lockup { position: relative; display: block; width: min(820px, 86vw); height: auto; overflow: visible; }
+[data-theme="clavis"] .cs-nixe path { fill: none; stroke: #f5f1e8; stroke-linejoin: miter; stroke-dasharray: 1; stroke-dashoffset: 1; }
+[data-theme="clavis"] .cs-plus line { stroke: #d6b26c; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+[data-theme="clavis"] .cs-logo { opacity: 0; }
+[data-theme="clavis"] .cs-line { position: relative; display: inline-flex; align-items: center; gap: 18px; margin: clamp(30px, 4.4vw, 48px) 0 0; font-family: var(--font-jetbrains), ui-monospace, monospace; font-size: clamp(0.66rem, 1.1vw, 0.8rem); font-weight: 500; letter-spacing: 0.34em; text-transform: uppercase; color: #d6b26c; opacity: 0; }
+[data-theme="clavis"] .cs-line::before, [data-theme="clavis"] .cs-line::after { content: ""; width: clamp(36px, 6vw, 72px); height: 1px; transform: scaleX(0); }
+[data-theme="clavis"] .cs-line::before { background: linear-gradient(90deg, transparent, #d6b26c); transform-origin: right; }
+[data-theme="clavis"] .cs-line::after { background: linear-gradient(90deg, #d6b26c, transparent); transform-origin: left; }
+
+[data-theme="clavis"] .cs-sign[data-on] .cs-bloom { animation: cs-show 2.2s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both; }
+[data-theme="clavis"] .cs-sign[data-on] .cs-nixe path { animation: cv-draw 0.6s cubic-bezier(0.6, 0.05, 0.3, 1) calc(0.15s + var(--i) * 0.09s) both; }
+[data-theme="clavis"] .cs-sign[data-on] .cs-plus line { animation: cv-draw 0.4s cubic-bezier(0.6, 0.05, 0.3, 1) 1.2s both; }
+[data-theme="clavis"] .cs-sign[data-on] .cs-plus line + line { animation-delay: 1.32s; }
+[data-theme="clavis"] .cs-sign[data-on] .cs-logo { animation: cs-show 0.9s cubic-bezier(0.22, 1, 0.36, 1) 1.4s both; }
+[data-theme="clavis"] .cs-sign[data-on] .cs-line { animation: cs-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 2.5s both; }
+[data-theme="clavis"] .cs-sign[data-on] .cs-line::before, [data-theme="clavis"] .cs-sign[data-on] .cs-line::after { animation: cs-rule 1s cubic-bezier(0.22, 1, 0.36, 1) 2.6s both; }
+@keyframes cs-show { to { opacity: 1; } }
+@keyframes cs-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes cs-rule { to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="clavis"] .cs-sign .cs-bloom, [data-theme="clavis"] .cs-sign .cs-logo, [data-theme="clavis"] .cs-sign .cs-line { animation: none; opacity: 1; transform: none; }
+  [data-theme="clavis"] .cs-sign .cs-nixe path { animation: none; stroke-dashoffset: 0; }
+  [data-theme="clavis"] .cs-sign .cs-plus line { animation: none; stroke-dashoffset: 0; }
+  [data-theme="clavis"] .cs-sign .cs-line::before, [data-theme="clavis"] .cs-sign .cs-line::after { animation: none; transform: none; }
+}
+
+/* ─── The reveal pieces the team's pieces share (the curtain call, a director's own page), 2026-12-01 ───
+   A gold seal of initials that draws itself (the ring, then each letter stroke by stroke, as NIXE's mark draws), lines
+   that rise, and a name signed in the intro's hand over a gold line. They play inside any [data-on], from --d, each
+   piece at its own --k. Reduced motion shows them finished; without JS, app/layout.tsx's noscript does. */
+[data-theme="clavis"] .ds-ring { fill: none; stroke: #d6b26c; stroke-width: 2.6; stroke-dasharray: 1; stroke-dashoffset: 1; }
+[data-theme="clavis"] .ds-ink path { fill: none; stroke: #d6b26c; stroke-linejoin: miter; stroke-dasharray: 1; stroke-dashoffset: 1; }
+/* Hidden at 0.001, never 0: WebKit skips painting at 0 and then paints mid-reveal (the site's rule, CLAUDE.md). */
+[data-theme="clavis"] .ds-up { opacity: 0.001; }
+[data-theme="clavis"] .ds-sign { --k: 1.2s; display: flex; flex-direction: column; align-items: center; }
+[data-theme="clavis"] .ds-hand { display: inline-block; white-space: nowrap; font-family: var(--font-hand), cursive; font-size: clamp(1.75rem, 2.4vw, 2.1rem); font-weight: 600; line-height: 1.15; color: #d6b26c; rotate: -3deg; clip-path: inset(-30% 100% -60% 0); }
+[data-theme="clavis"] .ds-sign::after { content: ""; width: min(270px, 82%); height: 1px; margin-top: 4px; background: linear-gradient(90deg, transparent, rgba(214, 178, 108, 0.8) 16%, rgba(214, 178, 108, 0.8) 84%, transparent); transform: scaleX(0); transform-origin: left; }
+[data-theme="clavis"] [data-on] .ds-ring { animation: cv-draw 1s cubic-bezier(0.6, 0.05, 0.3, 1) var(--d, 0s) both; }
+[data-theme="clavis"] [data-on] .ds-ink path { animation: cv-draw 0.55s cubic-bezier(0.6, 0.05, 0.3, 1) calc(var(--d, 0s) + 0.2s + var(--i) * 0.12s) both; }
+[data-theme="clavis"] [data-on] .ds-up { animation: cs-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--d, 0s) + var(--k, 0.55s)) both; }
+[data-theme="clavis"] [data-on] .ds-sign::after { animation: cs-rule 0.6s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--d, 0s) + var(--k)) both; }
+[data-theme="clavis"] [data-on] .ds-hand { animation: cv-write 0.9s linear calc(var(--d, 0s) + var(--k) + 0.25s) both; }
+/* Tabbed to before its turn, a link shows at once (WCAG 2.4.7): !important outranks the waiting animation. */
+[data-theme="clavis"] .ds-up:focus-within { opacity: 1 !important; }
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="clavis"] :is(.ds-ring, .ds-ink path) { animation: none !important; stroke-dashoffset: 0; }
+  [data-theme="clavis"] .ds-up { animation: none !important; opacity: 1; }
+  [data-theme="clavis"] .ds-sign::after { animation: none !important; transform: none; }
+  [data-theme="clavis"] .ds-hand { animation: none !important; clip-path: none; }
+}
+
+/* ─── The team, each by their own craft (team/Crafts.tsx, team/acts/; the owner, 2026-12-01: "I need that wow factor
+   … I am expecting more") ───
+   A pinned stage, one scroll gesture a person: Akash generated out of static, Abishek arriving on a split-flap board,
+   Sivaram's globe of cities pouring into his name, Harish decrypted. Then the four names fall into Clavis's amber
+   dot and the partnership draws itself. The acts draw on two canvases (WebGL for Akash and Sivaram, 2D for the
+   others), crossfaded by `data-canvas`; the words, the head and the progress are page text over them. */
+[data-theme="clavis"] .cf { --cf-g: 24px; position: relative; }
+@media (min-width: 900px) { [data-theme="clavis"] .cf { --cf-g: max(40px, calc((100vw - 1440px) / 2 + 40px)); } }
+[data-theme="clavis"] .cf-still { display: none; }
+[data-theme="clavis"] .cf-track { position: relative; height: calc(100vh + 4 * 46vh); }
+@media (max-width: 899px) { [data-theme="clavis"] .cf-track { height: calc(100vh + 4 * 38vh); } }
+[data-theme="clavis"] .cf-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--tone-bg); }
+[data-theme="clavis"] .cf-gl, [data-theme="clavis"] .cf-2d { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0.001; transition: opacity 0.35s ease; }
+[data-theme="clavis"] .cf-stage[data-canvas="gl"] .cf-gl, [data-theme="clavis"] .cf-stage[data-canvas="2d"] .cf-2d { opacity: 1; }
+[data-theme="clavis"] .cf-plain { position: absolute; left: 0; right: 0; top: 22%; margin: 0; font-family: var(--font-jakarta), system-ui, sans-serif; font-size: clamp(3rem, 11vw, 10rem); font-weight: 800; line-height: 0.95; letter-spacing: -0.03em; text-align: center; text-transform: uppercase; color: var(--tone-fg); }
+[data-theme="clavis"] .cf-plain span { display: block; font-size: 0.56em; color: #e7b15a; }
+
+[data-theme="clavis"] .cf-head { position: absolute; top: clamp(84px, 11vh, 108px); left: var(--cf-g); right: var(--cf-g); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; pointer-events: none; }
+[data-theme="clavis"] .cf-kicker, [data-theme="clavis"] .cf-craft, [data-theme="clavis"] .cf-skip { margin: 0; font-family: var(--font-jetbrains), ui-monospace, monospace; font-size: 0.64rem; font-weight: 500; letter-spacing: 0.28em; text-transform: uppercase; }
+[data-theme="clavis"] .cf-kicker { color: #d6b26c; }
+[data-theme="clavis"] .cf-kicker span { margin-left: 12px; color: var(--tone-fg-3); }
+[data-theme="clavis"] .cf-craft { display: inline-flex; align-items: center; gap: 10px; letter-spacing: 0.22em; color: var(--tone-fg); }
+[data-theme="clavis"] .cf-craft[hidden] { display: none; }
+[data-theme="clavis"] .cf-craft i { width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; box-shadow: 0 0 10px rgba(245, 158, 11, 0.7); }
+[data-theme="clavis"] .cf-status { letter-spacing: 0.12em; text-transform: none; color: var(--tone-fg-3); }
+[data-theme="clavis"] .cf-status:not(:empty)::before { content: "·"; margin-right: 10px; color: var(--tone-fg-4); }
+[data-theme="clavis"] .cf-skip { margin-left: auto; min-height: 44px; padding: 0 2px; border: 0; background: none; font-size: 0.6rem; letter-spacing: 0.22em; color: var(--tone-fg-3); cursor: pointer; pointer-events: auto; transition: color 0.25s ease; }
+[data-theme="clavis"] .cf-skip:hover { color: var(--tone-fg); }
+
+/* A person's words come up as their act lands (--in); a link tabbed to before then shows at once. */
+[data-theme="clavis"] .cf-details { position: absolute; left: var(--cf-g); bottom: clamp(36px, 7vh, 68px); width: min(34rem, calc(100% - 2 * var(--cf-g))); animation: cf-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--in, 0ms) backwards; }
+[data-theme="clavis"] .cf-details:focus-within { animation: none; }
+@keyframes cf-in { from { opacity: 0.001; translate: 0 14px; } }
+[data-theme="clavis"] .cf-role { margin: 0; font-family: var(--font-jetbrains), ui-monospace, monospace; font-size: 0.68rem; font-weight: 500; letter-spacing: 0.22em; line-height: 1.6; text-transform: uppercase; color: #d6b26c; }
+[data-theme="clavis"] .cf-bio { margin: 10px 0 0; min-height: 3.2em; font-size: 1rem; line-height: 1.6; color: var(--tone-fg-2); }
+[data-theme="clavis"] .cf-caret { display: inline-block; width: 0.5em; height: 1.05em; margin-left: 3px; vertical-align: -0.15em; background: #f59e0b; animation: cf-blink 0.9s steps(2, start) infinite; }
+@keyframes cf-blink { to { visibility: hidden; } }
+[data-theme="clavis"] .cf-card { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 4px; font-family: var(--font-jetbrains), ui-monospace, monospace; font-size: 0.62rem; font-weight: 500; letter-spacing: 0.2em; text-transform: uppercase; text-decoration: none; color: var(--tone-fg); transition: color 0.25s ease; }
+[data-theme="clavis"] .cf-card:hover { color: #f59e0b; }
+
+/* Where the visitor is: a bar a person, filling as their act plays. */
+[data-theme="clavis"] .cf-progress { position: absolute; right: var(--cf-g); bottom: clamp(36px, 7vh, 68px); display: flex; gap: 12px; }
+[data-theme="clavis"] .cf-seg { display: flex; flex-direction: column; gap: 9px; width: clamp(58px, 6vw, 92px); min-height: 44px; padding: 14px 0 0; border: 0; background: none; text-align: left; cursor: pointer; }
+[data-theme="clavis"] .cf-seg-bar { position: relative; display: block; height: 2px; overflow: hidden; background: color-mix(in srgb, var(--tone-fg) 16%, transparent); }
+[data-theme="clavis"] .cf-seg-bar::after { content: ""; position: absolute; inset: 0; background: #d6b26c; transform: scaleX(0); transform-origin: left; }
+[data-theme="clavis"] .cf-seg[data-state="done"] .cf-seg-bar::after { transform: none; }
+[data-theme="clavis"] .cf-seg[data-state="now"] .cf-seg-bar::after { animation: cf-fill var(--land) linear both; }
+@keyframes cf-fill { to { transform: scaleX(1); } }
+[data-theme="clavis"] .cf-seg-name { font-family: var(--font-jetbrains), ui-monospace, monospace; font-size: 0.56rem; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--tone-fg-3); transition: color 0.3s ease; }
+[data-theme="clavis"] .cf-seg[data-state="now"] .cf-seg-name, [data-theme="clavis"] .cf-seg:hover .cf-seg-name { color: var(--tone-fg); }
+
+/* The finale: the four names fall to the middle (--dx, measured), the amber dot pops and blooms, and the
+   partnership draws itself there (.cs-sign's own animations, from `data-on`). */
+[data-theme="clavis"] .cf-finale { position: absolute; inset: 0; opacity: 0.001; pointer-events: none; transition: opacity 0.3s ease; }
+/* Nothing in the finale is pressed, so it never takes the strip's clicks from under it. */
+[data-theme="clavis"] .cf-finale[data-on] { opacity: 1; }
+[data-theme="clavis"] .cf-four { position: absolute; left: 50%; top: 42%; display: flex; gap: clamp(18px, 3.6vw, 56px); translate: -50% -50%; font-family: var(--font-jakarta), system-ui, sans-serif; font-size: clamp(1.5rem, 4.4vw, 4.4rem); font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; color: var(--tone-fg); }
+[data-theme="clavis"] .cf-four > span > span { display: inline-block; opacity: 0.001; }
+[data-theme="clavis"] .cf-finale[data-on] .cf-four > span { animation: cf-converge 0.62s cubic-bezier(0.55, 0, 0.35, 1) 1s forwards; }
+[data-theme="clavis"] .cf-finale[data-on] .cf-four > span > span { animation: cf-name 0.55s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i) * 0.08s) both; }
+@keyframes cf-name { from { opacity: 0.001; translate: 0 22px; } to { opacity: 1; translate: 0 0; } }
+@keyframes cf-converge { to { opacity: 0.001; transform: translateX(var(--dx, 0px)) scale(0.1); } }
+[data-theme="clavis"] .cf-four > span { display: inline-block; }
+[data-theme="clavis"] .cf-dot { position: absolute; left: 50%; top: 42%; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: #f59e0b; opacity: 0.001; }
+[data-theme="clavis"] .cf-dot::after { content: ""; position: absolute; inset: -40px; border-radius: 50%; background: radial-gradient(circle, rgba(245, 158, 11, 0.55), rgba(245, 158, 11, 0) 70%); opacity: 0; }
+[data-theme="clavis"] .cf-finale[data-on] .cf-dot { animation: cf-dot 1.5s cubic-bezier(0.22, 1, 0.36, 1) 1.45s both; }
+[data-theme="clavis"] .cf-finale[data-on] .cf-dot::after { animation: cf-bloom 1.3s ease-out 1.6s both; }
+@keyframes cf-dot { 0% { opacity: 0.001; transform: scale(0.2); } 6% { opacity: 1; } 22% { opacity: 1; transform: scale(1.35); } 40% { transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0.001; transform: scale(0.6); } }
+@keyframes cf-bloom { from { opacity: 0.9; transform: scale(0.3); } to { opacity: 0; transform: scale(3.2); } }
+[data-theme="clavis"] .cf-sign { position: absolute; inset: 0; justify-content: center; padding: 0 24px; }
+
+/* The four, still (reduced motion, and without JS). */
+[data-theme="clavis"] .cf-list { display: grid; gap: clamp(48px, 8vh, 88px); max-width: 1440px; margin: 0 auto; padding: clamp(96px, 14vh, 140px) var(--cf-g) 24px; list-style: none; }
+[data-theme="clavis"] .cf-list-craft { margin: 0; font-family: var(--font-jetbrains), ui-monospace, monospace; font-size: 0.62rem; font-weight: 500; letter-spacing: 0.24em; text-transform: uppercase; color: #f59e0b; }
+[data-theme="clavis"] .cf-list-name { margin: 10px 0 14px; font-family: var(--font-jakarta), system-ui, sans-serif; font-size: clamp(2.6rem, 7vw, 6.4rem); font-weight: 800; line-height: 0.95; letter-spacing: -0.035em; text-transform: uppercase; }
+[data-theme="clavis"] .cf-list-name a { color: var(--tone-fg); text-decoration: none; }
+[data-theme="clavis"] .cf-list-name span { display: block; font-size: 0.56em; color: #e7b15a; }
+[data-theme="clavis"] .cf-list .cf-bio { max-width: 46ch; }
+
+@media (max-width: 899px) {
+  [data-theme="clavis"] .cf-head { top: 76px; }
+  /* Above the site's own floating buttons (NIXE's mark, bottom left; X-ray, bottom right). */
+  [data-theme="clavis"] .cf-details { bottom: 136px; }
+  [data-theme="clavis"] .cf-bio { font-size: 0.94rem; }
+  [data-theme="clavis"] .cf-progress { left: var(--cf-g); right: var(--cf-g); bottom: 76px; justify-content: space-between; gap: 10px; }
+  [data-theme="clavis"] .cf-seg { flex: 1; width: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="clavis"] .cf-details, [data-theme="clavis"] .cf-caret { animation: none; }
+}
+
+/* ─── A director's card (team/Card.tsx) and their page (/clavis/team/<slug>), 2026-12-01 ───
+   The visiting card as printed: 85 × 55 mm, Clavis's ink, ivory, the close's gold. Everything inside the trim box is
+   sized in its container units (1 mm = calc(var(--u) * 1.1765)), so the card is the same drawing at 340 px and at 85 mm; no type
+   prints under 6 pt (calc(var(--u) * 2.5)), the contact lines at 7 pt. On the page it turns over (rotateY) to its back, the QR code;
+   it rests flat either way, so its type stays sharp. */
+[data-theme="clavis"] .vc { position: relative; display: flex; flex-direction: column; align-items: center; width: min(540px, 100%); perspective: 1800px; }
+[data-theme="clavis"] .vc-flip { position: relative; width: 100%; aspect-ratio: 85 / 55; transform-style: preserve-3d; transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1); }
+[data-theme="clavis"] .vc[data-turned] .vc-flip { transform: rotateY(180deg); }
+[data-theme="clavis"] .vc-face { position: absolute; inset: 0; overflow: hidden; border-radius: 3.5% / 5.45%; background: var(--th-ink); color: var(--th-night-fg); backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: inset 0 1px 0 rgba(245, 241, 232, 0.08), 0 44px 80px -34px rgba(0, 0, 0, 0.85), 0 18px 34px -18px rgba(0, 0, 0, 0.6); }
+[data-theme="clavis"] .vc-back { transform: rotateY(180deg); }
+[data-theme="clavis"] .vc-trim { --u: 1cqw; position: absolute; inset: 0; container-type: inline-size; }
+/* The card is min(540px, 100%) of a page padded 24px a side. */
+@supports not (width: 1cqw) { [data-theme="clavis"] .vc-trim { --u: calc(min(540px, 100vw - 48px) / 100); } }
+[data-theme="clavis"] .vc-in { position: absolute; inset: 0; }
+[data-theme="clavis"] .vc-seal { position: absolute; left: calc(var(--u) * 5.9); top: calc(var(--u) * 5.9); width: calc(var(--u) * 14.5); height: auto; overflow: visible; }
+/* At 12 mm the board's hairline ring would print 0.11 mm wide: too fine for gold on a dark ground. */
+[data-theme="clavis"] .vc-seal .ds-ring { stroke-width: 5; }
+[data-theme="clavis"] .vc-mark { position: absolute; right: calc(var(--u) * 5.9); top: calc(var(--u) * 6.8); }
+[data-theme="clavis"] .vc-who { position: absolute; left: calc(var(--u) * 5.9); right: calc(var(--u) * 5.9); bottom: calc(var(--u) * 5.9); }
+[data-theme="clavis"] .vc-name { --k: 0.5s; margin: 0; font-family: var(--font-jakarta), system-ui, sans-serif; font-size: calc(var(--u) * 5.6); font-weight: 800; line-height: 1.1; letter-spacing: -0.015em; }
+[data-theme="clavis"] .vc-role { --k: 0.62s; margin: calc(var(--u) * 1.6) 0 0; font-family: var(--font-jetbrains), ui-monospace, monospace; font-size: calc(var(--u) * 2.55); font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #d6b26c; }
+[data-theme="clavis"] .vc-rule { --k: 0.74s; display: block; width: calc(var(--u) * 8.5); height: max(1px, calc(var(--u) * 0.33)); margin: calc(var(--u) * 3.2) 0 calc(var(--u) * 3); background: #d6b26c; }
+[data-theme="clavis"] .vc-lines { --k: 0.86s; display: flex; flex-direction: column; gap: calc(var(--u) * 0.7); margin: 0; font-family: var(--font-jetbrains), ui-monospace, monospace; font-size: calc(var(--u) * 2.9); letter-spacing: 0.02em; color: color-mix(in srgb, var(--th-night-fg) 80%, transparent); }
+[data-theme="clavis"] .vc-side { position: absolute; left: calc(var(--u) * 5.9); top: calc(var(--u) * 5.9); bottom: calc(var(--u) * 5.9); display: flex; flex-direction: column; align-items: flex-start; }
+[data-theme="clavis"] .vc-tag { width: calc(var(--u) * 40); margin: calc(var(--u) * 3.4) 0 0; font-family: var(--font-hand), cursive; font-size: calc(var(--u) * 4.5); font-weight: 600; line-height: 1.1; color: #d6b26c; rotate: -2deg; transform-origin: left; }
+[data-theme="clavis"] .vc-partner { margin: auto 0 0; font-family: var(--font-jetbrains), ui-monospace, monospace; font-size: calc(var(--u) * 2.5); font-weight: 500; letter-spacing: 0.2em; text-transform: uppercase; color: #d6b26c; }
+[data-theme="clavis"] .vc-url { margin: calc(var(--u) * 1.3) 0 0; font-family: var(--font-jetbrains), ui-monospace, monospace; font-size: calc(var(--u) * 2.6); letter-spacing: 0.02em; color: color-mix(in srgb, var(--th-night-fg) 62%, transparent); }
+[data-theme="clavis"] .vc-qr { position: absolute; right: calc(var(--u) * 5.9); top: 50%; width: calc(var(--u) * 29); height: auto; translate: 0 -50%; border-radius: calc(var(--u) * 1.2); }
+[data-theme="clavis"] .vc-turn { --k: 1.1s; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 18px; padding: 0 16px; border: 0; background: none; font-family: var(--font-jetbrains), ui-monospace, monospace; font-size: 0.68rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--tone-fg-2); cursor: pointer; }
+[data-theme="clavis"] .vc-turn:hover { color: var(--tone-fg); }
+@media (prefers-reduced-motion: reduce) { [data-theme="clavis"] .vc-flip { transition: none; } }
+
+/* The page: the card under a warm light, then the person, the ways to reach them, Clavis, the other directors. */
+/* --d: the page's first 0.3 s holds its long frames (first paint, hydration: measured in Chromium and WebKit), so the
+   card starts drawing after them. */
+[data-theme="clavis"] .vc-page { --d: 0.4s; position: relative; display: flex; flex-direction: column; align-items: center; padding: clamp(104px, 15vh, 160px) 24px clamp(88px, 13vh, 150px); }
+[data-theme="clavis"] .vc-bloom { position: absolute; left: 50%; top: clamp(150px, 24vh, 260px); width: min(1100px, 200vw); aspect-ratio: 2 / 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(245, 158, 11, 0.15), rgba(214, 178, 108, 0.05) 45%, transparent 70%); opacity: 0; pointer-events: none; animation: cs-show 2s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both; }
+[data-theme="clavis"] .vc-about { position: relative; display: flex; flex-direction: column; align-items: center; width: min(540px, 100%); margin-top: clamp(24px, 4vh, 40px); text-align: center; }
+[data-theme="clavis"] .vc-reach { --k: 1.15s; display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
+[data-theme="clavis"] .vc-save,
+[data-theme="clavis"] .vc-ways a { display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-jetbrains), ui-monospace, monospace; font-size: 0.68rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; text-decoration: none; transition: opacity 0.3s, border-color 0.3s; }
+[data-theme="clavis"] .vc-save { width: min(360px, 100%); min-height: 52px; background: var(--tone-fg); color: var(--tone-bg); }
+[data-theme="clavis"] .vc-save:hover { opacity: 0.86; }
+[data-theme="clavis"] .vc-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 10px; width: min(360px, 100%); }
+[data-theme="clavis"] .vc-ways a { min-height: 46px; border: 1px solid var(--tone-fg-4); color: var(--tone-fg); }
+[data-theme="clavis"] .vc-ways a:hover { border-color: #d6b26c; }
+[data-theme="clavis"] .vc-role-line { --k: 1.25s; margin: 34px 0 0; font-family: var(--font-jetbrains), ui-monospace, monospace; font-size: 0.68rem; font-weight: 500; letter-spacing: 0.2em; line-height: 1.6; text-transform: uppercase; color: #d6b26c; }
+[data-theme="clavis"] .vc-bio { --k: 1.3s; max-width: 42ch; margin: 12px 0 0; font-size: 1rem; line-height: 1.65; color: var(--tone-fg-2); }
+[data-theme="clavis"] .vc-sign { --k: 1.45s; padding-top: 26px; }
+[data-theme="clavis"] .vc-clavis { --k: 1.6s; position: relative; width: min(540px, 100%); margin-top: clamp(64px, 10vh, 96px); padding-top: 40px; border-top: 1px solid var(--tone-line); text-align: center; }
+[data-theme="clavis"] .vc-clavis p { max-width: 44ch; margin: 0 auto; font-size: 0.95rem; line-height: 1.65; color: var(--tone-fg-2); }
+[data-theme="clavis"] .vc-clavis p a { color: var(--tone-fg); text-decoration: underline; text-decoration-color: #d6b26c; text-underline-offset: 4px; }
+[data-theme="clavis"] .vc-clavis-asks { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px 28px; margin-top: 28px; }
+[data-theme="clavis"] .vc-see { display: inline-flex; align-items: center; min-height: 44px; font-family: var(--font-jetbrains), ui-monospace, monospace; font-size: 0.68rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; text-decoration: none; color: var(--tone-fg); }
+[data-theme="clavis"] .vc-see:hover { color: #d6b26c; }
+[data-theme="clavis"] .vc-others { --d: 1.9s; --k: 0.2s; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: min(540px, 100%); margin-top: 56px; }
+[data-theme="clavis"] .vc-others a { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 8px 4px; font-family: var(--font-jetbrains), ui-monospace, monospace; font-size: 0.62rem; letter-spacing: 0.12em; line-height: 1.5; text-align: center; text-transform: uppercase; text-decoration: none; color: var(--tone-fg-2); }
+[data-theme="clavis"] .vc-others a:hover { color: var(--tone-fg); }
+[data-theme="clavis"] .vc-others .ds-seal { width: 46px; height: auto; overflow: visible; }
+
+/* Print: the card's two faces alone, each on its own page at the bleed size (91 × 61 mm: 3 mm all round), the
+   ground running into the bleed and everything else inside the trim. tools/clavis-cards/build.mjs prints it. */
+[data-theme="clavis"] .vc-print { display: none; }
+@media print {
+  /* Only a page that carries the card: clavis.css is on every Clavis route, and stays after a client-side navigation. */
+  body:has(> [data-theme] > .vc-print)::after, body:has(> [data-theme] > .vc-print) > :not([data-theme]), [data-theme="clavis"]:has(> .vc-print) > :not(.vc-print) { display: none !important; }
+  [data-theme="clavis"] .vc-print { display: block; }
+  [data-theme="clavis"] .vc-print .vc-face { position: relative; width: 91mm; height: 61mm; padding: 3mm; border-radius: 0; box-shadow: none; transform: none; break-after: page; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  [data-theme="clavis"] .vc-print .vc-trim { --u: 0.85mm; position: relative; width: 85mm; height: 55mm; }
+  [data-theme="clavis"] .vc-print .vc-qr { border-radius: 0; }
+  [data-theme="clavis"] .vc-print :is(.ds-ring, .ds-ink path) { animation: none; stroke-dashoffset: 0; }
+  [data-theme="clavis"] .vc-print .ds-up { animation: none; opacity: 1; }
 }

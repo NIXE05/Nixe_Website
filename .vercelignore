@@ -6,3 +6,8 @@ app/team
 # Local-only: Claude Code settings and the local build (Vercel builds remotely).
 .claude
 .next
+
+# The white model of Clavis Hotel and its walk (2026-11-14), parked: /clavis is back on the 3D night, and nothing
+# loads these. Drop these two lines if the model is ever put back (app/clavis/_components/marina/).
+public/apps/clavis/model
+public/apps/clavis/walk

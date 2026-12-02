@@ -1,7 +1,7 @@
 import {
   drawXrayBox,
   easeOut,
-  figure,
+  
   hash,
   lerp,
   restExtents,
@@ -679,5 +679,4 @@ export function drawAI(f: Frame): void {
   }
 
   if (f.xray) drawXrayBox(f, 1.55, 0.8, 0.8, 0.22);
-  figure(f, FIG_NUM, FIG_NAME, seg(b, 0, 0.1) * (1 - lv));
 }

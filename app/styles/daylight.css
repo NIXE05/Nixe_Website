@@ -668,25 +668,26 @@ html.xray .exp * {
    sit inside, so they lift together.
    ═════════════════════════════════════════════════════════════ */
 
-/* The colour the hero's last frame leaves at its foot: the lit floor
-   under the X, which runs the full width of its bottom edge once the
-   camera has come to rest at the end of the pin (components/three;
-   measured rgb(47, 56, 102), the lit drawing colour at 30% over night).
-   The Work plate's dark starts there and falls off into the plain night
-   at once, with the lattice coming up through it, so the hero's edge has
-   nothing to meet and no flat band follows it. Without the 3D scene the
-   hero ends on its plain ground. */
-#work { --work-from: color-mix(in srgb, var(--th-schem-lit) 30%, var(--th-night)); }
+/* The colour the hero's last frame leaves at its foot: the lit floor under the X, which runs the full width of its
+   bottom edge once the camera has come to rest at the end of the pin (components/three). 01 Websites' sunrise starts
+   from it (Offers.tsx, `from` on its Horizon), so the hero's edge has nothing to meet. Without the 3D scene the hero
+   ends on its plain ground. Re-measure if HeroScene's palette changes. */
+.hero-plate, #websites { --hero-foot: #333439; }
+/* Phones frame the scene portrait (components/three/camera.ts) and the floor falls out of the frame: it ends dark. */
+@media (max-width: 767px) { .hero-plate, #websites { --hero-foot: #0e0e13; } }
+.hero-plate.is-static ~ #websites { --hero-foot: var(--th-night); }
+/* A client site (Offers.tsx CLIENTS): a raised card, its capture on top when there is one. */
+.of-client { display: block; max-width: 34rem; border-radius: 14px; overflow: hidden; background: var(--tone-raise); border: 1px solid var(--tone-line-soft); text-decoration: none; transition: border-color 0.3s var(--ease-io), transform 0.5s var(--ease-out); }
+.of-client:hover { border-color: var(--tone-line); transform: translateY(-2px); }
+.of-client-shot { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; }
+.of-client-body { display: flex; flex-direction: column; gap: 0.4rem; padding: 1.1rem 1.25rem 1.2rem; }
+.of-client-name { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; color: var(--tone-fg); }
+.of-client-line { font-size: 0.95rem; line-height: 1.45; color: var(--tone-fg-2); }
+.of-client-meta { margin-top: 0.35rem; color: var(--tone-fg-3); }
+.of-title { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; color: var(--tone-fg); }
 /* Phones frame the scene portrait (components/three/camera.ts), and the
    floor falls mostly out of the bottom of the frame, which ends on a
-   darker blue (measured rgb(10, 17, 44)). */
-@media (max-width: 767px) {
-  #work { --work-from: color-mix(in srgb, var(--th-schem-lit) 6%, var(--th-night)); }
-}
-.hero-plate.is-static ~ #work { --work-from: var(--th-night); }
-@media (prefers-reduced-motion: reduce) {
-  #work { --work-from: var(--th-night); }
-}
+   darker blue (measured rgb(19, 19, 18)). */
 
 /* ─── Geometry ─────────────────────────────────────────────── */
 .wk-card {

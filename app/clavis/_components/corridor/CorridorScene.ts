@@ -9,12 +9,17 @@ import type { RGB, Theme } from "@/lib/theme";
 
 import { around, createInk, gridUV, pair, sampleUV, type Anchor, type InkSpec } from "./ink";
 import { L_AIR, L_BACK, L_GLOW, L_SEE, L_SOLID, WARM, airMat, box, glowMat, pause, type Fitting } from "./kit";
-import { DESK_Z, LIFT_WALL, LZ0, LZ1, YL, buildLift, buildLobby } from "./lobby";
-import { BEATS, DESK_DELAY, DOOR_AT, DOWN, FINALE, UP, clamp, flareAt, lerp, morphAt, seg, smooth } from "./story";
+import { CH, DOOR_W, HW, INSET, WALL_T, ZF } from "./dims";
+import { DESK_Z, LZ0, LZ1, YL, buildLift, buildLobby } from "./lobby";
+import { buildOffice } from "./office";
+import * as path from "./path";
+import { PACE, curveShot, keyframes, paceOf, shotAt, type Pace, type Shot } from "./path";
+import { buildRoom } from "./room";
+import { BEATS, DAWN, DESK_DELAY, DOOR_AT, DOWN, END, FINALE, SUNRISE, UP, clamp, flareAt, lerp, morphAt, seg, smooth } from "./story";
 import * as T from "./textures";
 
 /**
- * ONE NIGHT AT THE GRAND MARINA, in three.js (loaded on demand by
+ * ONE NIGHT AT CLAVIS HOTEL, in three.js (loaded on demand by
  * CorridorStage.tsx): a modern hotel, run by Clavis.
  *
  * Two sets, one above the other, and only the one the camera is in is drawn.
@@ -36,8 +41,8 @@ import * as T from "./textures";
  *             (one move, story.ts UP; the shot changes inside the flare)
  *   door      the guest's key card at 304's lock (the hotel's own), and the
  *             door swings open on amber light (the app's own check-in moment)
- *   rooms     a wave of status lights down the corridor; the housekeeping board
- *   request   307 asks; a pulse runs to housekeeping's phone
+ *   rooms     a wave of status lights down the corridor, passed on the way to 307
+ *   request   307 calls the desk; it lands on housekeeping's board, a pulse runs to their phone
  *   service   room service arrives at 302; F&B
  *   audit     02:00, the night audit runs itself: the corridor's lights dim for
  *             the night, and the light they give up becomes the numbers
@@ -81,22 +86,19 @@ export type CorridorScene = {
    */
   setSafeLeft: (px: number) => void;
   setXray: (on: boolean) => void;
+  /** While on (and the stage is on screen), the hotel keeps breathing by itself: the camera's slow sway, the dust in the light. Off on small devices. */
+  setAmbient: (on: boolean) => void;
+  /** The owner's brief is up: the wordmark fades from the monitor, on its own clock. */
+  setBrief: (on: boolean) => void;
+  /** The pace of the path the camera flies at this frame's shape (path.ts): the stage times its moves by it. */
+  pace: () => Pace;
   dispose: () => void;
 };
 
-type Shot = { pos: [number, number, number]; tgt: [number, number, number]; fov: number };
-type Key = { p: number; s: Shot; cut?: boolean };
-
 /* ── The third floor ──────────────────────────────────────────── */
-const HW = 1.15; // half the corridor's width
-const CH = 2.7; // ceiling
 const WAIN = 1.0; // the wainscot's top
 const ZN = 6; // near end
-const ZF = -15.2; // far end: the window
-const DOOR_W = 1.0;
 const DOOR_H = 2.2;
-const WALL_T = LIFT_WALL;
-const INSET = 0.07; // how far a door sits behind the wall's face
 const LIFT3_Z = 3.9; // the third floor's lift, in the left wall near the end
 
 type Door = { n: string; side: -1 | 1; z: number; status: T.Status };
@@ -121,90 +123,15 @@ const v3 = (x: number, y: number, z: number): [number, number, number] => [x, y,
 const OPEN_FROM: Shot = { pos: v3(0.55, YL + 1.6, 11.2), tgt: v3(-0.1, YL + 1.45, -9.5), fov: 40 };
 const OPEN_VIA: Shot = { pos: v3(0.6, YL + 1.66, 6.6), tgt: v3(-0.1, YL + 1.45, -9.5), fov: 42 };
 const OPEN_HOLD = 500; // ms on the street, in the dark
-const OPEN_MOVE = 3600; // ms for the glide in
+const OPEN_MOVE = 4000; // ms for the glide in: 9.6 m, peaking at 4.5 m/s, inside the lobby's limit (path.ts PACE)
 const CASCADE = 1500; // ms for the lights to run each set's length
 
 /** Where the check-in's light gathers in the flare: over the desk, and over the corridor ahead of 304. */
-const RISE_AT = new THREE.Vector3(0.3, YL + 3.7, -9.1);
-const FALL_FROM = new THREE.Vector3(0.45, 2.55, -4.9);
+const RISE_AT = new THREE.Vector3(...path.RISE_AT);
+const FALL_FROM = new THREE.Vector3(...path.FALL_FROM);
 /** The corridor window's middle: dawn's flare opens from it. */
 const WINDOW_AT = new THREE.Vector3(0, CH / 2, ZF);
 
-/**
- * Keyframes for the camera. Between keys it eases; a `cut` key is jumped to
- * (only ever inside a flare, story.ts UP and DOWN).
- */
-function keyframes(tall: boolean, monitor: Shot): Key[] {
-  const t = <A, B>(wide: A, narrow: B) => (tall ? narrow : wide);
-  const v = (p: THREE.Vector3): [number, number, number] => [p.x, p.y, p.z];
-  const HERO: Shot = t({ pos: v3(1.0, YL + 1.72, 1.6), tgt: v3(-0.25, YL + 1.45, -9.5), fov: 44 }, { pos: v3(0.5, YL + 1.75, 3.4), tgt: v3(-0.3, YL + 1.5, -9.5), fov: 46 });
-  // Leaning over the counter: the frame stays on the stone top, clear of the onyx face below its edge.
-  const DESK: Shot = t({ pos: v3(0.7, YL + 1.72, -7.45), tgt: v3(0.52, YL + 1.12, -7.98), fov: 40 }, { pos: v3(0.6, YL + 1.95, -7.4), tgt: v3(0.54, YL + 1.12, -7.98), fov: 44 });
-  // Up: rising off the counter after the light, looking up into it...
-  const RISE: Shot = t({ pos: v3(0.62, YL + 2.3, -7.0), tgt: v(RISE_AT), fov: 46 }, { pos: v3(0.55, YL + 2.35, -6.6), tgt: v(RISE_AT), fov: 52 });
-  // ...and, still rising, out of it on the third floor, looking up at it over the corridor.
-  const ARRIVE: Shot = t({ pos: v3(-0.25, 0.95, -2.95), tgt: v(FALL_FROM), fov: 46 }, { pos: v3(-0.55, 1.0, -1.9), tgt: v(FALL_FROM), fov: 52 });
-  // 304, its status light just inside the top of the frame.
-  const DOOR: Shot = t({ pos: v3(-0.38, 1.48, -4.35), tgt: v3(1.15, 1.42, -6.45), fov: 42 }, { pos: v3(-0.7, 1.55, -2.7), tgt: v3(1.15, 1.3, -6.45), fov: 42 });
-  const ROOMS: Shot = { pos: v3(0.0, 1.46, 0.7), tgt: v3(0.0, 1.62, -14), fov: 46 };
-  const REQUEST: Shot = t({ pos: v3(0.52, 1.5, -8.55), tgt: v3(-1.15, 1.36, -11.85), fov: 40 }, { pos: v3(0.8, 1.55, -7.0), tgt: v3(-1.15, 1.4, -11.85), fov: 40 });
-  const SERVICE: Shot = t({ pos: v3(-0.58, 1.38, 0.2), tgt: v3(0.95, 0.72, -2.25), fov: 40 }, { pos: v3(-0.8, 1.5, 1.7), tgt: v3(0.95, 0.75, -2.25), fov: 40 });
-  const AUDIT: Shot = { pos: v3(0.0, 1.62, 1.5), tgt: v3(0.0, 1.42, -14), fov: 42 };
-  // Down: into the window's morning light...
-  const WINDOW: Shot = { pos: v3(0.0, 1.5, -8.6), tgt: v3(0.0, 1.42, -16), fov: 36 };
-  // ...and out of it inside the lobby's glass front at dawn, still moving in, toward the desk.
-  const DAWN: Shot = t({ pos: v3(1.15, YL + 1.95, 5.4), tgt: v3(-0.4, YL + 1.4, -8.4), fov: 40 }, { pos: v3(0.9, YL + 2.05, 5.8), tgt: v3(-0.5, YL + 1.35, -8.4), fov: 44 });
-  const NEAR: Shot = t({ pos: v3(0.6, YL + 1.6, -5.9), tgt: v3(-1.3, YL + 1.5, -8.3), fov: 40 }, { pos: v3(0.6, YL + 1.75, -4.9), tgt: v3(-1.3, YL + 1.5, -8.3), fov: 42 });
-  const B = BEATS;
-  return [
-    { p: 0, s: HERO },
-    { p: B.desk[0] - 0.012, s: HERO },
-    { p: B.desk[0] + 0.032, s: DESK },
-    { p: UP.hold, s: DESK },
-    { p: UP.cut, s: RISE },
-    { p: UP.cut, s: ARRIVE, cut: true },
-    { p: UP.settle, s: DOOR },
-    { p: B.rooms[0] - 0.012, s: DOOR },
-    { p: B.rooms[0] + 0.032, s: ROOMS },
-    { p: B.request[0] - 0.012, s: ROOMS },
-    { p: B.request[0] + 0.032, s: REQUEST },
-    { p: B.service[0] - 0.012, s: REQUEST },
-    { p: B.service[0] + 0.032, s: SERVICE },
-    { p: B.audit[0] - 0.012, s: SERVICE },
-    { p: B.audit[0] + 0.032, s: AUDIT },
-    { p: B.down[0], s: AUDIT },
-    { p: DOWN.cut, s: WINDOW },
-    { p: DOWN.cut, s: DAWN, cut: true },
-    { p: FINALE.near, s: NEAR },
-    { p: FINALE.monitor, s: monitor },
-    { p: 1, s: monitor },
-  ];
-}
-
-function mixShot(a: Shot, b: Shot, k: number): Shot {
-  return {
-    pos: [lerp(a.pos[0], b.pos[0], k), lerp(a.pos[1], b.pos[1], k), lerp(a.pos[2], b.pos[2], k)],
-    tgt: [lerp(a.tgt[0], b.tgt[0], k), lerp(a.tgt[1], b.tgt[1], k), lerp(a.tgt[2], b.tgt[2], k)],
-    fov: lerp(a.fov, b.fov, k),
-  };
-}
-
-/** A quadratic Bézier through three shots. */
-function curveShot(a: Shot, c: Shot, b: Shot, t: number): Shot {
-  return mixShot(mixShot(a, c, t), mixShot(c, b, t), t);
-}
-
-function camAt(p: number, ks: Key[]): Shot {
-  if (p <= ks[0].p) return ks[0].s;
-  for (let i = 0; i < ks.length - 1; i++) {
-    const a = ks[i];
-    const b = ks[i + 1];
-    if (p >= b.p) continue;
-    if (b.cut || b.p - a.p <= 1e-6) return a.s;
-    return mixShot(a.s, b.s, smooth((p - a.p) / (b.p - a.p)));
-  }
-  return ks[ks.length - 1].s;
-}
 
 const NIGHT = 0x0a0807;
 const AMBER = new THREE.Color(0xf59e0b);
@@ -235,7 +162,8 @@ const STATUS_COL: Record<T.Status, THREE.Color> = {
 };
 
 const col = (c: RGB) => new THREE.Color(`rgb(${c[0]}, ${c[1]}, ${c[2]})`);
-const easeIO = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+/** The opening's ease: smootherstep, whose peak is 1.875 times its average (a cubic ease-in-out's is 3: 8 m/s). */
+const easeIO = (t: number) => t * t * t * (t * (6 * t - 15) + 10);
 
 /** A Clavis screen in the air: the app's own pixels, with rounded corners and a moment of power-on glow.
     `burn` takes it away from the top down behind a line of light, as its pixels leave as light (story.ts UP). */
@@ -453,7 +381,7 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
   bronze.push(box(HW * 2, 0.06, 0.08).translate(0, CH - 0.03, ZF + 0.04));
   for (const side of [-1, 1]) bronze.push(box(0.06, CH, 0.08).translate(side * (HW - 0.03), CH / 2, ZF + 0.04));
   DOORS.forEach((d, i) => {
-    if (i === I304) return;
+    if (i === I304 || i === I302) return;
     leaves.push(box(0.045, DOOR_H - 0.02, DOOR_W - 0.03, 1.1).translate(d.side * (HW + INSET + 0.0225), (DOOR_H - 0.02) / 2, d.z));
   });
   const merged = (gs: THREE.BufferGeometry[], m: THREE.Material) => {
@@ -477,6 +405,17 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
   leaf304.position.set(0.0225, (DOOR_H - 0.02) / 2, -(DOOR_W - 0.03) / 2);
   leaf304.castShadow = leaf304.receiveShadow = true;
   hinge.add(leaf304);
+  // 302's opens too, for room service. It hangs on its far side (its latch on the near one), so it swings away
+  // from the camera coming down the corridor and leaves the near side of the room clear for the walk in.
+  const d302 = DOORS[I302];
+  const hinge302 = new THREE.Group();
+  hinge302.position.set(HW + INSET, 0, d302.z - DOOR_W / 2 + 0.015);
+  floor3.add(hinge302);
+  const leaf302 = new THREE.Mesh(box(0.045, DOOR_H - 0.02, DOOR_W - 0.03, 1.1), mDoor);
+  leaf302.position.set(0.0225, (DOOR_H - 0.02) / 2, (DOOR_W - 0.03) / 2);
+  leaf302.castShadow = leaf302.receiveShadow = true;
+  hinge302.add(leaf302);
+  const hw302 = new THREE.Group();
 
   /* Door hardware, plaques, status lights. */
   const hardware: THREE.BufferGeometry[] = [];
@@ -512,6 +451,21 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
       lock.position.add(off);
       ring.position.add(off);
       hw304.add(m, lock, ring);
+    } else if (i === I302) {
+      // Its latch is on the near side: the lever mirrored, pointing back toward the hinge.
+      const mz = 2 * d.z - lz;
+      const mirrored = [
+        box(0.012, 0.22, 0.036).translate(face - s * 0.006, 1.02, mz),
+        box(0.026, 0.02, 0.022).translate(face - s * 0.019, 1.0, mz),
+        box(0.016, 0.018, 0.13).translate(face - s * 0.034, 1.0, mz - 0.06),
+      ];
+      lever.forEach((x) => x.dispose());
+      const off = new THREE.Vector3(-(HW + INSET), 0, -(d.z - DOOR_W / 2 + 0.015));
+      const m = new THREE.Mesh(mergeGeometries(mirrored.map((x) => x.translate(off.x, off.y, off.z))), mBrass);
+      lock.position.z = ring.position.z = mz;
+      lock.position.add(off);
+      ring.position.add(off);
+      hw302.add(m, lock, ring);
     } else {
       hardware.push(...lever);
       floor3.add(lock, ring);
@@ -548,6 +502,7 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
     unders.push(under);
   });
   hinge.add(hw304);
+  hinge302.add(hw302);
   merged(hardware, mBrass);
 
   /* Light fittings: the cove runs, downlights, sconces. */
@@ -648,6 +603,26 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
   // Drawn from within, and never in the way of light (L_SEE): drawn black from outside, its near face would fill the doorway.
   roomShell.layers.set(L_SEE);
   room304.add(inside, roomShell);
+  // 304 itself, furnished, for the camera to walk into (room.ts). The wall of light and the shell that stood in
+  // for it before are kept (the glow pass still reads `insideMat`) but never drawn.
+  const guest = buildRoom({ x0: HW + WALL_T, zc: d304.z, depth: 5.2, width: 3.6, ch: CH }, { walnut: mWain, fabric: mFabric, carpet: mCarpet, brass: mBrass, linen: mLinen, glass: mGlass, ceiling: mCeiling }, nightCity);
+  room304.add(guest.group);
+  inside.visible = false;
+  roomShell.visible = false;
+  // 302, the same room mirrored, as the room next door is: lit, its curtains open, its guest up and waiting for
+  // supper. From the door its bed is on the right (behind the kitchen's screen) and the tray by the window on the
+  // left, under the caption, where 304's bed would stand in the words' light. Its floor lamp is off: from there it
+  // would stand behind the title. (A mirrored mesh draws right: three.js flips its winding for a negative scale.)
+  const z302 = DOORS[I302].z;
+  const guest302 = buildRoom({ x0: HW + WALL_T, zc: z302, depth: 5.2, width: 3.6, ch: CH }, { walnut: mWain, fabric: mFabric, carpet: mCarpet, brass: mBrass, linen: mLinen, glass: mGlass, ceiling: mCeiling }, nightCity);
+  guest302.group.scale.z = -1;
+  guest302.group.position.z = 2 * z302;
+  guest302.spots.forEach((s) => (s.z = 2 * z302 - s.z));
+  floor3.add(guest302.group);
+  const LEVELS302 = [1, 1, 1, 0] as const;
+  guest302.set(LEVELS302, 1);
+  /** 302's window: down to the back office, the camera goes into its light. */
+  const WINDOW302_AT = new THREE.Vector3(HW + WALL_T + 5.2, 1.4, DOORS[I302].z);
   const spill = new THREE.SpotLight(0xffaa55, 0, 9, 0.78, 0.55, 1.4);
   spill.position.set(HW + 0.9, 2.0, d304.z);
   spill.target.position.set(-HW, 0.1, d304.z + 0.4);
@@ -696,7 +671,8 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
 
   // Room service at 302: a tray on its stand, under a cloche.
   const tray = new THREE.Group();
-  tray.position.set(0.74, 0, DOORS[I302].z + 0.62);
+  // Inside 302 now, by the window, in front of its armchair.
+  tray.position.set(HW + WALL_T + 3.41, 0, DOORS[I302].z - 1.0);
   floor3.add(tray);
   const legs = new THREE.Mesh(
     mergeGeometries([
@@ -737,6 +713,9 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
   const lobbySet = new THREE.Group();
   scene.add(lobbySet);
   const lobby = await buildLobby(lobbySet, mats, { night: nightCity, dawn: dawnCity, wash: tWash }, brand);
+  // The back office, off the lobby behind the desk: the audit at 2 am, and dawn in its window (office.ts).
+  const office = buildOffice({ walnut: mWain, fabric: mFabric, carpet: mCarpet, brass: mBrass, metal: mMetal, glass: mGlass, ceiling: mCeiling }, { night: nightCity, dawn: dawnCity });
+  lobbySet.add(office.group);
   lobby.lift.setFloor("L");
   await pause();
   fittings.push(...lobby.fittings);
@@ -808,7 +787,6 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
   /* The Clavis screens (drawn last, true to the app; loaded at the end of the build). */
   const shots: Record<string, THREE.Texture> = {};
   await pause();
-  const chatTex = T.chatScreen();
   const screenMat = screenMaterial(glow);
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), screenMat);
   screen.frustumCulled = false;
@@ -820,6 +798,33 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
   word.frustumCulled = false;
   word.visible = false;
   ui.add(word);
+
+  /* The morning's dashboard at work (setBrief). The owner reloads it, and three rooms housekeeping finished in the
+     night come up ready, as a reload shows them (nothing on that screen updates by itself); its clock reads the
+     morning, not the capture's 02:56. Laid on the monitor's own plane, in dashboard.png's pixels, which the
+     screen's texture (tex/dashboard.jpg) is made from. */
+  const IMG = { w: 2400, h: 1500 };
+  const MON = { w: 0.6, h: 0.375 };
+  const blank1 = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1);
+  blank1.needsUpdate = true;
+  const onMon = (x: number, y: number, w: number, h: number, map: THREE.Texture) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry((w / IMG.w) * MON.w, (h / IMG.h) * MON.h), new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
+    m.position.set(((x + w / 2) / IMG.w - 0.5) * MON.w, (0.5 - (y + h / 2) / IMG.h) * MON.h, 0.0015);
+    m.visible = false;
+    lobby.monitor.add(m);
+    return m;
+  };
+  const TILE = { y: 509, w: 47, h: 84 };
+  const READY_X = 700; // 2002, ready in the capture
+  const flips = [864, 973, 1245].map((x) => onMon(x, TILE.y, TILE.w, TILE.h, blank1)); // 2005, 2007, 2012: dirty in it
+  const clockTex = T.morningClock(brand);
+  const clock = onMon(1450, 268, 132, 46, clockTex);
+  const pointerTex = T.pointer();
+  const pointer = onMon(0, 0, 40, 40, pointerTex);
+  pointer.position.z = 0.002;
+  const morningBits = [...flips, clock, pointer];
+  /** Where on the dashboard (its pixels) the pointer is: from the middle of the screen to the reload button. */
+  const placeOnMon = (m: THREE.Mesh, x: number, y: number) => m.position.set((x / IMG.w - 0.5) * MON.w + 0.004, (0.5 - y / IMG.h) * MON.h - 0.004, m.position.z);
 
   /* The flare between places (story.ts UP, DOWN): light that opens out of a
      point until it fills the frame, so the shot can change inside it. Over
@@ -864,13 +869,16 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
   };
   const KEYS_WIDE = keyframes(false, monShot(1.1));
   const KEYS_TALL = keyframes(true, monShot(2.0));
+  // Worked out when first asked for (a few milliseconds each), then kept.
+  let paceWide: Pace | null = null;
+  let paceTall: Pace | null = null;
+  const paceNow = () => (portrait() ? (paceTall ??= paceOf(KEYS_TALL, PACE, END)) : (paceWide ??= paceOf(KEYS_WIDE, PACE, END)));
 
   /* What turns into what. */
   const keyNearFirst = (_x: number, _y: number, z: number) => -z;
   const keyTopFirst = (_x: number, y: number) => -y;
   type Beat = { beat: readonly [number, number]; shot: string | null; aspect: number; make: () => InkSpec; spec: InkSpec | null; spread: number; delay?: number; start?: number };
-  const statusAfterWave = (i: number): T.Status => (i === I304 ? "occupied" : DOORS[i].n === "303" || DOORS[i].n === "306" ? "ready" : DOORS[i].status);
-  const BEATS_INK: Record<"desk" | "rooms" | "request" | "service" | "audit", Beat> = {
+  const BEATS_INK: Record<"desk" | "request" | "service" | "audit", Beat> = {
     desk: {
       beat: BEATS.desk,
       shot: "compliance",
@@ -899,22 +907,10 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
         return pair(start, color, gridUV(N, 1.6), { key: (x) => x });
       },
     },
-    rooms: {
-      beat: BEATS.rooms,
-      shot: "housekeeping",
-      aspect: 1.6,
-      spread: 0.5,
-      spec: null,
-      make: () => {
-        const a: Anchor[] = statusBars.map((b, i) => ({ p: b.position.clone(), c: STATUS_COL[statusAfterWave(i)].clone().multiplyScalar(1.4) }));
-        const s = around(a, N, [0.05, 0.025, 0.07], 22);
-        return pair(s.start, s.color, gridUV(N, 1.6), { key: keyNearFirst });
-      },
-    },
     request: {
       beat: BEATS.request,
-      shot: null, // the guest's conversation (drawn: WhatsApp is next)
-      aspect: 720 / 1480,
+      shot: "housekeeping", // the desk logs 307's call, and it lands on housekeeping's board (no WhatsApp on /clavis for now)
+      aspect: 1.6,
       spread: 0.35,
       spec: null,
       make: () => {
@@ -924,7 +920,7 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
           { p: new THREE.Vector3(d.side * (HW - 0.011), 1.55, d.z + DOOR_W / 2 + 0.2), c: new THREE.Color(1, 0.95, 0.88), w: 1 },
         ];
         const s = around(a, N, [0.05, 0.08, 0.08], 23);
-        return pair(s.start, s.color, gridUV(N, 720 / 1480), { key: keyTopFirst });
+        return pair(s.start, s.color, gridUV(N, 1.6), { key: keyTopFirst });
       },
     },
     service: {
@@ -949,9 +945,12 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
       spread: 0.5,
       spec: null,
       make: () => {
-        // The corridor's own lights, giving up their light as they dim for the night. Only those ahead of
-        // the camera: the ones over its head would leave from behind it.
-        const s = around(nightLights.filter((a) => a.p.z < -0.8), N, [0.02, 0.015, 0.02], 25);
+        // In the back office: the light leaves its lit screen and its lamp.
+        const a: Anchor[] = [
+          { p: office.screen.position.clone(), c: new THREE.Color(1, 0.95, 0.85).multiplyScalar(1.3), w: 2 },
+          { p: office.lampAt.clone(), c: new THREE.Color(1, 0.8, 0.55).multiplyScalar(1.3), w: 1 },
+        ];
+        const s = around(a, N, [0.14, 0.09, 0.05], 25);
         return pair(s.start, s.color, gridUV(N, 1.6), { key: keyNearFirst });
       },
     },
@@ -993,7 +992,7 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
     if (!tex) return null;
     const key = `${w}x${h}/${safeLeft}`;
     if (rise?.key === key) return rise.spec;
-    aim(camAt(UP.dissolve[0], portrait() ? KEYS_TALL : KEYS_WIDE), refCam, null);
+    aim(shotAt(UP.dissolve[0], portrait() ? KEYS_TALL : KEYS_WIDE), refCam, null);
     const [sw, sh] = present(1.6, riseP, riseQ, refCam);
     const m = new THREE.Matrix4().compose(riseP, riseQ, one);
     const smp = sampleUV(tex.image as HTMLImageElement, N, () => true, 61, 256);
@@ -1127,6 +1126,18 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
   let ambLast = performance.now();
   let lastInput = performance.now(); // when the visitor last scrolled, or anything else asked for a frame
   let ambientTimer = 0;
+  let ambientOn = false; // setAmbient: the hotel moves by itself, not only for a while after the last scroll
+  let briefOn = false; // setBrief: the owner's brief is up, and the wordmark has made way for it
+  let briefV = 0;
+  let briefLast = performance.now();
+  let briefSince: number | null = null; // when the brief came up: the dashboard's reload plays from here
+  let centerK = 0; // the ending's framing: 1 sets the camera's axis in the middle of a wide frame, a little high
+  let endSince: number | null = null; // since when the night has rested on the wordmark: the camera drifts in
+  let drift = 0;
+  let driftLast = performance.now();
+  let welcomeAt: number | null = null; // when the camera stepped into 304: its welcome plays from here
+  let dawnT = 0; // how far dawn has come in the back office's window, on its own clock
+  let dawnLast = performance.now();
   const preP = new THREE.Vector3();
   const preQ = new THREE.Quaternion();
   const YAW = -0.12; // each screen turned a touch, its right edge toward the camera
@@ -1161,7 +1172,7 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
     return clamp((now - openAt - OPEN_HOLD) / OPEN_MOVE);
   }
 
-  function aim(s: Shot, cam = camera, jitter: THREE.Vector3 | null = shake) {
+  function aim(s: Shot, cam = camera, jitter: THREE.Vector3 | null = shake, center = cam === camera ? centerK : 0) {
     cam.position.set(s.pos[0], s.pos[1], s.pos[2]);
     cam.fov = s.fov;
     cam.aspect = w / h;
@@ -1169,7 +1180,8 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
     if (jitter) cam.position.add(jitter);
     // The captions own the left of a wide frame and the top of a tall one.
     if (portrait()) cam.setViewOffset(w, h, 0, -0.12 * h, w, h);
-    else cam.setViewOffset(w, h, -SHIFT * w, 0, w, h);
+    // The ending stands in the middle, raised so its words fit under it (centerK).
+    else cam.setViewOffset(w, h, -SHIFT * w * (1 - center), 0.1 * h * center, w, h);
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
   }
@@ -1299,20 +1311,41 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
     const V = BEATS.service;
     const A = BEATS.audit;
 
+    // The owner's brief (setBrief) comes and goes on its own clock.
+    briefV += (briefOn ? 1 - briefV : -briefV) * (1 - Math.exp(-Math.min(0.05, (now - briefLast) / 1000) / 0.22));
+    briefLast = now;
+    if (Math.abs((briefOn ? 1 : 0) - briefV) > 0.002) busy = true;
+    else briefV = briefOn ? 1 : 0;
+    // The ending is framed on the wordmark in the middle of the frame; the brief takes it back to the side.
+    centerK = smooth(seg(p, [FINALE.near, FINALE.monitor])) * (1 - briefV);
+    // At rest on the wordmark the camera drifts in, very slowly; leaving, it eases back.
+    if (p > FINALE.linger[1] - 0.003 && !briefOn) endSince ??= now;
+    else endSince = null;
+    const dWant = endSince === null ? 0 : 1 - (1 - clamp((now - endSince) / 16000)) ** 3;
+    drift = endSince === null ? drift * Math.exp(-Math.min(0.05, (now - driftLast) / 1000) / 0.45) : dWant;
+    driftLast = now;
+    if (drift < 0.001) drift = 0;
+    if ((endSince !== null && dWant < 1) || (endSince === null && drift > 0)) busy = true;
+
     // The camera first: where it is decides which set the lights serve.
     const ot = openT(now);
     if (opening && openAt !== null && ot < 1) driven = true;
-    let shot = camAt(p, portrait() ? KEYS_TALL : KEYS_WIDE);
+    let shot = shotAt(p, portrait() ? KEYS_TALL : KEYS_WIDE);
     if (ot < 1) shot = curveShot(OPEN_FROM, OPEN_VIA, shot, easeIO(ot));
     if (!openedSent && opening && ot >= 0.72) {
       openedSent = true;
       o.onOpened();
     }
     shake.set(0, 0, 0);
-    const breath = 1 - seg(p, [0, 0.05]);
+    // The title breathes; with the hotel's own motion on, so does every place the night rests at.
+    const breath = Math.max(1 - seg(p, [0, 0.05]), ambientOn ? 0.6 : 0);
     if (breath > 0 && ot >= 1) {
       shake.x += Math.sin(secs * 0.31) * 0.02 * breath;
       shake.y += Math.sin(secs * 0.23 + 1) * 0.012 * breath;
+    }
+    if (drift > 0) {
+      const f = tgtV.set(shot.tgt[0] - shot.pos[0], shot.tgt[1] - shot.pos[1], shot.tgt[2] - shot.pos[2]).normalize();
+      shake.addScaledVector(f, 0.11 * drift);
     }
     aim(shot);
     const inLobby = camera.position.y < -5;
@@ -1323,21 +1356,57 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
     // Light: the opening cascade, the night audit's dim, dawn.
     if (lightsAt !== null && !lightsInstant && now - lightsAt < CASCADE + 400) driven = true;
     const night = smooth(seg(p, [A[0] + 0.02, A[0] + 0.05]));
-    const dawn = smooth(seg(p, DOWN.dawn));
+    // Dawn in the office's window plays on its own clock once the scroll has turned the night past the audit
+    // (story.ts DAWN), like a time-lapse, quicker back; and it is made to finish if the camera goes on out.
+    const dawnDt = Math.min(0.1, (now - dawnLast) / 1000);
+    dawnLast = now;
+    dawnT = p >= DAWN.dawn[0] ? Math.min(1, dawnT + dawnDt / 3.2) : Math.max(0, dawnT - dawnDt / 1.2);
+    if (dawnT > 0 && dawnT < 1) driven = true;
+    const dawn = Math.max(smooth(dawnT), smooth(seg(p, [DAWN.dawn[1], BEATS.close[0]])));
+    office.set(dawn);
+    // The ending: the lobby goes quiet and dark round the gold wordmark, the monitor with it; the owner's brief
+    // brings the room back up.
+    const hush = smooth(seg(p, [FINALE.monitor, FINALE.crisp[1]])) * (1 - briefV);
+    const keepLit = 1 - 0.82 * hush;
+    // Inside 304 (room.ts): its welcome, on its own clock from when the camera steps in: the entry's light, the
+    // bedside lamps one after the other, the floor lamp, then the curtains part on the city. The hotel's own room
+    // controls do it (a key card in the slot), not Clavis. Back before the door, the room is dark again.
+    if (p >= BEATS.room[0] + 0.012) welcomeAt ??= now;
+    if (p < BEATS.door[0]) welcomeAt = null;
+    const wt = welcomeAt === null ? -1 : (now - welcomeAt) / 1000;
+    const lampOn = (d: number) => smooth(clamp((wt - d) / 0.45));
+    const levels = [lampOn(0), lampOn(0.7), lampOn(1.05), lampOn(1.6)];
+    guest.set(levels, smooth(clamp((wt - 1.3) / 2.6)));
+    if (wt >= 0 && wt < 4.2) driven = true;
+
     for (const f of fittings) {
-      const l = lit(now, f.z, f.area) * (f.area === "corridor" ? lerp(1, 0.45, night) * lerp(1, 0.3, dawn) : lerp(1, 0.55, dawn));
+      const l = lit(now, f.z, f.area) * (f.area === "corridor" ? lerp(1, 0.45, night) * lerp(1, 0.3, dawn) : lerp(1, 0.55, dawn) * keepLit);
       f.mat.color.copy(f.base).multiplyScalar(0.02 + l);
       if (f.air) f.air.opacity = (f.airBase ?? 0) * l;
     }
-    const spots = inLobby ? lobby.lights : corridorSpots;
+    // The pool follows the camera into the lobby, the back office, and 304 (lighting it lamp by lamp) or 302.
+    // At a room's door it hands over light by light, each going out before it moves, so nothing jumps: the two
+    // behind the camera as it crosses the threshold (x 0.6–1.1), the two down the corridor as it goes on in
+    // (x 1.4–1.9). Out of the room, the same the other way.
+    const inOffice = inLobby && office.holds(camera.position);
+    const spots = inOffice ? office.spots : inLobby ? lobby.lights : corridorSpots;
     const area = inLobby ? "lobby" : "corridor";
+    const officeLevel = [1.7, 0.45 + 0.9 * dawn, 0.75, 0.25 + 2.4 * dawn];
+    const room = inLobby ? null : p < BEATS.rooms[0] ? guest : p >= V[0] - 0.012 ? guest302 : null;
     pool.forEach((l, i) => {
       l.position.copy(spots[i % spots.length]);
       const z = spots[i % spots.length].z;
       const base = inLobby ? 3.4 : 3.8;
-      l.intensity = base * lit(now, z, area) * (inLobby ? lerp(1, 0.6, dawn) : lerp(1, 0.55, night) * lerp(1, 0.45, dawn));
+      l.intensity = inOffice ? officeLevel[i] : base * lit(now, z, area) * (inLobby ? lerp(1, 0.6, dawn) * keepLit : lerp(1, 0.55, night) * lerp(1, 0.45, dawn));
+      if (!room) return;
+      const f = smooth(clamp((camera.position.x - (i < 2 ? 0.6 : 1.4)) / 0.5));
+      if (f < 0.5) l.intensity *= 1 - 2 * f;
+      else {
+        l.position.copy(room.spots[i]);
+        l.intensity = (i === 0 ? 2.6 : 2.0) * (room === guest ? 0.06 + levels[i] : 0.12 + 0.88 * LEVELS302[i]) * (2 * f - 1);
+      }
     });
-    dawnLight.intensity = 6 * dawn;
+    dawnLight.intensity = 6 * dawn * keepLit;
     if (inLobby) {
       dawnLight.position.set(2, YL + 6, LZ0 + 8);
       dawnLight.target.position.set(0, YL, -6);
@@ -1345,7 +1414,7 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
       dawnLight.position.set(1.5, 6, ZF - 5);
       dawnLight.target.position.set(0, 0, -2);
     }
-    hemi.intensity = 0.12 + 0.8 * dawn;
+    hemi.intensity = (0.12 + 0.8 * dawn) * keepLit;
     moon.intensity = 0.18 * (1 - dawn);
     dawnMat.opacity = dawn;
     lobby.outsideDawn.opacity = dawn;
@@ -1391,17 +1460,22 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
     }
     // The door opens with the latch (story.ts CUES), stands open, and closes as the camera moves on: one after the other.
     const DB = BEATS.door;
-    const swing = smooth(seg(p, [cd + 0.016, cd + 0.03])) * (1 - smooth(seg(p, [DB[1] - 0.012, DB[1] - 0.002])));
-    // About 54° open: further, and from a phone's angle the door hides the room's light.
-    hinge.rotation.y = -0.95 * swing;
-    spill.intensity = 38 * swing;
+    // (It stays open while the camera goes in and comes back out, and closes behind it.)
+    const shut304 = smooth(seg(p, [BEATS.room[1] + 0.004, BEATS.room[1] + 0.016]));
+    // (Over 0.028 of p: at the night's own pace a door swung over 0.014 read as a slam.)
+    const swing = smooth(seg(p, [cd + 0.016, cd + 0.044])) * (1 - shut304);
+    // About 54° open: further, and from a phone's angle the door hides the room's light. As the camera steps in it
+    // swings on, wide, behind it: at 54° it stands across the way to the corner by the door, and back out.
+    const wide = smooth(seg(p, [BEATS.door[1] - 0.002, BEATS.room[0] + 0.016])) * (1 - shut304);
+    hinge.rotation.y = -(0.95 * swing + 1.55 * wide);
+    spill.intensity = 30 * swing * (0.45 + 0.55 * levels[0]);
     // Dark, it still costs every lit pixel its shadow lookups: out of the scene until the door opens.
     // Both ways are compiled in the first frame (warmShaders), so the switch never compiles mid-scroll.
     spill.visible = swing > 0.001;
     wedgeMat.opacity = 0.9 * swing;
     wedge.visible = swing > 0.001;
     insideMat.color.copy(DOOR_LIGHT).multiplyScalar(0.85 + 0.35 * swing);
-    const in304 = seg(p, [cd + 0.028, cd + 0.034]);
+    const in304 = seg(p, [cd + 0.036, cd + 0.044]);
 
     // Housekeeping: the phone on the trolley, and the wave down the corridor.
     const phonePulse = Math.sin(Math.PI * seg(p, [R[0], R[0] + 0.03]));
@@ -1424,11 +1498,10 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
       pulseMat.color.copy(AMBER).multiplyScalar(2.2);
     }
 
-    // Room service: the tray arrives at 302.
-    const trayIn = smooth(seg(p, [V[0] - 0.008, V[0] + 0.01]));
-    tray.visible = trayIn > 0.001;
-    tray.scale.setScalar(0.85 + 0.15 * trayIn);
-    tray.position.y = (1 - trayIn) * 0.12;
+    // Room service: 302's door opens wide as the camera comes to it, and stays open; the tray is in by the window.
+    const open302 = smooth(seg(p, [V[0] - 0.006, V[0] + 0.008]));
+    hinge302.rotation.y = 1.35 * open302;
+    unders[I302].visible = open302 < 0.02;
 
     // Each door's lights. 304 is ready until the check-in's light comes down on it (UP), then occupied.
     const allLit = lit(now, ZF, "corridor");
@@ -1446,6 +1519,8 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
         const ok = seg(p, [cd + 0.012, cd + 0.032]);
         if (ok > 0 && ok < 1) ring.color.copy(LOCK_OK).multiplyScalar(2.6 * (1 - ok) + 0.5);
       }
+      // 302's stands open as the camera walks past its edge: its ring would float in the room, lit.
+      if (i === I302) ring.color.multiplyScalar(1 - 0.92 * open302);
       underMats[i].color.copy(DOOR_LIGHT).multiplyScalar(0.55 * lerp(1, 0.6, night));
     });
     underMats[I304].color.copy(DOOR_LIGHT).multiplyScalar(0.55 * in304);
@@ -1454,7 +1529,7 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
     // Light → screen, at whichever beat the scroll is on.
     ink.points.visible = false;
     screen.visible = false;
-    for (const key of ["desk", "rooms", "request", "service", "audit"] as const) {
+    for (const key of ["desk", "request", "service", "audit"] as const) {
       const B = BEATS_INK[key];
       const [a, b] = B.beat;
       // The desk's screen stays until it turns to light and rises (UP), rather than leaving with its beat.
@@ -1462,7 +1537,7 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
       if (p < a + 0.01 || p > (desk ? UP.dissolve[1] : b)) continue;
       const m = morphAt(p, B.beat, B.delay ?? 0);
       if (desk) m.exit = 0; // it leaves as light instead (the burn, below)
-      const tex = B.shot ? (shots[B.shot] ?? null) : chatTex;
+      const tex = B.shot ? (shots[B.shot] ?? null) : null;
       const [sw, sh] = present(B.aspect, preP, preQ);
       mB.compose(preP, preQ, one);
       if (m.out < 1 && m.prog > 0) {
@@ -1506,10 +1581,11 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
     // The flares the camera passes through between places.
     const fu = flareAt(p, UP.flare);
     const fd = flareAt(p, DOWN.flare);
-    const fl = Math.max(fu, fd);
+    const fs = flareAt(p, SUNRISE.flare);
+    const fl = Math.max(fu, fd, fs);
     flare.visible = fl > 0.001 && !xray;
     if (flare.visible) {
-      const at = fu > 0 ? (p < UP.cut ? RISE_AT : FALL_FROM) : p < DOWN.cut ? WINDOW_AT : monPos;
+      const at = fu > 0 ? (p < UP.cut ? RISE_AT : FALL_FROM) : fd > 0 ? (p < DOWN.cut ? WINDOW302_AT : office.windowAt) : p < SUNRISE.cut ? office.windowAt : monPos;
       tmpP.copy(at).project(camera);
       const u = flareMat.uniforms;
       u.uC.value.set(tmpP.x * 0.5 + 0.5, tmpP.y * 0.5 + 0.5);
@@ -1518,14 +1594,16 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
       u.uColor.value.copy(fu > 0 ? FLARE_UP : FLARE_DAWN);
     }
 
-    // Dawn's end: the monitor's light writes the wordmark.
+    // Dawn's end: the monitor's light writes the wordmark. The owner's brief takes its place: the word and its
+    // light go, and the monitor's dashboard comes back up behind the brief.
     const wprog = seg(p, FINALE.word);
-    if (shots.dashboard) lobby.monitorMat.color.setScalar(1 - 0.96 * smooth(clamp(wprog * 1.4)));
+    // (Linear light: 0.04 still reads as a fifth of full on screen, so the monitor goes nearly to black.)
+    if (shots.dashboard) lobby.monitorMat.color.setScalar(1 - 0.999 * smooth(clamp(wprog * 1.4)) * (1 - briefV));
     const ws = wordSlot();
     if (wprog > 0) {
       const spec = finaleSpec();
       if (spec) {
-        const linger = lerp(1, 0.12, smooth(seg(p, FINALE.linger)));
+        const linger = lerp(1, 0.12, smooth(seg(p, FINALE.linger))) * (1 - briefV);
         tmpP.set(ws.x, ws.y, -ws.d).applyMatrix4(camera.matrixWorld);
         mB.compose(tmpP, camera.quaternion, one);
         // A wordmark is a fortieth of a screen's area: a third of the points, dimmer, or they pile up into a white blob.
@@ -1534,13 +1612,31 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
         if (wprog < 1) busy = true;
       }
     }
-    const wc = smooth(seg(p, FINALE.crisp));
+    const wc = smooth(seg(p, FINALE.crisp)) * (1 - briefV);
     word.visible = wc > 0.001;
     if (word.visible) {
       word.position.set(ws.x, ws.y, -ws.d).applyMatrix4(camera.matrixWorld);
       word.quaternion.copy(camera.quaternion);
       word.scale.set(ws.ww, ws.wh, 1);
       wordMat.opacity = wc;
+    }
+    // The feature wall's light moves slowly along it, behind the fins; held off to one side when nothing is drawn often.
+    lobby.sweep.offset.x = ambientOn ? (secs * 0.05) % 1 : 0.5;
+
+    // The morning's dashboard: the reload, the rooms that come up ready, the morning's clock.
+    const mt = briefSince === null ? -1 : (now - briefSince) / 1000;
+    const on = briefV;
+    for (const m of morningBits) m.visible = on > 0.01;
+    if (on > 0.01) {
+      (clock.material as THREE.MeshBasicMaterial).opacity = on;
+      const ease = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+      const go = ease((mt - 0.8) / 1.2);
+      placeOnMon(pointer, lerp(1180, 1592, go), lerp(760, 356, go));
+      const press = mt > 2.0 && mt < 2.25 ? 0.82 : 1;
+      pointer.scale.setScalar(press);
+      (pointer.material as THREE.MeshBasicMaterial).opacity = on * ease((mt - 0.5) / 0.4) * (1 - ease((mt - 5.5) / 0.8));
+      flips.forEach((f, i) => ((f.material as THREE.MeshBasicMaterial).opacity = on * ease((mt - 2.4 - i * 0.35) / 0.35)));
+      if (mt >= 0 && mt < 6.5) busy = true;
     }
 
     scene.overrideMaterial = xray ? wire : null;
@@ -1550,7 +1646,7 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
     dustPts.visible = !xray;
     if (xray) ink.points.visible = false;
     if (driven) return 2;
-    return busy || (p < 0.06 && lit(now, DESK_Z, "lobby") > 0) ? 1 : 0;
+    return busy || ambientOn || (p < 0.06 && lit(now, DESK_Z, "lobby") > 0) ? 1 : 0;
   }
 
   let spillLive = false;
@@ -1627,7 +1723,6 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
     renderer.compile(scene, camera);
     renderer.compile(ui, camera);
     // The drawn chat goes up now, not on the frame that first shows it.
-    renderer.initTexture(chatTex);
     ink.points.visible = true;
     ink.uniforms.uOpacity.value = 0;
     screen.visible = true;
@@ -1656,9 +1751,10 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
     shown.forEach((g) => (g.ob.visible = false));
   }
 
-  /** The camera follows the scroll with a little weight, as a camera on a dolly does: uneven scroll input
-      (a wheel's notches, a trackpad's momentum, an event that lands a frame late) still makes an even move. */
-  const FOLLOW = 0.12; // s, the time constant
+  /** The camera follows the stage's progress within a frame or so. The stage's moves are already smooth (path.ts);
+      a heavier lag (it was 0.12 s, from when the scroll drove the camera directly) dragged a move's speed-up into
+      the end of the turn before it, and turned the camera at 119°/s at the desk. */
+  const FOLLOW = 0.02; // s, the time constant
   function follow(now: number): boolean {
     const dt = lastFrame ? Math.min(0.05, (now - lastFrame) / 1000) : 1 / 60;
     const d = target - progress;
@@ -1689,7 +1785,7 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
      the glow pass's twins into the glow buffer, and the screens. warmShaders() then finds them all ready,
      instead of compiling them in one long frame that freezes the intro or the first scroll. */
   async function precompile() {
-    const showing = [floor3, lobbySet, dawnWin, lobby.outsideDawnMesh, wedge, ink.points, screen, word, card, pulse];
+    const showing = [floor3, lobbySet, dawnWin, lobby.outsideDawnMesh, wedge, ink.points, screen, word, card, pulse, ...morningBits];
     showing.forEach((ob) => (ob.visible = true));
     spill.visible = false;
     await renderer.compileAsync(scene, camera);
@@ -1706,6 +1802,7 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
     useTwins(false);
   }
 
+  const tmpTrace = new THREE.Vector3();
   function render() {
     raf = 0;
     if (disposed || lost) return;
@@ -1714,6 +1811,12 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
     adapt(now);
     let level = apply(now);
     if (moving) level = 2;
+    // For measuring the camera's pace (a test harness sets window.__crTrace to an array): time, place, heading.
+    const trace = (window as unknown as { __crTrace?: number[] }).__crTrace;
+    if (trace) {
+      camera.getWorldDirection(tmpTrace);
+      trace.push(now, progress, camera.position.x, camera.position.y, camera.position.z, tmpTrace.x, tmpTrace.y, tmpTrace.z);
+    }
     o.onShown(progress);
     draw();
     if (first) {
@@ -1731,7 +1834,7 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
     }
     lastFrame = 0;
     paces.length = 0;
-    if (level === 1 && now - lastInput < AMBIENT_FOR) {
+    if (level === 1 && (ambientOn || now - lastInput < AMBIENT_FOR)) {
       // Only ambient motion: half the frame rate, which the eye doesn't miss in slow drift, and the GPU does.
       window.clearTimeout(ambientTimer);
       ambientTimer = window.setTimeout(request, AMBIENT_MS);
@@ -1842,9 +1945,19 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
         .catch(() => {})
         .then(() => idle(() => !disposed && !lost && renderer.initTexture(t)));
       if (k === "dashboard") {
+        // The ready room (2002) in the capture, cut from the same picture: what the three rooms turn into.
+        const ready = t.clone();
+        ready.repeat.set(TILE.w / IMG.w, TILE.h / IMG.h);
+        ready.offset.set(READY_X / IMG.w, 1 - (TILE.y + TILE.h) / IMG.h);
+        flips.forEach((f) => ((f.material as THREE.MeshBasicMaterial).map = ready));
         // The desk's monitor runs Clavis, all night (its placeholder map keeps the shader the same).
         lobby.monitorMat.map = t;
         lobby.monitorMat.color.setScalar(1);
+      }
+      if (k === "statistics") {
+        // The back office's screen, where the audit runs.
+        office.screenMat.map = t;
+        office.screenMat.color.setScalar(0.55);
       }
       if (k === "dashboard" || k === "compliance") {
         // The light that leaves the desk, and the finale's, come off these screens: work them out once the beats are done.
@@ -1857,6 +1970,8 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
     });
   }
   try {
+    // The timeline for this frame's shape, now rather than on the first scroll, which may be during the opening.
+    paceNow();
     await precompile();
   } catch {
     // Not supported, or lost: the first frame compiles them, as it always could.
@@ -1866,6 +1981,7 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
   resize();
 
   return {
+    pace: paceNow,
     setProgress(p) {
       if (p === target) return;
       target = p;
@@ -1901,6 +2017,19 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
       xray = on;
       wake();
     },
+    setAmbient(on) {
+      const v = on && !lite;
+      if (v === ambientOn) return;
+      ambientOn = v;
+      wake();
+    },
+    setBrief(on) {
+      if (on === briefOn) return;
+      briefOn = on;
+      briefLast = performance.now();
+      briefSince = on ? performance.now() : null;
+      wake();
+    },
     dispose() {
       disposed = true;
       cancelAnimationFrame(raf);
@@ -1922,7 +2051,10 @@ async function build(o: CorridorSceneOptions, renderer: THREE.WebGLRenderer): Pr
         });
       }
       Object.values(shots).forEach((t) => t.dispose());
-      [tDoor, tWain, tFabric, tCarpet, tPool, tWash, nightCity, dawnCity, dustTex, wordTex, chatTex, ...plaqueTex].forEach((t) => t.dispose());
+      [tDoor, tWain, tFabric, tCarpet, tPool, tWash, nightCity, dawnCity, dustTex, wordTex, clockTex, pointerTex, blank1, ...plaqueTex].forEach((t) => t.dispose());
+      guest.dispose();
+      guest302.dispose();
+      office.dispose();
       lobby.dispose();
       lift3.dispose();
       ink.dispose();

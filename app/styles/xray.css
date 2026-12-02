@@ -29,7 +29,7 @@
    --xr-ink, --xr-hot and --xr-bg are registered as colours (below), so
    the classifier reads them as resolved colours (rgb() or color(srgb …))
    whatever they are mixed from. */
-@property --xr-ink { syntax: "<color>"; inherits: true; initial-value: #2B4BF2; }
+@property --xr-ink { syntax: "<color>"; inherits: true; initial-value: #63615E; }
 @property --xr-hot { syntax: "<color>"; inherits: true; initial-value: #1531C7; }
 @property --xr-bg { syntax: "<color>"; inherits: true; initial-value: #EDF1FC; }
 
@@ -67,7 +67,7 @@ html.xray .plate-bone {
    product's drawing colour is tuned to 4.5:1 at full strength, which left
    its X-ray labels a step below NIXE's (Regia 3.4:1 against NIXE's 4.1 for
    the same labels). Here it is scaled in linear light, which keeps its
-   hue, until its luminance is at most #2B4BF2's (0.1196), so every theme's
+   hue, until its luminance is at most NIXE's graphite #63615E's (0.1196), so every theme's
    sheet reads at NIXE's contrast and NIXE's own ink is unchanged.
    --xr-k is a fragment: its r, g and b are the channels of the colour it
    is substituted into. The color-mix() hands the result back in sRGB,

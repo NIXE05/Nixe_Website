@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react";
 
+import { lockScroll, scrollToY } from "@/lib/scroll";
+
 import { SoundToggle } from "../corridor/SoundToggle";
 import { INTRO_ATTR, INTRO_AUTO_OPEN_MS, OPEN_EVENT } from "./gate";
 
@@ -10,7 +12,7 @@ import { INTRO_ATTR, INTRO_AUTO_OPEN_MS, OPEN_EVENT } from "./gate";
  * ground the wordmark draws itself stroke by stroke, the amber dot drops into
  * place and its light blooms, a hand writes the line, "the key to running it
  * all, intelligently.", and underlines its last word, and the visitor is asked
- * in: "Open the door →" (or wait a moment). Opening switches the hotel's
+ * in: "Open the door →" (or wait a moment); "Skip intro" in the corner does the same from the first second. Opening switches the hotel's
  * lights on and plays its opening shot (CorridorStage listens for
  * OPEN_EVENT).
  *
@@ -20,6 +22,11 @@ import { INTRO_ATTR, INTRO_AUTO_OPEN_MS, OPEN_EVENT } from "./gate";
  * its buttons), a wheel, a swipe or a press outside its buttons opens it at
  * once; it opens by itself INTRO_AUTO_OPEN_MS into the page's load; a CSS
  * failsafe and the gate's own timer clear it if this script never runs.
+ *
+ * A wheel or a swipe that opens it must not also move the page: it used to
+ * carry on scrolling underneath and skip the hero (measured 2026-11-13: y 600
+ * on a desktop, y 1235 on a phone). So the page is held still through the
+ * fade, and put back at the top if anything moved it.
  */
 const LETTERS = ["C", "l", "a", "v", "i", "s"];
 /** Keys that only modify another, or move between the intro's buttons. */
@@ -54,6 +61,20 @@ export function ClavisIntro() {
       timers.push(window.setTimeout(() => d.getAttribute(INTRO_ATTR) === "open" && d.setAttribute(INTRO_ATTR, "done"), 1000));
     };
     opener.current = open;
+    let held = false;
+    const openByGesture = () => {
+      if (d.getAttribute(INTRO_ATTR) !== "play") return;
+      held = true;
+      lockScroll(true);
+      open();
+      timers.push(
+        window.setTimeout(() => {
+          held = false;
+          lockScroll(false);
+          if (window.scrollY > 0) scrollToY(0, { immediate: true });
+        }, 900),
+      );
+    };
     const onKey = (e: KeyboardEvent) => {
       if (QUIET.has(e.key) || e.metaKey || e.ctrlKey || e.altKey) return;
       // Its buttons answer their own keys; Escape still closes it from them.
@@ -68,19 +89,20 @@ export function ClavisIntro() {
       benched.splice(0).forEach((el) => el.removeAttribute("inert"));
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("pointerdown", onPointer);
-      window.removeEventListener("wheel", open);
-      window.removeEventListener("touchmove", open);
+      window.removeEventListener("wheel", openByGesture);
+      window.removeEventListener("touchmove", openByGesture);
       window.removeEventListener(OPEN_EVENT, settle);
     };
     window.addEventListener("keydown", onKey);
     window.addEventListener("pointerdown", onPointer);
-    window.addEventListener("wheel", open, { passive: true });
-    window.addEventListener("touchmove", open, { passive: true });
+    window.addEventListener("wheel", openByGesture, { passive: true });
+    window.addEventListener("touchmove", openByGesture, { passive: true });
     window.addEventListener(OPEN_EVENT, settle);
     timers.push(window.setTimeout(open, Math.max(0, INTRO_AUTO_OPEN_MS - performance.now())));
     return () => {
       settle();
       timers.forEach((t) => window.clearTimeout(t));
+      if (held) lockScroll(false);
       // Gone mid-fade: finish it, or the page keeps a dead overlay.
       if (d.getAttribute(INTRO_ATTR) === "open") d.setAttribute(INTRO_ATTR, "done");
     };
@@ -123,6 +145,10 @@ export function ClavisIntro() {
       </div>
       <div className="cv-corner">
         <SoundToggle />
+        {/* Shown from the intro's first second (2026-12-01): "Open the door" only comes once the line is written. */}
+        <button type="button" className="cv-skip" onClick={() => opener.current()}>
+          Skip intro <span aria-hidden>→</span>
+        </button>
       </div>
     </div>
   );

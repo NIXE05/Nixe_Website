@@ -1,7 +1,7 @@
 import {
   easeInOut,
   easeOut,
-  figure,
+  
   lerp,
   restExtents,
   seg,
@@ -1368,5 +1368,4 @@ export function drawWebsites(f: Frame): void {
   }
 
   if (xr) xrayBox(p);
-  figure(f, FIG_NUM, FIG_NAME, seg(b, 0, 0.1) * (1 - lv));
 }

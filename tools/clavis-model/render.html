@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Clavis Hotel · model renderer</title>
+<style>
+  body { margin: 24px; font: 14px/1.5 ui-monospace, monospace; background: #101522; color: #dfe4ee; }
+  canvas { max-width: 100%; background: #1a2238; }
+</style>
+<p>Clavis Hotel model renderer. Run <code>node tools/clavis-model/build.mjs</code>; this page is driven by it.</p>
+<pre id="log"></pre>
+<script type="importmap">
+  { "imports": { "three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } }
+</script>
+<script type="module" src="./render.js"></script>

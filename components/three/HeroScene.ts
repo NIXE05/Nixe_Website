@@ -109,17 +109,19 @@ export type HeroScene = {
 
 const DEG = Math.PI / 180;
 const C = {
-  bg: "#050A1C",
-  glow: "#0F1F5C",
-  line: "#8EA2FF",
-  hot: "#EEF2FF",
+  // Graphite + blue light (2026-11-19): graphite grounds and surfaces, NIXE's blue only as light (the rim, the node,
+  // a cool tint in the sky the tops reflect). Keep bg the same as --th-night, or the hero meets its plate at an edge.
+  bg: "#0B0B0D",
+  glow: "#151826",
+  line: "#B4B6BE",
+  hot: "#F4F5F8",
   red: "#FF5A36",
   // The finished system: lit tops, darker sides, a blue rim.
-  top: "#22337A",
-  side: "#111C50",
-  rim: "#6F86FF",
+  top: "#2C2D31",
+  side: "#18191C",
+  rim: "#6E86FF",
   // The mark's node, as on the favicon.
-  node: "#2B4BF2",
+  node: "#4F6BFF",
 };
 
 /** Lens radius, CSS px. */
@@ -334,7 +336,7 @@ export async function createHeroScene(o: HeroSceneOptions): Promise<HeroScene> {
       uTop: { value: new THREE.Color(C.top) },
       // The studio sky the glossy tops reflect: brighter than white in
       // linear light, so a grazing top reads lit rather than painted.
-      uSky: { value: new THREE.Color().setRGB(1.0, 1.12, 2.12) },
+      uSky: { value: new THREE.Color().setRGB(1.0, 1.06, 1.45) },
       uSkyAmt: { value: 1 },
       uSide: { value: new THREE.Color(C.side) },
       uRim: { value: new THREE.Color(C.rim) },

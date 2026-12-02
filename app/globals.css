@@ -5,6 +5,7 @@
 @import "./styles/services.css";
 @import "./styles/xray.css";
 @import "./styles/daylight.css";
+@import "./styles/horizon.css";
 
 /* Legacy utilities (text-nixe-ink, bg-nixe-paper, …), kept for the few
    components that still use them. These warm values predate the theme:
@@ -162,32 +163,36 @@
       fixed ladders: color-mix(in srgb, <primitive> N%, transparent).
 
    3. THE DRAWING IS PER THEME. On NIXE pages the drawing layer is
-      blueprint blue. On a product's pages all of it (schematic
+      graphite and silver. On a product's pages all of it (schematic
       lines, the lens, X-ray, guides, drafted-headline outlines,
       dimensions) is drawn in that product's colour: Clavis amber,
       Pico teal, Regia copper, Courtsy blue. What has not changed:
       the drawing colour is never a button and never body copy.
    ───────────────────────────────────────────────────────────── */
 
-/* NIXE · blueprint daylight. Cool drafting paper by day, navy by night,
-   so the light plates and the night set pieces read as one sheet. */
+/* NIXE · graphite + blue light (2026-11-19; it was "blueprint daylight",
+   navy and electric blue, which the user found "too blueprinty"). Warm white
+   by day, graphite by night, the drawing in graphite on light and silver on
+   dark; NIXE's blue survives only as light: the horizons' glow
+   (horizon.css), the hero's rim and node (HeroScene.ts). The drawing colours
+   keep the old blue's luminance, so every contrast measured on it holds. */
 :root {
-  --th-paper:         #F4F6FA;
-  --th-bone:          #E9EDF5;
+  --th-paper:         #F7F5F0;
+  --th-bone:          #EEEBE4;
   --th-raise:         #FFFFFF;
-  --th-raise-2:       #F8FAFD;
-  --th-fg:            #0B1020;
-  --th-night:         #050A1C;
-  --th-night-raise:   #0B1230;
-  --th-night-fg:      #EEF2FF;
-  --th-ink:           #070C1D;
-  --th-ink-raise:     #0D1430;
-  --th-schem:         #2B4BF2;
-  --th-schem-lit:     #8EA2FF;
-  --th-schem-bg:      #EEF2FE;
-  --th-schem-bg-dark: #081032;
-  --th-shadow:        #18245A;
-  --th-accent:        #0B1020;
+  --th-raise-2:       #FBFAF7;
+  --th-fg:            #111113;
+  --th-night:         #0B0B0D;
+  --th-night-raise:   #16161A;
+  --th-night-fg:      #F3F2EE;
+  --th-ink:           #0E0E10;
+  --th-ink-raise:     #18181C;
+  --th-schem:         #5E5F64;
+  --th-schem-lit:     #B4B6BE;
+  --th-schem-bg:      #F3F2EE;
+  --th-schem-bg-dark: #131317;
+  --th-shadow:        #1E1F24;
+  --th-accent:        #111113;
 }
 
 /* Clavis · the app's ivory ground and slate darks, drawn in amber. The
@@ -384,54 +389,54 @@
    Keep these in step with NIXE's primitives and the ladders above. */
 @supports not (color: color-mix(in srgb, red 50%, red)) {
   :root {
-    --schem-2: rgba(43, 75, 242, 0.55);
-    --schem-3: rgba(43, 75, 242, 0.24);
-    --schem-4: rgba(43, 75, 242, 0.09);
+    --schem-2: rgba(99, 97, 94, 0.55);
+    --schem-3: rgba(99, 97, 94, 0.24);
+    --schem-4: rgba(99, 97, 94, 0.09);
   }
   html {
-    scrollbar-color: rgba(11, 16, 32, 0.25) transparent;
+    scrollbar-color: rgba(17, 17, 16, 0.25) transparent;
   }
   .plate-paper,
   .plate-bone {
-    --tone-fg-2:      rgba(11, 16, 32, 0.72);
-    --tone-fg-3:      rgba(11, 16, 32, 0.52);
-    --tone-fg-4:      rgba(11, 16, 32, 0.34);
-    --tone-line:      rgba(11, 16, 32, 0.13);
-    --tone-line-soft: rgba(11, 16, 32, 0.07);
-    --tone-fill:      rgba(11, 16, 32, 0.035);
-    --dot:            rgba(11, 16, 32, 0.055);
-    --schem-2:        rgba(43, 75, 242, 0.55);
-    --schem-3:        rgba(43, 75, 242, 0.24);
-    --schem-4:        rgba(43, 75, 242, 0.09);
+    --tone-fg-2:      rgba(17, 17, 16, 0.72);
+    --tone-fg-3:      rgba(17, 17, 16, 0.52);
+    --tone-fg-4:      rgba(17, 17, 16, 0.34);
+    --tone-line:      rgba(17, 17, 16, 0.13);
+    --tone-line-soft: rgba(17, 17, 16, 0.07);
+    --tone-fill:      rgba(17, 17, 16, 0.035);
+    --dot:            rgba(17, 17, 16, 0.055);
+    --schem-2:        rgba(99, 97, 94, 0.55);
+    --schem-3:        rgba(99, 97, 94, 0.24);
+    --schem-4:        rgba(99, 97, 94, 0.09);
   }
   .plate-bone {
-    --dot:            rgba(11, 16, 32, 0.05);
-    --schem-bg:       #ECF0FA;
+    --dot:            rgba(17, 17, 16, 0.05);
+    --schem-bg:       #F4F0E8;
   }
   .plate-ink {
-    --tone-fg-2:      rgba(238, 242, 255, 0.70);
-    --tone-fg-3:      rgba(238, 242, 255, 0.46);
-    --tone-fg-4:      rgba(238, 242, 255, 0.30);
-    --tone-line:      rgba(238, 242, 255, 0.17);
-    --tone-line-soft: rgba(238, 242, 255, 0.09);
-    --tone-fill:      rgba(238, 242, 255, 0.05);
-    --dot:            rgba(238, 242, 255, 0.07);
-    --schem-2:        rgba(142, 162, 255, 0.60);
-    --schem-3:        rgba(142, 162, 255, 0.28);
-    --schem-4:        rgba(142, 162, 255, 0.11);
+    --tone-fg-2:      rgba(246, 242, 235, 0.70);
+    --tone-fg-3:      rgba(246, 242, 235, 0.46);
+    --tone-fg-4:      rgba(246, 242, 235, 0.30);
+    --tone-line:      rgba(246, 242, 235, 0.17);
+    --tone-line-soft: rgba(246, 242, 235, 0.09);
+    --tone-fill:      rgba(246, 242, 235, 0.05);
+    --dot:            rgba(246, 242, 235, 0.07);
+    --schem-2:        rgba(170, 167, 162, 0.60);
+    --schem-3:        rgba(170, 167, 162, 0.28);
+    --schem-4:        rgba(170, 167, 162, 0.11);
   }
   .plate-night {
-    --tone-fg-2:      rgba(238, 242, 255, 0.74);
-    --tone-fg-3:      rgba(238, 242, 255, 0.50);
-    --tone-fg-4:      rgba(238, 242, 255, 0.32);
-    --tone-line:      rgba(142, 162, 255, 0.24);
-    --tone-line-soft: rgba(142, 162, 255, 0.12);
-    --tone-fill:      rgba(142, 162, 255, 0.06);
-    --dot:            rgba(142, 162, 255, 0.12);
-    --schem-2:        rgba(142, 162, 255, 0.62);
-    --schem-3:        rgba(142, 162, 255, 0.30);
-    --schem-4:        rgba(142, 162, 255, 0.12);
-    --glow:           0 0 6px rgba(142, 162, 255, 0.55);
+    --tone-fg-2:      rgba(246, 242, 235, 0.74);
+    --tone-fg-3:      rgba(246, 242, 235, 0.50);
+    --tone-fg-4:      rgba(246, 242, 235, 0.32);
+    --tone-line:      rgba(170, 167, 162, 0.24);
+    --tone-line-soft: rgba(170, 167, 162, 0.12);
+    --tone-fill:      rgba(170, 167, 162, 0.06);
+    --dot:            rgba(170, 167, 162, 0.12);
+    --schem-2:        rgba(170, 167, 162, 0.62);
+    --schem-3:        rgba(170, 167, 162, 0.30);
+    --schem-4:        rgba(170, 167, 162, 0.12);
+    --glow:           0 0 6px rgba(170, 167, 162, 0.55);
   }
 }
 

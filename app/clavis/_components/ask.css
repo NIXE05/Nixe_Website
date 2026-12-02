@@ -1,0 +1,150 @@
+/* ─────────────────────────────────────────────────────────────
+   02 · ASK CLAVIS (AskClavis.tsx): the Assistant to try. The demos are the
+   app's light screens (drawn, scripted); the plate around them reads its
+   tone. The tabs reuse Try's (clavis.css .try-tabs).
+   ───────────────────────────────────────────────────────────── */
+
+.ak-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.55fr);
+  gap: clamp(28px, 4vw, 64px);
+  align-items: start;
+}
+.ak-stage { margin-top: 18px; }
+.ak-screen {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-height: 380px;
+  padding: 16px;
+  border-radius: 18px;
+  background: #fff;
+  border: 1px solid var(--tone-line);
+  box-shadow: 0 24px 60px color-mix(in srgb, var(--shadow-tint) 12%, transparent);
+  color: #0c0a09;
+}
+.ak-first { padding-left: 0; }
+.ak-convo { display: grid; gap: 12px; }
+.ak-again {
+  justify-self: start;
+  min-height: 36px;
+  padding: 0 4px;
+  color: #b45309;
+  font: 600 0.88rem var(--font-jakarta), system-ui, sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.ak-label {
+  margin: 14px 0 0;
+  font: 500 0.6rem var(--font-jetbrains), ui-monospace, monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--tone-fg-3);
+}
+
+/* A drawn Clavis screen, with the guide over it (it must clip the dim). */
+.ak-app {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-height: 250px;
+  padding: 14px 14px 56px;
+  border-radius: 12px;
+  border: 1px solid rgb(12 10 9 / 0.08);
+  background: #faf9f6;
+}
+.ak-rooms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ak-room {
+  display: grid;
+  gap: 2px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid rgb(12 10 9 / 0.08);
+  border-left: 4px solid #059669;
+  background: #fff;
+  text-align: left;
+  color: #0c0a09;
+  font: inherit;
+  cursor: pointer;
+}
+.ak-room[data-occupied] { border-left-color: #3b82f6; }
+.ak-room b { font: 700 13px var(--font-jetbrains), ui-monospace, monospace; }
+.ak-room span { font-size: 11px; color: rgb(12 10 9 / 0.6); }
+.ak-stay {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid rgb(12 10 9 / 0.08);
+  opacity: 0.45;
+  transition: opacity 300ms var(--ease-io);
+}
+.ak-stay[data-open] { opacity: 1; }
+.ak-stay-head { margin: 0; font-size: 13px; }
+.ak-bill { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 13px; }
+.ak-bill span {
+  margin-left: auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgb(245 158 11 / 0.15);
+  color: #92400e;
+  font-size: 11px;
+  font-weight: 700;
+}
+.ak-bill span[data-paid] { background: rgb(5 150 105 / 0.12); color: #047857; }
+.ak-stay-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.ak-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgb(12 10 9 / 0.16);
+  background: #fff;
+  color: #0c0a09;
+  font: 700 12.5px var(--font-jakarta), system-ui, sans-serif;
+  cursor: pointer;
+}
+.ak-btn-dark { background: #0c0a09; border-color: #0c0a09; color: #fff; }
+.ak-done { margin: 0; font-size: 13px; font-weight: 600; color: #0c0a09; }
+.ak-step-line { margin: 0; font-size: 0.9rem; color: rgb(12 10 9 / 0.62); }
+.ak-form-head { margin: 0; font-weight: 700; font-size: 13px; }
+.ak-app button.cd-yes,
+.ak-app button.cd-no { border: 0; font: 700 12px var(--font-jakarta), system-ui, sans-serif; cursor: pointer; }
+.ak-app button.cd-no { border: 1px solid rgb(12 10 9 / 0.16); background: #fff; color: #0c0a09; }
+
+.ak-side { display: grid; gap: 28px; align-content: start; padding-top: 58px; }
+.ak-trust { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.ak-trust li {
+  position: relative;
+  padding-left: 26px;
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--tone-fg-2);
+}
+.ak-trust li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.45em;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: #f59e0b;
+  box-shadow: 0 0 0 4px rgb(245 158 11 / 0.18);
+}
+
+@media (max-width: 1023px) {
+  .ak-grid { grid-template-columns: 1fr; }
+  .ak-side { padding-top: 0; }
+}
+@media (max-width: 480px) {
+  .ak-screen { padding: 12px; min-height: 340px; }
+  .ak-app { padding: 12px 12px 54px; }
+}
+
+@media (pointer: coarse) {
+  .ak-again, .ak-btn { min-height: 44px; }
+}

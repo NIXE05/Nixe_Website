@@ -9,10 +9,10 @@ import type { CSSProperties, ReactNode } from "react";
  *   Clavis   The dashboard's regions are named the way /clavis's own alt text
  *            names them (the hotel drawn floor by floor with every room
  *            coloured by status, today's arrivals and departures, revenue);
- *            every desk on one record, nothing typed twice, the night audit
- *            at 2 am (/clavis 01); hosted for the hotel (/clavis 03);
- *            Supabase, Razorpay and isolated tenants (/clavis/privacy).
- *            WhatsApp and AI are "next" on /clavis, so neither is drawn.
+ *            every desk on one record, nothing typed twice (/clavis 01);
+ *            hosted for the hotel (/clavis 04); Supabase, Razorpay and
+ *            isolated tenants (/clavis/privacy). WhatsApp is "next" and the
+ *            Assistant "comes with the pilot" on /clavis, so neither is drawn.
  *   Pico     Siri and the one-tap check (/pico 02, Quick Capture), the
  *            expression keypad (/pico 01, Entries in seconds), trips on a
  *            globe (/pico 04), SwiftUI and SwiftData with no third-party SDKs,
@@ -151,24 +151,23 @@ function Region({
 
 /* ─── Clavis: the front desk in its window ───────────────────────────────── */
 
-/** The dashboard's regions, measured on the 2400 × 1500 capture. */
+/** The dashboard's regions, measured on the 2400 × 1500 capture (Clavis Test Hotel, 2026-11-13). */
 const CLAVIS = {
   sidebar: [0.85, 1.4, 16.7, 97.2] as Box,
-  tabs: [20.15, 1.45, 56.35, 4.8] as Box,
-  hotel: [20, 9.35, 48.6, 51.05] as Box,
-  side: [69.75, 9.35, 27.75, 51.05] as Box,
-  audit: [20, 62.2, 77.5, 5] as Box,
+  tabs: [20.15, 7.6, 67, 4.8] as Box,
+  hotel: [20, 15.55, 48.6, 48.9] as Box,
+  side: [69.75, 15.55, 27.75, 48.9] as Box,
   charts: [
-    [20, 69, 25, 27.4],
-    [46.2, 69, 25.05, 27.4],
-    [72.45, 69, 25.05, 27.4],
+    [20, 66.15, 25, 30.25],
+    [46.2, 66.15, 25.05, 30.25],
+    [72.45, 66.15, 25.05, 30.25],
   ] as Box[],
   /** The hotel as drawn on the dashboard: its outline, then the rooms of
    *  floor 2 (16) over floor 1 (8), on a 2.269% pitch. */
-  building: [26.5, 26, 38.75, 21.9] as Box,
-  rooms: { x0: 26.92, pitch: 2.269, w: 1.92, floors: [[29.1, 5.6, 16], [36.3, 5.7, 8]] as const },
-  /** The sidebar's nav rows (Front desk … Analytics), as tick marks. */
-  nav: [21, 25, 29, 33, 37, 41.2, 45.2, 49.2, 53.2, 57.2],
+  building: [26.5, 30.85, 38.75, 21.9] as Box,
+  rooms: { x0: 26.92, pitch: 2.269, w: 1.92, floors: [[33.95, 5.6, 16], [41.15, 5.7, 8]] as const },
+  /** The sidebar's nav rows (Front desk … Statistics), as tick marks. */
+  nav: [20.6, 24.8, 28.6, 32.8, 36.8, 40.6, 44.8, 48.8, 52.6],
 };
 
 function ClavisRooms() {
@@ -224,7 +223,6 @@ function ClavisDrawing() {
           round={10}
         />
         <Region box={CLAVIS.side} label={{ short: "Arrivals", long: "Arrivals · departures", at: "wide" }} round={10} />
-        <Region box={CLAVIS.audit} label="Night audit · 2 am" at="mid" round={99} />
         {CLAVIS.charts.map((b, i) => (
           <Region key={i} box={b} label={i === 0 ? "Revenue" : undefined} round={10} />
         ))}

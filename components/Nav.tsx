@@ -7,10 +7,9 @@ import { NixeMark } from "@/components/brand/NixeMark";
 import { lockScroll } from "@/lib/scroll";
 
 const links = [
-  { label: "Work", href: "#work" },
-  { label: "Services", href: "#services" },
-  { label: "Shipped", href: "#shipped" },
-  { label: "About", href: "#about" },
+  { label: "Websites", href: "#websites" },
+  { label: "Products", href: "#work" },
+  { label: "Cybersecurity", href: "#security" },
   { label: "Contact", href: "#contact" },
 ];
 

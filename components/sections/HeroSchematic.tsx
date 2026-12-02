@@ -36,14 +36,14 @@ import { MARK_H, MARK_W, SKELETON, X_NODE } from "@/lib/mark";
  */
 
 export const HERO_HEADLINE = ["Engineering trust", "into intelligent", "systems."];
-/** What NIXE sells, in the order the site argues it: security first. The
+/** What NIXE sells, in the order the page argues it (2026-11-19): websites, our products, cybersecurity. The
  *  description in app/layout.tsx is this sentence; keep the two in step.
  *  "plus" keeps two "and"s from stacking. It runs two lines on desktop and
  *  three on phones; re-check the breaks if it grows, because on a phone the
  *  copy sits at the foot of the frame and every extra line lifts the
  *  headline. */
 export const HERO_LEDE =
-  "Security consulting and applied AI, plus memorable apps and websites, for teams who'd rather build it right the first time.";
+  "Websites built and looked after end to end, products we make in house, and cybersecurity consulting for organisations that can't afford to get it wrong.";
 export const HERO_H1_STYLE: CSSProperties = {
   fontFamily: "var(--font-jakarta), system-ui, sans-serif",
   fontSize: "clamp(2.5rem, 5.6vw, 6.4rem)",
@@ -98,8 +98,8 @@ export function CoreDrawing({ className }: { className?: string }) {
           ))}
         </g>
         {/* The X itself. */}
-        <path d={X_PATH} stroke="#EEF2FF" strokeWidth={1.6} vectorEffect="non-scaling-stroke" />
-        <circle cx={X_NODE.x} cy={X_NODE.y} r={3.4} fill="#EEF2FF" />
+        <path d={X_PATH} stroke="#F6F2EB" strokeWidth={1.6} vectorEffect="non-scaling-stroke" />
+        <circle cx={X_NODE.x} cy={X_NODE.y} r={3.4} fill="#F6F2EB" />
       </svg>
     </div>
   );
@@ -215,9 +215,9 @@ export function SystemDrawing({ lite = false }: { lite?: boolean }) {
     >
       <defs>
         <radialGradient id={glowId}>
-          <stop offset="0" stopColor="#8EA2FF" stopOpacity={0.34} />
-          <stop offset="0.4" stopColor="#6F86FF" stopOpacity={0.12} />
-          <stop offset="1" stopColor="#6F86FF" stopOpacity={0} />
+          <stop offset="0" stopColor="#AAA7A2" stopOpacity={0.34} />
+          <stop offset="0.4" stopColor="#928F8B" stopOpacity={0.12} />
+          <stop offset="1" stopColor="#928F8B" stopOpacity={0} />
         </radialGradient>
       </defs>
       {d && (
@@ -231,13 +231,13 @@ export function SystemDrawing({ lite = false }: { lite?: boolean }) {
           <path d={d.dome} stroke="var(--schem)" strokeOpacity={0.42} />
           <path d={d.soft} stroke="var(--schem)" strokeOpacity={0.55} />
           <path d={d.main} stroke="var(--schem)" strokeWidth={1.3} />
-          <path d={d.core} stroke="#EEF2FF" strokeWidth={1.6} />
-          <g fill="#EEF2FF">
+          <path d={d.core} stroke="#F6F2EB" strokeWidth={1.6} />
+          <g fill="#F6F2EB">
             {d.nodes.map(([x, y], i) => (
               <circle key={`n${i}`} cx={x} cy={y} r={1.8} fillOpacity={0.8} />
             ))}
           </g>
-          <g className="hero-system-packets" fill="#EEF2FF">
+          <g className="hero-system-packets" fill="#F6F2EB">
             {d.packets.map(([x, y], i) => (
               <circle key={`p${i}`} cx={x} cy={y} r={2.6} />
             ))}

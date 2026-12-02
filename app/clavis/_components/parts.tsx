@@ -6,8 +6,7 @@ import { AMBER } from "./brand";
 
 /* ─────────────────────────────────────────────────────────────
    Drawn parts shared by the film (Film.tsx) and the demos
-   (Try.tsx): what a screenshot can't show. The WhatsApp chrome keeps
-   WhatsApp's colours and the app's mockups keep the app's, because
+   (Try.tsx): what a screenshot can't show. The app's mockups keep the app's colours, because
    they depict them.
 
    Sources: the specimen passport is ICAO Doc 9303's public specimen
@@ -37,71 +36,6 @@ export function Caption({ kind, children, className }: { kind: "app" | "drawn"; 
       {kind === "app" ? "From the app" : "Illustrative"}
       {children ? <span style={{ color: "var(--tone-fg-4)" }}>· {children}</span> : null}
     </span>
-  );
-}
-
-/* ── WhatsApp ─────────────────────────────────────────────── */
-
-export function WaHeader({ title = "Grand Marina · Front desk" }: { title?: string }) {
-  return (
-    <div className="flex items-center gap-3 px-4" style={{ height: 56, background: "#075E54", flex: "none" }}>
-      <div className="flex shrink-0 items-center justify-center" style={{ width: 34, height: 34, borderRadius: "50%", background: "#FFFFFF" }}>
-        <span style={{ width: 10, height: 10, borderRadius: "50%", background: AMBER }} />
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="truncate" style={{ color: "#FFFFFF", fontWeight: 600, fontSize: "0.86rem", lineHeight: 1.2 }}>
-          {title}
-        </div>
-        <div style={{ color: "rgba(255,255,255,0.72)", fontSize: "0.68rem" }}>online</div>
-      </div>
-    </div>
-  );
-}
-
-export function Bubble({ side, time, children }: { side: "in" | "out"; time?: string; children: ReactNode }) {
-  const out = side === "out";
-  return (
-    <div
-      style={{
-        alignSelf: out ? "flex-end" : "flex-start",
-        maxWidth: "84%",
-        background: out ? "#DCF8C6" : "#FFFFFF",
-        borderRadius: 10,
-        borderTopRightRadius: out ? 2 : 10,
-        borderTopLeftRadius: out ? 10 : 2,
-        padding: "7px 10px 5px",
-        fontSize: "0.84rem",
-        lineHeight: 1.42,
-        color: "#0F172A",
-        boxShadow: "0 1px 1px rgba(10,10,10,0.08)",
-      }}
-    >
-      {children}
-      {time ? (
-        <span className="block text-right" style={{ fontSize: "0.6rem", marginTop: 2, color: "rgba(15,23,42,0.45)" }}>
-          {time}
-          {out ? " ✓✓" : ""}
-        </span>
-      ) : null}
-    </div>
-  );
-}
-
-export function TicketChip({ children, done }: { children: ReactNode; done?: boolean }) {
-  return (
-    <div
-      className="mono-label flex items-center gap-2 self-center px-3 py-1.5"
-      style={{
-        fontSize: "0.52rem",
-        borderRadius: 999,
-        background: done ? "rgba(15,23,42,0.06)" : "#FFF7E6",
-        border: `1px solid ${done ? "rgba(15,23,42,0.12)" : "rgba(245,158,11,0.45)"}`,
-        color: done ? "rgba(15,23,42,0.6)" : "#92400E",
-      }}
-    >
-      <span aria-hidden className="size-[6px] rounded-full" style={{ background: done ? "#16A34A" : AMBER }} />
-      {children}
-    </div>
   );
 }
 

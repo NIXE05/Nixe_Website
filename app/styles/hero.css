@@ -24,6 +24,17 @@
   .hero-track { height: 200vh; }
   .hero-stage { min-height: 560px; }
 }
+/* The foot of the stage, as the pin ends: the floor's own colour over the last stretch of the frame, so 01 Websites'
+   horizon (components/Horizon.tsx, `from` var(--hero-foot)) continues from one colour edge to edge. */
+.hero-foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 16vh;
+  background: linear-gradient(to bottom, transparent, var(--hero-foot) 85%);
+  pointer-events: none;
+}
 .hero-plate.is-static .hero-track { height: auto; }
 .hero-plate.is-static .hero-stage { position: relative; }
 @media (prefers-reduced-motion: reduce) {
@@ -74,7 +85,7 @@
   height: var(--ch);
   opacity: 0;
   transition: opacity 0.5s var(--ease-io);
-  filter: drop-shadow(0 0 5px rgba(142, 162, 255, 0.6)) drop-shadow(0 0 18px rgba(120, 146, 255, 0.35));
+  filter: drop-shadow(0 0 5px rgba(170, 167, 162, 0.6)) drop-shadow(0 0 18px rgba(155, 153, 148, 0.35));
 }
 .hero-core-drawing.is-on { opacity: 1; }
 
@@ -84,12 +95,12 @@
   width: 100%;
   height: 100%;
   overflow: visible;
-  filter: drop-shadow(0 0 3px rgba(142, 162, 255, 0.55));
+  filter: drop-shadow(0 0 3px rgba(170, 167, 162, 0.55));
   animation: heroDrawingIn 0.9s var(--ease-io) both;
 }
 @keyframes heroDrawingIn { from { opacity: 0; } to { opacity: 1; } }
 .hero-system-packets {
-  filter: drop-shadow(0 0 4px rgba(142, 162, 255, 0.95)) drop-shadow(0 0 11px rgba(142, 162, 255, 0.5));
+  filter: drop-shadow(0 0 4px rgba(170, 167, 162, 0.95)) drop-shadow(0 0 11px rgba(170, 167, 162, 0.5));
 }
 
 /* Keeps the copy legible over the scene: the system stays visible through it.
@@ -135,7 +146,7 @@
 .hero-copy.is-gone .hero-copy-inner > *,
 .hero-copy.is-gone .hero-copy-out > * { pointer-events: none; }
 .hero-copy.is-gone .hero-actions { visibility: hidden; }
-.hero-h1 { text-shadow: 0 0 42px rgba(142, 162, 255, 0.22); }
+.hero-h1 { text-shadow: 0 0 42px rgba(170, 167, 162, 0.22); }
 .hero-lede { font-size: 1.05rem; }
 @media (min-width: 768px) {
   .hero-copy { padding: 0 2.5rem; }
@@ -214,7 +225,7 @@
   inset: 0;
   background: var(--schem);
   transform-origin: 50% 0;
-  box-shadow: 0 0 8px rgba(142, 162, 255, 0.75);
+  box-shadow: 0 0 8px rgba(170, 167, 162, 0.75);
 }
 .hero-gauge-tick {
   position: absolute;
@@ -256,7 +267,7 @@
   height: 6px;
   border-radius: 50%;
   background: var(--tone-fg);
-  box-shadow: 0 0 6px 1px rgba(142, 162, 255, 0.9), 0 0 14px 2px rgba(142, 162, 255, 0.45);
+  box-shadow: 0 0 6px 1px rgba(170, 167, 162, 0.9), 0 0 14px 2px rgba(170, 167, 162, 0.45);
 }
 .hl-text {
   position: absolute;
@@ -267,7 +278,7 @@
   line-height: 1;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  text-shadow: 0 0 10px rgba(142, 162, 255, 0.6);
+  text-shadow: 0 0 10px rgba(170, 167, 162, 0.6);
 }
 
 /* A note: a dot, a leader, and the name on its own ground (notes sit over
@@ -323,7 +334,7 @@
 }
 .hl-impact .hl-leg { background: rgba(255, 90, 54, 0.7); }
 .hl-impact .hl-text { border-bottom-color: rgba(255, 90, 54, 0.75); }
-.hl-inspect .hl-dot { background: #EEF2FF; }
+.hl-inspect .hl-dot { background: #F6F2EB; }
 
 /* The finale's readouts: the mark's own dimensions, beside its drawing. */
 .hl-fin .hl-text {
@@ -333,7 +344,7 @@
   font-size: 0.66rem;
   letter-spacing: 0.18em;
   color: var(--schem);
-  text-shadow: 0 0 12px rgba(142, 162, 255, 0.7);
+  text-shadow: 0 0 12px rgba(170, 167, 162, 0.7);
   /* Its own ground: the guides run behind the readouts. */
   background: color-mix(in srgb, var(--tone-bg) 70%, transparent);
 }
@@ -398,7 +409,7 @@
   font-weight: 500;
   letter-spacing: 0.18em;
   color: var(--schem);
-  text-shadow: 0 0 10px rgba(142, 162, 255, 0.7);
+  text-shadow: 0 0 10px rgba(170, 167, 162, 0.7);
 }
 .hl-name {
   font-family: var(--font-jakarta), system-ui, sans-serif;
@@ -408,7 +419,7 @@
   letter-spacing: -0.02em;
   text-transform: uppercase;
   color: var(--tone-fg);
-  text-shadow: 0 0 28px rgba(142, 162, 255, 0.35);
+  text-shadow: 0 0 28px rgba(170, 167, 162, 0.35);
 }
 /* Sub and items hang under the name, aligned with it: past the index, two
    mono glyphs (0.6em each) plus their tracking, and the gap. */
@@ -457,7 +468,7 @@
   top: -1px;
   width: 1px;
   height: 3px;
-  background: linear-gradient(180deg, rgba(142, 162, 255, 0.28), #A9B9FF 50%, rgba(142, 162, 255, 0.28));
+  background: linear-gradient(180deg, rgba(170, 167, 162, 0.28), #BFBCB6 50%, rgba(170, 167, 162, 0.28));
   transform: scaleX(0);
   transform-origin: 0 50%;
   will-change: transform;
@@ -479,8 +490,8 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #EEF2FF;
-  box-shadow: 0 0 8px 2px rgba(142, 162, 255, 0.95), 0 0 22px 5px rgba(142, 162, 255, 0.45);
+  background: #F6F2EB;
+  box-shadow: 0 0 8px 2px rgba(170, 167, 162, 0.95), 0 0 22px 5px rgba(170, 167, 162, 0.45);
   opacity: 0;
   transition: opacity 0.25s var(--ease-io);
   will-change: transform;
@@ -504,7 +515,7 @@
 }
 .hero-overlay.is-tags .hl-bom.is-on .hl-card { transform: none; }
 .hero-overlay.is-tags .hl-kicker { gap: 9px; }
-.hero-overlay.is-tags .hl-name { text-shadow: 0 0 18px rgba(142, 162, 255, 0.45); }
+.hero-overlay.is-tags .hl-name { text-shadow: 0 0 18px rgba(170, 167, 162, 0.45); }
 .hero-overlay.is-tags .hl-tag-item {
   display: block;
   margin-top: 6px;
@@ -543,9 +554,9 @@
   height: 100%;
   overflow: visible;
   fill: none;
-  stroke: #B4C2FF;
+  stroke: #C8C4BE;
   stroke-width: 1.5;
-  filter: drop-shadow(0 0 3px rgba(142, 162, 255, 0.9)) drop-shadow(0 0 10px rgba(142, 162, 255, 0.45));
+  filter: drop-shadow(0 0 3px rgba(170, 167, 162, 0.9)) drop-shadow(0 0 10px rgba(170, 167, 162, 0.45));
 }
 .hero-lens-tick {
   position: absolute;
@@ -573,7 +584,7 @@
   line-height: 1.6;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  text-shadow: 0 0 10px rgba(142, 162, 255, 0.55);
+  text-shadow: 0 0 10px rgba(170, 167, 162, 0.55);
   opacity: 0;
   transition: opacity 0.3s var(--ease-io);
 }

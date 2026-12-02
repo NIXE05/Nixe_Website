@@ -1,0 +1,502 @@
+/* ─────────────────────────────────────────────────────────────
+   CLAVIS HOTEL (MarinaStage.tsx): a sticky stage over a short track
+   (about three screens; the night it replaced was ten and a half).
+
+   Layers, back to front: the night's ground (and the morning's over it), the
+   white model outside (MarinaStage's .mr-ext, with the floors above the one
+   being entered in .mr-ext-top, and the dawn model over both), the open floor
+   (.mr-cut, the camera's layer), the walk at eye level (.mr-walk: its stills
+   and its clips), the light a cut goes through (.mr-flash), the pointer's
+   targets on the model, then the words, cards and panel.
+
+   What shows when is keyed off the stage's data-at and data-state, so React
+   renders only when a move starts or lands. Everything that moves moves by
+   transform or opacity; nothing that moves has a backdrop blur, a filter, a
+   mask or a blend mode (WebKit re-rasterises those under a moving transform).
+   ───────────────────────────────────────────────────────────── */
+
+[data-theme="clavis"] .mr-track {
+  position: relative;
+  height: calc(100vh + 5 * 40vh);
+  --mr-gutter: max(40px, calc((100vw - 1440px) / 2 + 40px));
+}
+[data-theme="clavis"] .mr-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  isolation: isolate;
+  background: radial-gradient(ellipse 70% 60% at 50% 42%, #17223b 0%, #0b1220 62%);
+  color: #f4f1ec;
+}
+.mr-stage > * { z-index: 0; }
+
+/* The model's layers: all full-stage, all moved by transform and opacity only. */
+.mr-bg-dawn,
+.mr-ext,
+.mr-ext-top,
+.mr-ext-dawn,
+.mr-cut,
+.mr-hits { position: absolute; inset: 0; }
+.mr-bg-dawn { z-index: 0; background: radial-gradient(ellipse 70% 60% at 50% 42%, #f7f1e8 0%, #ebe1d3 70%); opacity: 0.001; }
+/* The camera's zoom is a move-and-scale from the top-left corner (camera.ts), outside as inside. */
+.mr-ext, .mr-ext-top { z-index: 1; transform-origin: 0 0; will-change: transform, opacity; }
+/* Never quite opaque: see moves.ts SHOW. */
+.mr-ext { opacity: 0.999; }
+.mr-ext-dawn { z-index: 1; opacity: 0.001; transform-origin: 0 0; will-change: transform, opacity; }
+/* Hidden layers sit at 0.001, never 0, so each is painted once at load (moves.ts HIDE). */
+.mr-cut { z-index: 2; opacity: 0.001; transform-origin: 0 0; will-change: transform, opacity; pointer-events: none; }
+/* The walk at eye level, over the open floors, and hidden as they are. Its frame covers the stage, to the
+   pictures' own shape. The frame is laid out in the still's own pixels (2560 × 1440, or 1080 × 1920 upright) and
+   scaled onto the stage by one transform (MarinaStage sets both): a still, the clips and a place's film
+   (model/Alive) then share one grid, so the film, a few hundred of those pixels across, lies in the still to the
+   pixel at any size of window. Laid out by percentages of a box of the stage's size it was half a pixel off, and
+   every edge in it jumped as it came up. The marks are words, so they stand outside it, over the same box. */
+.mr-walk,
+.mr-flash { position: absolute; inset: 0; pointer-events: none; }
+.mr-walk { z-index: 2; opacity: 0.001; overflow: hidden; will-change: opacity; }
+.mr-walk-frame { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.mr-marks { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.mr-still,
+.mr-clips,
+.mr-clip { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.mr-still,
+.mr-clip { opacity: 0.001; }
+/* Never quite opaque, as the walk's own layer is not (MarinaStage `UP`): it has the two videos inside it. */
+.mr-clips { will-change: opacity; opacity: 0.999; }
+/* A screen turned on its side keeps the last framing's picture for a moment: cropped, never stretched. */
+.mr-still,
+.mr-clip { object-fit: cover; }
+/* What moves at a place while the camera rests there (model/Alive.tsx), over the still and over the clips: let go
+   as a move starts, it fades across the clip's first frames, which are that same still. Its film is a small video
+   of the part of the picture that moves; Alive sets where. */
+.mr-alive { position: absolute; inset: 0; opacity: 0.001; will-change: opacity; transition: opacity 180ms var(--ease-io); }
+/* Never quite opaque: it has layers of its own inside it (moves.ts SHOW says what that costs WebKit at exactly 1). */
+.mr-alive[data-on] { opacity: 0.999; transition: opacity 600ms var(--ease-io); }
+/* It comes up over half a second: its first frame is the still, less what film loses at a hard edge of colour. */
+.mr-live { position: absolute; display: block; object-fit: fill; opacity: 0.001; transition: opacity 500ms var(--ease-io); }
+/* Beyond the room's window: lights of the city that come on and go off, each a dot whose opacity alone changes. */
+.mr-sky { position: absolute; inset: 0; visibility: hidden; transition: visibility 0s linear 200ms; }
+.mr-alive[data-on="room"] .mr-sky { visibility: visible; transition: none; }
+.mr-city {
+  position: absolute;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  opacity: 0;
+  will-change: opacity;
+  background: radial-gradient(circle, #fff6e2 0, #ffd596 20%, rgb(255 205 140 / 0.42) 34%, rgb(255 190 120 / 0.1) 52%, rgb(255 190 120 / 0) 70%);
+  animation: mr-city 14s var(--ease-io) infinite paused;
+}
+.mr-city[data-tone="cool"] { background: radial-gradient(circle, #ffffff 0, #d6e4ff 20%, rgb(190 212 255 / 0.4) 34%, rgb(170 198 255 / 0.1) 52%, rgb(170 198 255 / 0) 70%); }
+.mr-city[data-tone="red"] { background: radial-gradient(circle, #ffb8a0 0, #ff6444 20%, rgb(255 90 60 / 0.4) 34%, rgb(255 80 50 / 0.1) 52%, rgb(255 80 50 / 0) 70%); }
+.mr-alive[data-on="room"] .mr-city { animation-play-state: running; }
+@keyframes mr-city {
+  0%, 100% { opacity: 0; }
+  14%, 52% { opacity: 1; }
+  66% { opacity: 0; }
+}
+/* An aircraft's light: its box is the way it goes, moved by its own width and height (Alive). */
+.mr-plane { position: absolute; opacity: 0; will-change: transform, opacity; }
+/* (Sizes here are the still's pixels, not the screen's: about two to a CSS pixel.) */
+.mr-plane i { position: absolute; left: 0; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #fff3e0; box-shadow: 0 0 8px 2px rgb(255 226 190 / 0.75); animation: mr-blink 1.6s steps(1, end) infinite paused; }
+.mr-alive[data-on="room"] .mr-plane i { animation-play-state: running; }
+@keyframes mr-blink {
+  0%, 100% { opacity: 1; }
+  72% { opacity: 0.25; }
+}
+/* The visitor's pause holds all of it (and the films: Alive; the request's ring stands down in its own rule). */
+.mr-stage[data-still] :is(.mr-city, .mr-plane i) { animation-play-state: paused; }
+/* The light a move between floors goes through, when there is no clip to carry it. */
+.mr-flash { z-index: 3; opacity: 0.001; will-change: opacity; background: radial-gradient(ellipse 85% 75% at 50% 46%, #fffaf0 0%, #fdf0da 100%); }
+/* What Clavis knows of the room in the picture, pinned to it: shown once the camera has come to rest there. */
+.mr-mark {
+  position: absolute;
+  z-index: 2;
+  translate: -50% calc(-100% - 14px);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px 7px 10px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  background: rgb(10 14 26 / 0.8);
+  color: #f4f1ec;
+  font: 500 0.6rem var(--font-jetbrains), ui-monospace, monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 200ms var(--ease-io);
+}
+.mr-mark b { font-weight: 700; letter-spacing: 0.08em; }
+.mr-mark i { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); }
+/* A request has just come in: its mark calls, as the card's ping does. */
+.mr-mark i::after { content: ""; position: absolute; inset: -1px; border-radius: 50%; border: 1px solid var(--c); opacity: 0; }
+.mr-stage[data-state="rest"][data-at="request"]:not([data-still]) .mr-mark[data-stop="request"] i::after { animation: mr-call 2.8s var(--ease-out) 1.4s infinite; }
+@keyframes mr-call {
+  0% { transform: scale(1); opacity: 0.9; }
+  60%, 100% { transform: scale(3.4); opacity: 0; }
+}
+.mr-mark::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1px; height: 13px; background: rgb(255 255 255 / 0.55); }
+/* The door's plate is near the picture's left edge (and nearer on a narrow window): its mark hangs to the right of the pin. */
+.mr-mark[data-stop="request"] { translate: -12px calc(-100% - 14px); }
+.mr-mark[data-stop="request"]::after { left: 12px; }
+.mr-stage[data-state="rest"][data-at="room"] .mr-mark[data-stop="room"],
+.mr-stage[data-state="rest"][data-at="request"] .mr-mark[data-stop="request"] { opacity: 1; transition: opacity 500ms var(--ease-io) 600ms; }
+.mr-hits { z-index: 3; }
+/* The words sit over a soft shade on the side they are on, never over the model's middle. */
+.mr-hub::before,
+.mr-morning::before,
+.mr-inside::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgb(8 13 26 / 0.94) 0%, rgb(8 13 26 / 0.84) 28%, rgb(8 13 26 / 0) 60%);
+}
+/* Inside, the picture is the place itself and fills the stage: only its foot is shaded, for the small print. */
+.mr-inside::before { background: linear-gradient(0deg, rgb(8 13 26 / 0.62) 0%, rgb(8 13 26 / 0) 24%); }
+.mr-morning::before { background: linear-gradient(90deg, rgb(239 230 218 / 0.92) 0%, rgb(239 230 218 / 0.5) 32%, rgb(239 230 218 / 0) 54%); }
+
+/* The words and cards over the model. Hidden is a thousandth here too (moves.ts HIDE), and each stays its own
+   layer: fading one in from nothing had WebKit draw the whole layer (the shade, the card's soft shadow) in the
+   first frame of the fade, 30–47 ms just as a move landed. `inert` (MarinaStage) keeps a hidden one out of reach. */
+.mr-inside {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0.001;
+  will-change: opacity;
+  transition: opacity 220ms var(--ease-io);
+}
+.mr-inside > * { pointer-events: none; }
+.mr-shade { display: none; }
+.mr-stage[data-state="rest"]:not([data-at="hub"]):not([data-at="morning"]) .mr-inside {
+  opacity: 1;
+  transition: opacity 400ms var(--ease-io);
+}
+.mr-stage[data-state="rest"]:not([data-at="hub"]):not([data-at="morning"]) .mr-inside > * { pointer-events: auto; }
+/* The words stand on a card of their own, bottom left, clear of the picture's middle (the reel's glass captions). */
+.mr-inside-caption {
+  position: absolute;
+  left: var(--mr-gutter);
+  bottom: 76px;
+  width: min(27rem, 34vw);
+  padding: 22px 26px 24px;
+  border-radius: 22px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  background: rgb(8 13 26 / 0.84);
+  box-shadow: 0 26px 52px -14px rgb(0 0 0 / 0.5);
+}
+.mr-inside-caption .mr-title { font-size: clamp(1.8rem, 2.9vw, 2.9rem); margin-top: 0.9rem; }
+.mr-inside-caption .mr-sub { margin-top: 0.8rem; max-width: none; }
+.mr-slab {
+  position: absolute;
+  right: var(--mr-gutter);
+  bottom: 76px;
+  width: min(470px, 36vw);
+  /* On a phone the card is scaled to what is left under the caption (MarinaStage `fit`). */
+  transform: scale(var(--mr-fit, 1));
+  transform-origin: 50% 100%;
+  padding: 12px;
+  border-radius: 22px;
+  background: rgb(255 255 255 / 0.08);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  /* A tighter shadow than it looks: WebKit blurs a shadow on the CPU each time the card inside changes size. */
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 26px 52px -14px rgb(0 0 0 / 0.6);
+}
+
+/* Captions follow the move: gone while it runs, in half a second after it lands. */
+.mr-inside-caption,
+.mr-morning-caption {
+  /* Its own layer from the start: becoming one as its fade begins had the browser redraw the layer it left. */
+  will-change: transform, opacity;
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 200ms var(--ease-io), transform 200ms var(--ease-io);
+}
+.mr-stage[data-state="rest"] .mr-inside-caption,
+.mr-stage[data-state="rest"] .mr-morning-caption {
+  opacity: 1;
+  transform: none;
+  transition: opacity 600ms var(--ease-io) 450ms, transform 800ms var(--ease-out) 450ms;
+}
+.mr-log {
+  margin: 0;
+  font: 500 0.68rem/1.4 var(--font-jetbrains), ui-monospace, monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #f7b955;
+}
+.mr-log::before { content: ""; display: inline-block; width: 18px; height: 1px; margin-right: 12px; background: currentColor; vertical-align: 0.3em; }
+.mr-title {
+  margin: 1.2rem 0 0;
+  font: 800 clamp(2.2rem, 4.2vw, 4.1rem) / 0.98 var(--font-jakarta), system-ui, sans-serif;
+  letter-spacing: -0.045em;
+  color: #f5f1e8;
+  text-wrap: balance;
+}
+.mr-sub {
+  margin: 1rem 0 0;
+  max-width: 32ch;
+  font-size: clamp(1rem, 1.2vw, 1.14rem);
+  line-height: 1.5;
+  color: rgb(244 241 236 / 0.76);
+}
+
+/* The way back to the tower, and beside it the pause for what moves in the picture. */
+.mr-inside-top { position: absolute; left: var(--mr-gutter); top: 92px; z-index: 3; display: flex; align-items: center; gap: 10px; }
+.mr-inside-top .mr-still-toggle { width: 40px; height: 40px; background: rgb(10 12 22 / 0.4); }
+.mr-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  background: rgb(10 12 22 / 0.4);
+  color: rgb(244 241 236 / 0.88);
+  font: 500 0.62rem var(--font-jetbrains), ui-monospace, monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 200ms var(--ease-io), color 200ms var(--ease-io);
+}
+.mr-back:hover { border-color: rgb(245 158 11 / 0.7); color: #fff; }
+
+/* ── The hub: the hero's words, the panel, the hint ── */
+.mr-hub,
+.mr-morning {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0.001;
+  will-change: opacity;
+  transition: opacity 220ms var(--ease-io);
+}
+.mr-hub > *,
+.mr-morning > * { pointer-events: none; }
+.mr-stage[data-at="hub"][data-state="rest"] .mr-hub,
+.mr-stage[data-at="morning"][data-state="rest"] .mr-morning {
+  opacity: 1;
+  transition: opacity 500ms var(--ease-io) 120ms;
+}
+.mr-stage[data-at="hub"][data-state="rest"] .mr-hub > *,
+.mr-stage[data-at="morning"][data-state="rest"] .mr-morning > * { pointer-events: auto; }
+.mr-hub { pointer-events: none; }
+.mr-hero {
+  position: absolute;
+  left: var(--mr-gutter);
+  bottom: 13vh;
+  max-width: 34rem;
+}
+.mr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid rgb(245 241 232 / 0.2);
+  font: 500 0.58rem var(--font-jetbrains), ui-monospace, monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgb(245 241 232 / 0.74);
+}
+.mr-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--th-accent); }
+.mr-name { margin: 1.4rem 0 0; line-height: 0; }
+.mr-logo { display: block; width: auto; height: clamp(54px, 7.4vw, 104px); }
+.mr-tagline {
+  margin: 1.1rem 0 0;
+  max-width: 20ch;
+  font: 600 clamp(1.25rem, 2.1vw, 1.85rem) / 1.15 var(--font-jakarta), system-ui, sans-serif;
+  letter-spacing: -0.025em;
+  color: rgb(245 241 232 / 0.78);
+}
+.mr-hero-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 2rem; }
+.mr-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 62px;
+  translate: -50% 0;
+  margin: 0;
+  white-space: nowrap;
+  font: 500 0.56rem var(--font-jetbrains), ui-monospace, monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgb(245 241 232 / 0.72);
+  text-shadow: 0 1px 10px rgb(0 0 0 / 0.7);
+  pointer-events: none;
+}
+
+/* The sound toggle (sound.ts, SoundToggle.tsx). */
+.mr-sound {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgb(245 241 232 / 0.22);
+  background: rgb(10 12 22 / 0.5);
+  color: rgb(245 241 232 / 0.75);
+  font: 500 0.6rem var(--font-jetbrains), ui-monospace, monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.25s ease, border-color 0.25s ease;
+}
+.mr-sound.is-on { color: #f59e0b; border-color: rgb(245 158 11 / 0.55); }
+/* Pause for what moves by itself (the forecourt and the lights outside, a place's own life inside): the same
+   pill, with only its glyph. */
+.mr-still-toggle { width: 44px; padding: 0; justify-content: center; }
+.mr-morning .mr-still-toggle { width: 48px; height: 48px; color: #1d1a16; border-color: rgb(29 26 22 / 0.28); background: rgb(255 255 255 / 0.5); }
+.mr-morning .mr-still-toggle.is-on { color: #b45309; border-color: rgb(180 83 9 / 0.5); }
+
+/* ── The morning: the tower at dawn, the owner's brief ── */
+.mr-morning {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  grid-template-rows: auto auto;
+  align-content: center;
+  column-gap: clamp(24px, 4vw, 72px);
+  row-gap: 28px;
+  padding: 104px var(--mr-gutter) 88px;
+}
+.mr-morning-caption { grid-column: 1; grid-row: 1; align-self: end; }
+.mr-morning .mr-title { color: #1d1a16; }
+.mr-morning .mr-sub { color: rgb(29 26 22 / 0.72); }
+.mr-morning .mr-log { color: #b45309; }
+.mr-morning .mr-again { color: #1d1a16; border-color: rgb(29 26 22 / 0.28); background: rgb(255 255 255 / 0.5); }
+.mr-morning-cta { grid-column: 1; grid-row: 2; align-self: start; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.mr-morning-brief { grid-column: 2; grid-row: 1 / span 2; justify-self: end; }
+@media (min-width: 768px) {
+  /* The phone stands at the right edge, clear of the model; the dashboard's line sits under the words. */
+  .mr-morning { grid-template-columns: minmax(0, 0.44fr) minmax(0, 0.56fr); grid-template-rows: auto auto auto; row-gap: 24px; }
+  .mr-morning-brief, .mr-morning-brief > .cd-brief { display: contents; }
+  .mr-morning .cd-phone { grid-column: 2; grid-row: 1 / span 3; justify-self: end; align-self: center; }
+  .mr-morning .cd-desk { grid-column: 1; grid-row: 3; align-self: start; max-width: 27rem; }
+}
+/* On the morning's light ground the stage's small print is dark. */
+.mr-stage[data-at="morning"][data-state="rest"] :is(.mr-note, .mr-skip) { color: rgb(29 26 22 / 0.6); text-shadow: none; }
+.mr-again {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  background: rgb(10 12 22 / 0.35);
+  color: #f4f1ec;
+  font: 600 0.92rem var(--font-jakarta), system-ui, sans-serif;
+  cursor: pointer;
+}
+.mr-again:hover { border-color: rgb(255 255 255 / 0.6); }
+
+/* ── Always there: the note, and the way past the tour ── */
+.mr-note {
+  position: absolute;
+  left: var(--mr-gutter);
+  bottom: 24px;
+  z-index: 5;
+  margin: 0;
+  max-width: calc(50% - var(--mr-gutter) - 120px);
+  font: 500 0.52rem/1.7 var(--font-jetbrains), ui-monospace, monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgb(245 241 232 / 0.72);
+  text-shadow: 0 1px 10px rgb(0 0 0 / 0.7);
+  pointer-events: none;
+}
+.mr-note-short { display: none; }
+.mr-skip {
+  position: absolute;
+  left: 50%;
+  bottom: 20px;
+  z-index: 5;
+  translate: -50% 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font: 500 0.56rem var(--font-jetbrains), ui-monospace, monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgb(245 241 232 / 0.62);
+  text-decoration: none;
+  transition: color 200ms var(--ease-io);
+}
+.mr-skip:hover, .mr-skip:focus-visible { color: #fff; }
+
+/* ── Reduced motion: the static version (MarinaStatic.tsx) ── */
+.mr-static-model { position: relative; height: min(70vh, 720px); border-radius: 16px; background: radial-gradient(ellipse 70% 60% at 50% 42%, #17223b 0%, #0b1220 62%); }
+.mr-static-read { margin-top: 12px; font: 500 0.7rem var(--font-jetbrains), ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: var(--tone-fg-3); }
+.mr-static-list { margin: 56px 0 0; padding: 0; list-style: none; display: grid; gap: 56px; }
+.mr-static-list li { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 40px; align-items: center; padding-top: 32px; border-top: 1px solid var(--tone-line); }
+.mr-static-note { margin: 48px 0 0; font: 500 0.6rem var(--font-jetbrains), ui-monospace, monospace; letter-spacing: 0.14em; text-transform: uppercase; color: var(--tone-fg-3); }
+
+@media (max-width: 1023px) {
+  .mr-note-long { display: none; }
+  .mr-note-short { display: inline; }
+  /* A tablet held upright: the card needs more than a third of it. */
+  .mr-slab { width: min(430px, 54vw); }
+}
+
+@media (max-width: 767px) {
+  [data-theme="clavis"] .mr-track { height: calc(100vh + 5 * 36vh); --mr-gutter: 16px; }
+  .mr-hub::before { background: linear-gradient(180deg, rgb(11 18 32 / 0.82) 0%, rgb(11 18 32 / 0.3) 30%, rgb(11 18 32 / 0) 46%); }
+  /* The shade holds under the caption, however long it runs (MarinaStage `fit` sets its height), and lets go
+     just below: the model shows between the words and the card. */
+  .mr-inside::before { display: none; }
+  .mr-shade { display: block; position: absolute; inset: 0 0 auto; z-index: -1; height: 310px; background: linear-gradient(180deg, rgb(8 13 26 / 0.92) 0, rgb(8 13 26 / 0.88) calc(100% - 84px), rgb(8 13 26 / 0) 100%); }
+  .mr-morning::before { background: linear-gradient(180deg, rgb(239 230 218 / 0.94) 0%, rgb(239 230 218 / 0.4) 32%, rgb(239 230 218 / 0) 48%); }
+  /* On a phone the words go back to the top, under the shade, and the picture shows between them and the card. */
+  .mr-inside-caption { left: 16px; right: 16px; top: 118px; bottom: auto; width: auto; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  .mr-inside-caption .mr-title { font-size: clamp(1.7rem, 7.6vw, 2.3rem); margin-top: 0.8rem; }
+  .mr-inside-caption .mr-sub { margin-top: 0.6rem; }
+  .mr-mark { font-size: 0.54rem; padding: 6px 10px 6px 8px; }
+
+  .mr-slab { left: 12px; right: 12px; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 30px); width: auto; padding: 8px; border-radius: 18px; }
+  .mr-title { font-size: clamp(1.7rem, 7.6vw, 2.3rem); margin-top: 0.8rem; }
+  .mr-sub { font-size: 0.95rem; margin-top: 0.6rem; }
+  .mr-inside-top { top: 76px; left: 16px; }
+  .mr-hero { top: 84px; bottom: auto; left: 16px; right: 16px; }
+  .mr-logo { height: 42px; }
+  .mr-name { margin-top: 1rem; }
+  .mr-tagline { font-size: 1.1rem; margin-top: 0.7rem; }
+  .mr-hero-cta { margin-top: 1.1rem; gap: 10px; }
+  .mr-hint { display: none; }
+  .mr-morning {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto;
+    align-content: start;
+    row-gap: 16px;
+    padding: 84px 16px 72px;
+  }
+  /* The asks stay in reach above the phone, which is scaled to what is left (MarinaStage `fit`). */
+  .mr-morning-caption { grid-column: 1; grid-row: 1; }
+  .mr-morning-cta { grid-column: 1; grid-row: 2; }
+  .mr-morning-brief { grid-column: 1; grid-row: 3; justify-self: center; transform: scale(var(--mr-fit, 1)); transform-origin: 50% 0; }
+  .mr-back { min-height: 44px; }
+  .mr-inside-top .mr-still-toggle { width: 44px; height: 44px; }
+  .mr-note { left: 16px; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 4px); max-width: calc(100% - 16px - 150px); }
+  /* Three short screens scroll past with a thumb; the link would only crowd the note. */
+  .mr-skip { display: none; }
+  .mr-static-list li { grid-template-columns: 1fr; gap: 20px; }
+}
+
+/* A short phone (Safari with its toolbar showing): the hub keeps the tower in view. */
+@media (max-width: 767px) and (max-height: 720px) {
+  .mr-logo { height: 34px; }
+  .mr-name { margin-top: 0.7rem; }
+  .mr-tagline { font-size: 1rem; margin-top: 0.5rem; }
+  .mr-hero-cta { margin-top: 0.8rem; }
+  .mr-sub { display: none; }
+}

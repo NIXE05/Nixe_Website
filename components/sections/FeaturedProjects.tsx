@@ -4,8 +4,8 @@ import Image from "next/image";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/Button";
-import { PLATE_PAD, Plate, PlateInner, SectionHead, SectionHeadDrawing, SheetCorner } from "@/components/Plate";
-import { Exposure } from "@/components/schematic/Exposure";
+import { Plate, PlateInner, SectionHead } from "@/components/Plate";
+import { Horizon, HZ_PAD } from "@/components/Horizon";
 import { Lens } from "@/components/schematic/Lens";
 import { CardSchematic } from "@/components/sections/CardSchematic";
 import { requestIntent } from "@/lib/intent";
@@ -94,11 +94,11 @@ const ORDER = [...FEATURED, ...MORE];
 const LENS_R = { featured: 78, more: 60 };
 
 const HEAD = {
-  index: "01",
-  label: "Selected Work",
-  headline: ["Products we", "build and run."],
+  index: "02",
+  label: "Products",
+  headline: ["Products we", "built in house."],
   kicker:
-    "A hotel operating system onboarding its first pilots, a personal-finance app for iPhone and iPad, and the software that runs a marriage hall in Tamil Nadu. We build client work the way we build our own.",
+    "A hotel operating system onboarding its first pilots, a personal-finance app for iPhone and iPad, the software that runs a marriage hall in Tamil Nadu, and a tennis app on its way to the App Store.",
   className: "mb-10 md:mb-14",
 };
 
@@ -107,33 +107,8 @@ const ASK = {
   cta: "Start a project",
 };
 
-/** The plate's foot, deepened a little so the night rising into it from
- *  Services (the bath's shore) sits clear of the closing ask. */
-const WORK_PAD_BOTTOM = `calc(${PLATE_PAD} + 24px)`;
-
-/* ─── The bath (components/schematic/Exposure.tsx) ───────────────────────────
-   The night hero's dark carries straight on into this plate, and the plate
-   arrives in it as its own drawing: the headline in outline on its guides,
-   the cards as their blueprints. It used to stay dark until the plate's top
-   reached the top of the screen, which kept the products in the dark for a
-   whole screen of scrolling ("feels kinda off", 2026-10-25). Now it sets off
-   while the hero is still on screen: once the plate's top is WORK_START of
-   the way down the screen, a lit line ignites just under the boundary and
-   parts, the hero's dark draining up into the boundary as a lip and the
-   waterline sweeping down through the plate at about twice the scroll's
-   pace. The line has passed the bottom of the screen before the featured
-   cards' tops reach its middle, and the nav's Work and the hero's View Work
-   land on the plate's own top, developed. WORK_LAND is the descent's length
-   to the shore at the foot; its first 30% (0.36 of a screen) is the steady
-   on-screen run, enough for the 0.34 of a screen the line has left to cross
-   from WORK_START. The rest eases out to the shore out of sight, and comes
-   to rest before the foot is on screen, except on a screen taller than
-   about 1200px: there the foot arrives first, and the line shows again for
-   its last few dozen pixels in the plate's empty foot, well under the ask
-   (120px under it at 2560 × 1440). All of it is scrubbed by the scroll and
-   reversible. */
-const WORK_START = 0.66;
-const WORK_LAND = 1.2;
+/** The plate's foot, opened for the horizon rising into it from 03 Cybersecurity. */
+const WORK_PAD_BOTTOM = HZ_PAD;
 
 /* ─── The product in the well ──────────────────────────────────────────────── */
 
@@ -437,31 +412,6 @@ function ProjectCard({ project, featured = false }: { project: Project; featured
 }
 
 /**
- * A card as its blueprint, for the Exposure's bath: the card's outline, its
- * well as the lens's drawing (CardSchematic), the status chip in outline,
- * and the copy in the drawing's ink with the name as outline type.
- *
- * LAYOUT CONTRACT: the same boxes as ProjectCard (the .wk-card and .wk-well
- * geometry, the shared CardCopy), with every line drawn as an inset shadow or
- * an absolute hairline so no border shifts the layout by a pixel. The chip is
- * the one border, because the finished chip has the same one: it sits in the
- * copy's flow, and a box 2px smaller drew everything under it 2px high.
- */
-function CardBlueprint({ project, featured = false }: { project: Project; featured?: boolean }) {
-  const index = ORDER.indexOf(project);
-  return (
-    <div className={`card-bp wk-card ${featured ? "" : "wk-card--more"}`}>
-      <div className={`card-bp-well wk-well ${featured ? "wk-well--feat" : "wk-well--more"}`}>
-        <CardSchematic id={project.id} name={project.name} url={project.url} index={index} />
-      </div>
-      <CardCopy project={project} featured={featured} drawing />
-    </div>
-  );
-}
-
-/* ─── The plate ────────────────────────────────────────────────────────────── */
-
-/**
  * The two tiers. Shared by the plate and its drawing, so they cannot part.
  *
  * The smaller two must never match the featured two in size. From lg the
@@ -491,39 +441,6 @@ const ASK_TYPE = {
   lineHeight: 1.15,
 } as const;
 
-/**
- * The Work plate as its own drawing, for the Exposure's bath.
- *
- * LAYOUT CONTRACT: this is FeaturedProjects' layout box for box (the plate's
- * top padding, PlateInner, SectionHead's mirror, the two tiers, the ask), so
- * every line lands under the thing it draws. Change one, change both.
- */
-function WorkDrawing() {
-  return (
-    <div style={{ paddingTop: PLATE_PAD }}>
-      <SheetCorner at="tl" />
-      <SheetCorner at="tr" />
-      <PlateInner>
-        <SectionHeadDrawing {...HEAD} />
-        <Tiers card={(p, featured) => <CardBlueprint key={p.id} project={p} featured={featured} />} />
-        <div className={`wk-ask-bp ${ASK_CLASS}`}>
-          <p className="max-w-[26ch] md:max-w-none" style={{ ...ASK_TYPE, color: "var(--schem)" }}>
-            {ASK.line}
-          </p>
-          <span
-            className="inline-flex shrink-0 items-center justify-center"
-            style={{ height: 48, paddingInline: 28, border: "1px dashed var(--schem-2)" }}
-          >
-            <span className="mono-label" style={{ color: "var(--schem)" }}>
-              {ASK.cta}
-            </span>
-          </span>
-        </div>
-      </PlateInner>
-    </div>
-  );
-}
-
 export function FeaturedProjects() {
   // The status blips pulse only while the cards are on screen: an infinite
   // animation anywhere keeps the page from ever going idle. The class is
@@ -542,7 +459,7 @@ export function FeaturedProjects() {
     <Plate
       id="work"
       tone="bone"
-      index="01"
+      index="02"
       frame
       className="ground-grid"
       style={{ paddingBottom: WORK_PAD_BOTTOM }}
@@ -565,23 +482,8 @@ export function FeaturedProjects() {
         </div>
       </PlateInner>
 
-      {/* The night hero's dark carries on into the plate, and the scroll
-          develops it: see the note above WORK_START. The bath lands as the
-          shore of Services' night, so the plate takes no separate flood at
-          its foot. */}
-      <Exposure
-        edge="top"
-        from="var(--work-from)"
-        fall="150px"
-        foot="shore"
-        shore="30px"
-        depth={`calc(${PLATE_PAD} - 30px)`}
-        start={WORK_START}
-        land={WORK_LAND}
-        label="Developing · Fig. 01–04"
-      >
-        <WorkDrawing />
-      </Exposure>
+      {/* Its foot meets 03 Cybersecurity's night as a horizon (components/Horizon.tsx). */}
+      <Horizon edge="bottom" kind="glow" />
     </Plate>
   );
 }

@@ -4,10 +4,9 @@ import { useEffect, useRef, useState } from "react";
 
 const CHAPTERS = [
   { id: "hero", label: "ORIGIN" },
-  { id: "work", label: "WORK" },
-  { id: "services", label: "SERVICES" },
-  { id: "shipped", label: "SHIPPED" },
-  { id: "about", label: "ABOUT" },
+  { id: "websites", label: "WEBSITES" },
+  { id: "work", label: "PRODUCTS" },
+  { id: "security", label: "CYBERSECURITY" },
   { id: "contact", label: "CONTACT" },
 ] as const;
 

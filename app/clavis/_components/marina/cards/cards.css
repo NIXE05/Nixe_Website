@@ -1,0 +1,272 @@
+/* ─────────────────────────────────────────────────────────────
+   THE NIGHT'S SCREENS (marina/cards) — Clavis drawn from the app, on a
+   glass slab over the model: the app's light pane, the dot-and-word mark, its
+   room tiles. App colours, not the plate's tone. Every reveal is opacity or
+   transform; nothing repaints per frame.
+   ───────────────────────────────────────────────────────────── */
+
+.cd-app {
+  overflow: hidden;
+  border-radius: 14px;
+  background: rgb(250 249 246 / 0.97);
+  color: #0c0a09;
+  font: 400 14px/1.45 var(--font-jakarta), system-ui, sans-serif;
+  box-shadow: 0 14px 30px -10px rgb(0 0 0 / 0.4), 0 0 0 1px rgb(255 255 255 / 0.22);
+}
+.cd-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border-bottom: 1px solid rgb(12 10 9 / 0.07);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.cd-mark { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; }
+.cd-mark i { width: 7px; height: 7px; border-radius: 999px; background: #f59e0b; }
+.cd-hotel { color: rgb(12 10 9 / 0.5); }
+.cd-title { margin-left: auto; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.cd-body { display: grid; gap: 12px; padding: 14px; }
+
+.cd-tick {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+  border-radius: 999px;
+  background: #059669;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  vertical-align: -2px;
+}
+[data-on] > .cd-tick,
+[data-on] .cd-tick { animation: cd-pop 420ms cubic-bezier(0.34, 1.26, 0.48, 1); }
+@keyframes cd-pop { from { transform: scale(0.4); } }
+
+/* Shared reveal: hidden until data-on, then it rises in. */
+.cd-formc, .cd-status, .cd-confirm, .cd-toast, .cd-audit, .cd-desk, .cd-adds b, .cd-facts li {
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 360ms var(--ease-io), transform 480ms var(--ease-out);
+}
+.cd-formc[data-on], .cd-status[data-on], .cd-confirm[data-on], .cd-toast[data-on], .cd-audit[data-on], .cd-desk[data-on], .cd-adds[data-on] b, .cd-facts li[data-on] {
+  opacity: 1;
+  transform: none;
+}
+
+/* ── 00:40 check-in ── */
+.cd-checkin .cd-body { grid-template-columns: 150px 1fr; align-items: start; }
+.cd-checkin .cd-formc { grid-column: 1 / -1; }
+.cd-scan { display: grid; gap: 6px; }
+.cd-passport {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  grid-template-rows: auto 1fr auto;
+  gap: 4px 8px;
+  aspect-ratio: 1.42;
+  padding: 8px;
+  border-radius: 8px;
+  background: #e8e0cc;
+  border: 1px solid rgb(12 10 9 / 0.12);
+}
+.cd-pp-state { grid-column: 1 / -1; font: 700 8px var(--font-jetbrains), monospace; letter-spacing: 0.2em; color: #5b4a2c; }
+.cd-pp-photo { border-radius: 3px; background: #c8bc9f; }
+.cd-pp-lines { display: grid; align-content: start; gap: 5px; }
+.cd-pp-lines i { height: 4px; border-radius: 2px; background: rgb(91 74 44 / 0.35); }
+.cd-pp-lines i:nth-child(2) { width: 70%; }
+.cd-pp-lines i:nth-child(3) { width: 85%; }
+.cd-pp-mrz { grid-column: 1 / -1; overflow: hidden; font: 600 6.5px var(--font-jetbrains), monospace; letter-spacing: 0.08em; white-space: nowrap; color: #3d3220; }
+/* The scan line rides a full-size layer, so translateY(100%) is the passport's height. */
+.cd-scanline { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.cd-scanline::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: #f59e0b;
+  box-shadow: 0 0 10px 2px rgb(245 158 11 / 0.7);
+}
+.cd-passport[data-scanning] .cd-scanline { opacity: 1; animation: cd-scan 900ms cubic-bezier(0.45, 0, 0.55, 1); }
+@keyframes cd-scan { from { transform: translateY(0); } to { transform: translateY(100%); } }
+.cd-scan-note { margin: 0; font-size: 11px; color: rgb(12 10 9 / 0.55); }
+.cd-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; margin: 0; }
+.cd-fields div:nth-child(1), .cd-fields div:nth-child(2) { grid-column: 1 / -1; }
+.cd-fields dt { font-size: 10.5px; color: rgb(12 10 9 / 0.55); }
+.cd-fields dd {
+  min-height: 30px;
+  margin: 2px 0 0;
+  padding: 5px 9px;
+  border: 1px solid rgb(12 10 9 / 0.14);
+  border-radius: 8px;
+  background: #fff;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.cd-fields dd span { display: inline-block; opacity: 0; transition: opacity 260ms var(--ease-io); }
+.cd-fields div[data-on] dd span { opacity: 1; }
+.cd-formc { margin: 0; padding: 9px 11px; border-radius: 9px; background: rgb(5 150 105 / 0.08); font-size: 13px; font-weight: 600; }
+
+/* ── 00:42 the rooms board ── */
+.cd-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.cd-tiles li {
+  display: grid;
+  gap: 2px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  /* Without color-mix() (iOS 16.1 and earlier) the tile is white with its colour down the side. */
+  background: #fff;
+  border: 1px solid rgb(12 10 9 / 0.1);
+  background: color-mix(in srgb, var(--c) 14%, #fff);
+  border: 1px solid color-mix(in srgb, var(--c) 30%, transparent);
+  border-left: 4px solid var(--c);
+}
+.cd-tiles b { font: 700 13px/1.1 var(--font-jetbrains), monospace; }
+.cd-tiles span { font-size: 11px; color: rgb(12 10 9 / 0.6); }
+.cd-tiles li[data-on] { animation: cd-flip 520ms cubic-bezier(0.34, 1.26, 0.48, 1); }
+@keyframes cd-flip { 40% { transform: scale(1.08); } }
+.cd-status { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; font-weight: 600; }
+/* The room's state, as on its tile. Not a key card: the lock tells Clavis nothing. */
+.cd-dot { flex-shrink: 0; width: 9px; height: 9px; border-radius: 999px; background: #3b82f6; }
+
+/* ── 00:57 the Assistant ── */
+.cd-assist .cd-body { gap: 10px; }
+.cd-assist-screen {
+  position: relative;
+  overflow: hidden;
+  min-height: 210px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid rgb(12 10 9 / 0.08);
+}
+.cd-form { display: grid; gap: 9px; padding-bottom: 34px; }
+.cd-form-head { margin: 0; font-weight: 700; font-size: 13px; }
+.cd-field { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 8px; font-size: 12px; color: rgb(12 10 9 / 0.6); }
+.cd-input {
+  min-height: 32px;
+  padding: 6px 10px;
+  border: 1px solid rgb(12 10 9 / 0.16);
+  border-radius: 8px;
+  color: #0c0a09;
+  font-size: 13px;
+  font-weight: 600;
+}
+.cd-confirm { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px; border-radius: 10px; background: rgb(245 158 11 / 0.1); }
+.cd-confirm p { margin: 0; font-weight: 700; font-size: 13px; }
+.cd-btns { display: flex; gap: 6px; }
+.cd-yes, .cd-no { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; transition: transform 160ms ease-out; }
+.cd-yes { background: #0c0a09; color: #fff; }
+.cd-yes[data-pressed] { transform: scale(0.94); }
+.cd-no { border: 1px solid rgb(12 10 9 / 0.16); }
+.cd-toast { margin: 0; font-size: 13px; font-weight: 600; }
+.cd-audit { margin: 0; font: 500 11px var(--font-jetbrains), monospace; color: rgb(12 10 9 / 0.6); }
+.cd-assist-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.cd-label { font: 600 10px/1.4 var(--font-jetbrains), monospace; letter-spacing: 0.1em; text-transform: uppercase; color: rgb(244 241 236 / 0.72); }
+.cd-replay {
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.14);
+  border: 1px solid rgb(255 255 255 / 0.25);
+  color: #fff;
+  font: 600 12px var(--font-jakarta), system-ui, sans-serif;
+  cursor: pointer;
+}
+
+/* ── 02:00 the night closes ── */
+.cd-close-head { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 700; }
+.cd-moon { width: 14px; height: 14px; border-radius: 999px; box-shadow: inset -4px -2px 0 0 #f59e0b; }
+.cd-facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.cd-facts li { padding: 5px 9px; border-radius: 999px; background: rgb(12 10 9 / 0.05); font-size: 12px; }
+.cd-adds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgb(5 150 105 / 0.08);
+  border: 1px solid rgb(5 150 105 / 0.25);
+  font-size: 13px;
+}
+.cd-adds b { color: #047857; }
+
+/* ── 06:30 the owner's morning ── */
+.cd-brief { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 18px; }
+/* The morning's ground is light. */
+.cd-brief-label { margin: 10px 0 0; color: rgb(12 10 9 / 0.62); }
+.cd-phone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 216px;
+  aspect-ratio: 9 / 19;
+  padding: 30px 13px 14px;
+  border: 7px solid #0c0a09;
+  border-radius: 34px;
+  background: #f5f3ef;
+  color: #0c0a09;
+  font: 400 12px/1.35 var(--font-jakarta), system-ui, sans-serif;
+  box-shadow: 0 30px 70px rgb(0 0 0 / 0.4);
+}
+.cd-notch { position: absolute; top: 7px; left: 50%; width: 66px; height: 17px; border-radius: 999px; background: #0c0a09; transform: translateX(-50%); }
+.cd-ph-eyebrow, .cd-ph-label { margin: 0; font: 600 9px var(--font-jetbrains), monospace; letter-spacing: 0.1em; text-transform: uppercase; color: rgb(12 10 9 / 0.5); }
+.cd-ph-label { margin-top: 4px; color: #b45309; }
+.cd-ph-hello { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.01em; }
+.cd-ph-need { display: grid; gap: 2px; padding: 9px 10px; border-radius: 12px; background: #fff; border-left: 3px solid #f59e0b; }
+.cd-ph-need b { font-size: 12.5px; }
+.cd-ph-need span { font-size: 10.5px; color: rgb(12 10 9 / 0.6); }
+.cd-ph-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.cd-ph-tiles li { display: grid; gap: 1px; padding: 8px; border-radius: 10px; background: #fff; }
+.cd-ph-tiles span { font-size: 9.5px; color: rgb(12 10 9 / 0.55); }
+.cd-ph-tiles b { font-size: 14px; }
+.cd-ph-foot { margin: auto 0 0; font-size: 10px; color: rgb(12 10 9 / 0.55); }
+.cd-hello { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
+.cd-line { margin: -6px 0 0; font-size: 13px; color: rgb(12 10 9 / 0.6); }
+.cd-first { padding-left: 0; }
+
+/* ── a floor's board ── */
+.cd-floor-read { margin: 0; font-size: 13px; color: rgb(12 10 9 / 0.65); }
+.cd-continue {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 14px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: #f4f1ec;
+  color: #0c0a09;
+  font: 700 0.95rem var(--font-jakarta), system-ui, sans-serif;
+  cursor: pointer;
+}
+
+@media (max-width: 767px) {
+  .cd-app { font-size: 13px; }
+  /* The passport beside the fields, small: stacked, the card ran taller than a phone has room for. */
+  .cd-checkin .cd-body { grid-template-columns: 104px 1fr; gap: 10px; }
+  .cd-passport { max-width: 104px; }
+  .cd-fields { gap: 5px 8px; }
+  .cd-replay { min-height: 44px; }
+  .cd-tiles { gap: 6px; }
+  .cd-tiles li { padding: 7px 8px; }
+  .cd-brief { grid-template-columns: 1fr; justify-items: center; }
+  .cd-phone { width: 190px; }
+  .cd-desk { display: none; }
+  /* As tall as its last frame from the start, so the card's fit to the screen never changes while it plays. */
+  .cd-assist-screen { min-height: 232px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cd-formc, .cd-status, .cd-confirm, .cd-toast, .cd-audit, .cd-desk, .cd-adds b, .cd-facts li, .cd-fields dd span { transition: none; }
+  .cd-tick, .cd-tiles li[data-on], .cd-passport[data-scanning] .cd-scanline { animation: none !important; }
+}

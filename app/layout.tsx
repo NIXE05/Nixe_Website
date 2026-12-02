@@ -28,12 +28,12 @@ export const metadata: Metadata = {
   title: "NIXE · Engineering trust into intelligent systems",
   // The hero's lede (HERO_LEDE, components/sections/HeroSchematic.tsx).
   description:
-    "Security consulting and applied AI, plus memorable apps and websites, for teams who'd rather build it right the first time.",
+    "Websites built and looked after end to end, products we make in house, and cybersecurity consulting for organisations that can't afford to get it wrong.",
   metadataBase: new URL("https://nixe.in"),
   openGraph: {
     title: "NIXE · Engineering trust into intelligent systems",
     description:
-      "Security consulting and applied AI, plus memorable apps and websites, from a small team in Bangalore and Markham, Ontario.",
+      "Websites built and looked after end to end, products we make in house, and cybersecurity consulting, from a small team in Bangalore and Markham, Ontario.",
     url: "https://nixe.in",
     siteName: "NIXE",
     locale: "en_CA",
@@ -42,7 +42,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "NIXE",
-    description: "Security consulting and applied AI, plus memorable apps and websites.",
+    description: "Websites, products we make in house, and cybersecurity consulting.",
   },
   robots: { index: true, follow: true },
 };
@@ -52,7 +52,7 @@ export const viewport: Viewport = {
   // product layout restates it with its own, and the homepage, which opens on
   // the night hero, with --th-night (app/page.tsx). Dark plates opt themselves
   // into dark form controls locally via `color-scheme: dark` on .plate-ink/-night.
-  themeColor: "#F4F6FA",
+  themeColor: "#F7F5F0",
   colorScheme: "light",
 };
 
@@ -72,7 +72,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: INTRO_SCRIPT }} />
         {/* Drafted headlines start clipped and are revealed by JS. */}
         <noscript>
-          <style>{`.draft-ink{clip-path:none!important}.draft-outline,.draft-scan,.draft-guides{display:none!important}`}</style>
+          <style>{`.draft-ink{clip-path:none!important}.draft-outline,.draft-scan,.draft-guides{display:none!important}.ds-up{opacity:1!important}.ds-ring,.ds-ink path{stroke-dashoffset:0!important}.ds-hand{clip-path:none!important}.ds-sign:after{transform:none!important}.cs-line,.cs-logo{opacity:1!important;transform:none!important}.cs-nixe path,.cs-plus line{stroke-dashoffset:0!important}`}</style>
         </noscript>
       </head>
       <body>

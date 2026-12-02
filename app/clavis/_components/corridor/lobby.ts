@@ -2,8 +2,11 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
+import { DESK_H, DESK_Z, LH, LIFT_WALL, LIFT_Z, LX, LZ0, LZ1, YL } from "./dims";
 import { L_AIR, L_GLOW, L_SEE, WARM, airMat, box, glowMat, pause, type Fitting } from "./kit";
 import * as T from "./textures";
+
+export { DESK_H, DESK_Z, LH, LIFT_WALL, LIFT_Z, LX, LZ0, LZ1, YL };
 
 /**
  * The hotel's lobby, on the ground floor below the corridor: where the night
@@ -13,20 +16,8 @@ import * as T from "./textures";
  *
  * The desk is the set piece: a backlit onyx face under a stone top, pendant
  * globes over it, and behind it a wall of walnut fins glowing from behind with
- * the hotel's name in brass. Everything is illustrative ("Grand Marina").
+ * the hotel's name in brass. Everything is illustrative ("Clavis Hotel").
  */
-
-export const YL = -11.85; // the lobby floor (the third floor's corridor is at 0; floors are 3.4 m apart)
-export const LH = 4.6; // the lobby's height: its ceiling sits just under the first floor's slab
-export const LX = 7; // half its width
-export const LZ0 = 7; // the glass front
-export const LZ1 = -13; // the back wall
-export const DESK_Z = -8;
-export const DESK_H = 1.08;
-/** The lift wall is as thick as the corridor's, so the two cabs look the same from inside. */
-export const LIFT_WALL = 0.14;
-/** The lift the guest takes, in the lobby's left wall. */
-export const LIFT_Z = -2.4;
 
 export type Mats = {
   walnut: THREE.Material;
@@ -156,6 +147,8 @@ export function buildLift(scene: THREE.Object3D, at: { x: number; z: number; y: 
 
 export type Lobby = {
   fittings: Fitting[];
+  /** The light along the feature wall behind the fins: its offset moves the brighter band. */
+  sweep: THREE.Texture;
   /** The desk's monitor: its screen, which the camera dives into at dawn. */
   monitor: THREE.Mesh;
   monitorMat: THREE.MeshBasicMaterial;
@@ -225,7 +218,12 @@ export async function buildLobby(scene: THREE.Object3D, m: Mats, shared: Shared,
     panels.push(box(LIFT_WALL, LH, z0 - LZ1, 1.4).translate(-LX - LIFT_WALL / 2, YL + LH / 2, (z0 + LZ1) / 2));
   }
   walls.push(box(0.2, LH, L, 1).translate(LX + 0.1, YL + LH / 2, zc)); // right
-  walls.push(box(W, LH, 0.2, 1).translate(0, YL + LH / 2, LZ1 - 0.1)); // back
+  // The back wall, with the back office's door in it right of the walnut fins (office.ts OFFICE_DOOR).
+  const [dx0, dx1] = [5.2, 6.2];
+  const DH = 2.3;
+  walls.push(box(dx0 + LX, LH, 0.2, 1).translate((dx0 - LX) / 2, YL + LH / 2, LZ1 - 0.1));
+  walls.push(box(LX - dx1, LH, 0.2, 1).translate((dx1 + LX) / 2, YL + LH / 2, LZ1 - 0.1));
+  walls.push(box(dx1 - dx0, LH - DH, 0.2, 1).translate((dx0 + dx1) / 2, YL + DH + (LH - DH) / 2, LZ1 - 0.1));
   const wallMesh = new THREE.Mesh(mergeGeometries(walls), m.fabric);
   const panelMesh = new THREE.Mesh(mergeGeometries(panels), m.walnut);
   wallMesh.receiveShadow = panelMesh.receiveShadow = true;
@@ -286,11 +284,15 @@ export async function buildLobby(scene: THREE.Object3D, m: Mats, shared: Shared,
 
   /* The feature wall behind the desk: walnut fins, glowing from behind, the name in brass. */
   const glowBack = keep(glowMat(new THREE.Color(0xff9a3c)));
+  // A slow band of brighter light moves along the wall behind the fins (CorridorScene moves `sweep`).
+  const sweep = keep(T.wallSweep());
+  glowBack.map = sweep;
   const back = new THREE.Mesh(new THREE.PlaneGeometry(9.2, LH - 0.2), glowBack);
   back.position.set(0, YL + (LH - 0.2) / 2, DESK_Z - 2.75);
   back.layers.set(L_GLOW);
   scene.add(back);
-  fittings.push({ z: DESK_Z - 2.75, mat: glowBack, base: new THREE.Color(0xff9a3c).multiplyScalar(0.3), area: "lobby" });
+  // The sweep's even part is three quarters of full: the base is raised to match, so the wall is as bright as before between sweeps.
+  fittings.push({ z: DESK_Z - 2.75, mat: glowBack, base: new THREE.Color(0xff9a3c).multiplyScalar(0.4), area: "lobby" });
   const fins: THREE.BufferGeometry[] = [];
   for (let x = -4.5; x <= 4.5; x += 0.1) fins.push(box(0.07, LH - 0.2, 0.22, 1.2).translate(x, YL + (LH - 0.2) / 2, DESK_Z - 2.6));
   const finMesh = new THREE.Mesh(mergeGeometries(fins), m.walnut);
@@ -522,6 +524,7 @@ export async function buildLobby(scene: THREE.Object3D, m: Mats, shared: Shared,
 
   return {
     fittings,
+    sweep,
     monitor,
     monitorMat,
     passport,

@@ -1,0 +1,23 @@
+/* The model (marina/model): its pictures and drawings fill their layer, all through the same "meet" fit. */
+.mx-svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
+.mx-img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+.mx-band { fill: none; stroke: #fff1d6; stroke-width: 0.1px; stroke-opacity: 0.85; stroke-linejoin: round; }
+/* The server's stand-in picture is the night's: gone where the visitor's own time of day is another (the gate script marks it). */
+html[data-clavis-sky]:not([data-clavis-sky="night"]) .mr-ext .mx-stand-in { display: none; }
+/* What comes and goes on the forecourt, and the trees' crowns: small pictures of their own over the model's, each
+   moved by a transform (Life.tsx). The box they stand in is the model's own drawing, set on the stage as the canvas is. */
+.mx-life { position: absolute; inset: 0; pointer-events: none; }
+.mx-life-box { position: absolute; }
+.mx-sprite { position: absolute; display: block; will-change: transform, opacity; }
+/* The floor the night happens on. */
+.mx-band-story { stroke: #f59e0b; stroke-width: 0.16px; stroke-opacity: 0.95; }
+.mx-hits polygon { fill: transparent; cursor: pointer; pointer-events: all; }
+
+/* Outside, the model stands right of the hero's words and clear of the panel. The stage's camera reads the
+   same three numbers (MarinaStage `fit`), so the open floor's layer lands on the floor in the tower. */
+.mr-stage { --mx-s: 0.92; --mx-tx: 0.04; --mx-ty: 0; }
+/* On a phone it stands right of the hero's buttons, between the words and the sheet. */
+@media (max-width: 767px) {
+  .mr-stage { --mx-s: 0.86; --mx-tx: 0.12; --mx-ty: 0.085; }
+}
+.mx-fit { transform: translate(calc(var(--mx-tx) * 100%), calc(var(--mx-ty) * 100%)) scale(var(--mx-s)); }

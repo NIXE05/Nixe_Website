@@ -4,33 +4,31 @@ import { ColdOpen } from "@/components/intro/ColdOpen";
 import { Nav } from "@/components/Nav";
 import { ScrollHUD } from "@/components/ScrollHUD";
 import { SmoothScroll } from "@/components/SmoothScroll";
-import { About } from "@/components/sections/About";
 import { Contact } from "@/components/sections/Contact";
 import { FeaturedProjects } from "@/components/sections/FeaturedProjects";
 import { Hero } from "@/components/sections/Hero";
-import { Services } from "@/components/sections/Services";
-import { Shipped } from "@/components/sections/Shipped";
+import { Security, Websites } from "@/components/sections/Offers";
 
 /**
- * The page is a stack of opaque PLATES that alternate tone — paper, bone, ink,
- * night — with hard edges between them. Each one owns its background and its
- * layout; nothing bleeds across a boundary.
+ * The page says three things and nothing else (the user, 2026-11-19): the websites we build and run for clients, the
+ * products we built in house, and our cybersecurity work. A stack of opaque PLATES:
  *
- *   hero      NIGHT   pinned 3D system + headline, lede, CTAs
- *   01 work   bone    project cards
- *   02 svcs   NIGHT   pinned panels (80vh of scroll each)
- *   03 shipd  paper   carousel (Pico, Regia, Courtsy) + datasheet
- *   04 about  bone    statement + capability index
- *   05 cntct  INK     form + direct lines
- *   footer    INK     continues the contact plate
+ *   hero          NIGHT   pinned 3D system + headline, lede, CTAs
+ *   01 websites   NIGHT   what we do, end to end (components/sections/Offers.tsx)
+ *   02 work       bone    our products, at their real status
+ *   03 security   NIGHT   consulting and case studies (Offers.tsx)
+ *   contact       INK     form + direct lines
+ *   footer        INK     continues the contact plate
+ *
+ * Removed the same day: the Shipped carousel (it repeated the products), About, and the AI and iOS practices.
  */
 
 /**
- * The homepage opens on the navy cold open and the night hero (--th-night,
+ * The homepage opens on the near-black cold open and the night hero (--th-night,
  * app/globals.css), so the browser's chrome takes that rather than the paper
  * the root layout gives every other NIXE page.
  */
-export const viewport: Viewport = { themeColor: "#050A1C" };
+export const viewport: Viewport = { themeColor: "#0B0B0A" };
 
 export default function Home() {
   return (
@@ -41,13 +39,12 @@ export default function Home() {
       <Nav />
       <main className="relative">
         <Hero />
+        <Websites />
         <FeaturedProjects />
-        <Services />
-        <Shipped />
-        <About />
+        <Security />
         <Contact />
       </main>
-      <Footer />
+      <Footer sheet="05 / 05" />
     </>
   );
 }

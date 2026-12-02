@@ -35,9 +35,9 @@
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 40% 50% at 69% 45%, rgba(72, 100, 255, 0.17), transparent 72%),
-    radial-gradient(ellipse 22% 26% at 69% 45%, rgba(120, 146, 255, 0.10), transparent 70%),
-    radial-gradient(ellipse 80% 22% at 50% 100%, rgba(72, 100, 255, 0.11), transparent 75%),
+    radial-gradient(ellipse 40% 50% at 69% 45%, rgba(119, 117, 113, 0.17), transparent 72%),
+    radial-gradient(ellipse 22% 26% at 69% 45%, rgba(155, 153, 148, 0.10), transparent 70%),
+    radial-gradient(ellipse 80% 22% at 50% 100%, rgba(119, 117, 113, 0.11), transparent 75%),
     radial-gradient(ellipse 120% 95% at 55% 50%, transparent 58%, rgba(1, 3, 12, 0.7) 100%);
 }
 .svc-atmos::before {
@@ -45,10 +45,10 @@
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(142, 162, 255, 0.075) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(142, 162, 255, 0.075) 1px, transparent 1px),
-    linear-gradient(rgba(142, 162, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(142, 162, 255, 0.035) 1px, transparent 1px);
+    linear-gradient(rgba(170, 167, 162, 0.075) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(170, 167, 162, 0.075) 1px, transparent 1px),
+    linear-gradient(rgba(170, 167, 162, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(170, 167, 162, 0.035) 1px, transparent 1px);
   background-size: 200px 200px, 200px 200px, 40px 40px, 40px 40px;
   background-position: center center;
   -webkit-mask-image: radial-gradient(ellipse 70% 72% at 62% 46%, #000 20%, transparent 88%);
@@ -79,8 +79,12 @@
   touch-action: pan-y pinch-zoom;
 }
 .svc-motif-bleed {
-  background: radial-gradient(ellipse 60% 55% at 50% 50%, rgba(72, 100, 255, 0.16), transparent 72%);
+  background: radial-gradient(ellipse 60% 55% at 50% 50%, rgba(119, 117, 113, 0.07), transparent 72%);
 }
+/* Quieter (2026-11-19, the user: "too blueprinty"): the drawing at four fifths, its bloom at a third. Opacity on the
+   canvases themselves, which only ever change by redrawing, so it costs nothing per frame. */
+.svc-motif .svc-scene-crisp { opacity: 0.8; }
+.svc-motif .svc-scene-glow { opacity: 0.35; }
 .svc-mobile { overflow-x: clip; }
 /* Stacked on a landscape screen, an assembly at the stack's full width
    would stand taller than the screen; it keeps to the screen instead and
@@ -109,11 +113,11 @@
   right: 0;
   top: 0;
   height: 1px;
-  background: #EEF2FF;
+  background: #F6F2EB;
   box-shadow:
-    0 0 6px 1px rgba(170, 186, 255, 0.9),
-    0 0 24px 4px rgba(96, 124, 255, 0.55),
-    0 0 70px 14px rgba(72, 100, 255, 0.22);
+    0 0 6px 1px rgba(192, 189, 183, 0.9),
+    0 0 24px 4px rgba(137, 135, 130, 0.55),
+    0 0 70px 14px rgba(119, 117, 113, 0.22);
 }
 .svc-sweep-band {
   position: absolute;
@@ -122,9 +126,9 @@
   bottom: 0;
   height: 34vh;
   background:
-    linear-gradient(to bottom, transparent, rgba(110, 136, 255, 0.12)),
-    repeating-linear-gradient(to bottom, rgba(142, 162, 255, 0.11) 0 1px, transparent 1px 5px),
-    repeating-linear-gradient(to right, rgba(142, 162, 255, 0.07) 0 1px, transparent 1px 40px);
+    linear-gradient(to bottom, transparent, rgba(147, 145, 140, 0.12)),
+    repeating-linear-gradient(to bottom, rgba(170, 167, 162, 0.11) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(to right, rgba(170, 167, 162, 0.07) 0 1px, transparent 1px 40px);
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 92%);
   mask-image: linear-gradient(to bottom, transparent, #000 92%);
 }
@@ -144,8 +148,8 @@
   letter-spacing: 0.2em;
   text-transform: uppercase;
   white-space: nowrap;
-  color: #EEF2FF;
-  text-shadow: 0 0 10px rgba(120, 146, 255, 0.9);
+  color: #F6F2EB;
+  text-shadow: 0 0 10px rgba(155, 153, 148, 0.9);
 }
 
 /* ─── Copy ─── */
@@ -315,13 +319,13 @@
 }
 .svc-tab[aria-selected="true"] .svc-tab-dash {
   background: var(--schem);
-  box-shadow: 0 0 10px rgba(142, 162, 255, 0.85);
+  box-shadow: 0 0 10px rgba(170, 167, 162, 0.85);
 }
 .svc-tab:hover .svc-tab-dash { background: var(--tone-fg-2); }
-.svc-tab[aria-selected="true"]:hover .svc-tab-dash { background: #EEF2FF; }
+.svc-tab[aria-selected="true"]:hover .svc-tab-dash { background: #F6F2EB; }
 .svc-rail-fill {
   background: var(--schem);
-  box-shadow: 0 0 8px rgba(142, 162, 255, 0.8);
+  box-shadow: 0 0 8px rgba(170, 167, 162, 0.8);
 }
 .svc-next {
   color: var(--tone-fg-3);
@@ -423,14 +427,14 @@
 .gt-ink {
   display: block;
   text-shadow:
-    0 0 1px rgba(238, 242, 255, 0.4),
-    0 0 0.12em rgba(110, 140, 255, 0.3);
+    0 0 1px rgba(246, 242, 235, 0.4),
+    0 0 0.12em rgba(150, 147, 142, 0.3);
 }
 .gt-outline {
   display: block;
   color: transparent;
-  -webkit-text-stroke: 1.5px #A9B8FF;
-  filter: drop-shadow(0 0 5px rgba(130, 152, 255, 0.95)) drop-shadow(0 0 18px rgba(90, 120, 255, 0.55));
+  -webkit-text-stroke: 1.5px #BEBBB5;
+  filter: drop-shadow(0 0 5px rgba(161, 158, 153, 0.95)) drop-shadow(0 0 18px rgba(133, 131, 127, 0.55));
   transition: opacity 0.8s var(--ease-io) 1.8s, visibility 0s linear 2.6s;
 }
 .gt.is-drafted .gt-outline {
@@ -455,8 +459,8 @@
   height: calc(var(--g-base) - var(--g-cap) + 0.32em);
   width: 2px;
   margin-right: -1px;
-  background: linear-gradient(to bottom, transparent, #EEF2FF 16%, #EEF2FF 84%, transparent);
-  box-shadow: 0 0 8px 1px rgba(170, 186, 255, 0.9), 0 0 30px 6px rgba(96, 124, 255, 0.45);
+  background: linear-gradient(to bottom, transparent, #F6F2EB 16%, #F6F2EB 84%, transparent);
+  box-shadow: 0 0 8px 1px rgba(192, 189, 183, 0.9), 0 0 30px 6px rgba(137, 135, 130, 0.45);
   opacity: 0;
 }
 .gt-nib {
@@ -466,8 +470,8 @@
   height: 9px;
   margin-left: -4.5px;
   border-radius: 50%;
-  background: #EEF2FF;
-  box-shadow: 0 0 10px 3px rgba(170, 186, 255, 0.95), 0 0 34px 10px rgba(96, 124, 255, 0.5);
+  background: #F6F2EB;
+  box-shadow: 0 0 10px 3px rgba(192, 189, 183, 0.95), 0 0 34px 10px rgba(137, 135, 130, 0.5);
 }
 .gt-nib-cap { top: calc(0.16em - 4.5px); }
 .gt-nib-base { bottom: calc(0.16em - 4.5px); }
@@ -491,7 +495,7 @@
   right: 0;
   height: 1px;
   background: var(--schem);
-  box-shadow: 0 0 8px rgba(142, 162, 255, 0.7);
+  box-shadow: 0 0 8px rgba(170, 167, 162, 0.7);
   transform: scaleX(0);
   transform-origin: 0 50%;
   opacity: 0.85;
@@ -624,3 +628,7 @@ html.xray .gt.is-drafted .gt-g { opacity: 0.85; }
   .gt-dim-label { opacity: 0.85; }
   .gt-tick { opacity: 0.55; }
 }
+/* On a light plate (01 Websites since 2026-11-19) the luminous drawing is inked instead: its lines inverted to
+   graphite, its bloom dropped (light added to paper shows nothing). The canvas only changes by redrawing. */
+.plate-paper .svc-motif .svc-scene-crisp { filter: invert(1); opacity: 0.75; }
+.plate-paper .svc-motif .svc-scene-glow { display: none; }

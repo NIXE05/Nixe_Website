@@ -1,11 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Caveat } from "next/font/google";
+import localFont from "next/font/local";
 import type { ReactNode } from "react";
 
 import "./clavis.css";
 
-/** A hand, for the intro's line under the mark. */
-const hand = Caveat({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-hand", display: "swap" });
+/**
+ * A hand, for the intro's line under the mark: Caveat (SIL OFL, _fonts/OFL.txt), its variable latin file served
+ * from here. Through next/font/google it failed Vercel's production build ("next/font/google queries have exactly
+ * one entry", Turbopack, 2026-11-14), and it failed some local builds the same way.
+ */
+const hand = localFont({ src: "./_fonts/caveat-latin.woff2", weight: "400 700", variable: "--font-hand", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Clavis · The Key to running it all, Intelligently",
